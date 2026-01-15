@@ -1,0 +1,1833 @@
+{% extends "base.html" %} {% block title %}預約記錄 - E-Plus 管理系統{% endblock
+%} {% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-12">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2><i class="bi bi-journal-text"></i> 預約記錄</h2>
+      </div>
+
+      <!-- 日期標題與日曆圖示和日期切換按鈕 -->
+      <div class="row mb-2">
+        <div class="col-12 d-flex align-items-center justify-content-between">
+          <div
+            class="flex-grow-1 d-flex justify-content-center align-items-center"
+          >
+            <span
+              id="appointmentCurrentDateDisplay"
+              class="fw-bold"
+              style="font-size: 1.5rem"
+            >
+              <span id="appointmentCurrentDate">2025年6月27日</span>
+              <span style="position: relative; display: inline-block">
+                <button
+                  class="btn btn-link p-0 ms-2 align-baseline"
+                  id="appointmentCalendarBtn"
+                  type="button"
+                  style="
+                    vertical-align: baseline;
+                    z-index: 2;
+                    position: relative;
+                  "
+                >
+                  <i class="bi bi-calendar" style="font-size: 1.3em"></i>
+                </button>
+                <input
+                  type="date"
+                  id="appointmentCalendarInput"
+                  style="
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    width: 32px;
+                    height: 32px;
+                    opacity: 0;
+                    z-index: 3;
+                    cursor: pointer;
+                  "
+                  onchange="onAppointmentCalendarPicked(this.value)"
+                />
+              </span>
+            </span>
+          </div>
+          <div class="ms-2">
+            <div class="btn-group">
+              <button
+                class="btn btn-outline-secondary"
+                id="appointmentPrevDayBtn"
+                type="button"
+              >
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <button
+                class="btn btn-outline-secondary"
+                id="appointmentTodayBtn"
+                type="button"
+              >
+                今天
+              </button>
+              <button
+                class="btn btn-outline-secondary"
+                id="appointmentNextDayBtn"
+                type="button"
+              >
+                <i class="bi bi-chevron-right"></i>
+              </button>
+            </div>
+            <div class="btn-group ms-2">
+              <button
+                class="btn btn-outline-primary"
+                id="showAllRecordsBtn"
+                type="button"
+              >
+                <i class="bi bi-list-ul"></i> 顯示所有記錄
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 篩選器區域 - 極致緊湊篩選區塊 -->
+      <form
+        class="row g-2 align-items-end mb-2"
+        id="appointmentFilterForm"
+        autocomplete="off"
+      >
+        <div class="col-auto">
+          <label class="form-label mb-0">分店</label>
+          <select class="form-select form-select-sm" id="filterStoreSelect">
+            <option value="">全部</option>
+          </select>
+        </div>
+        <div class="col-auto">
+          <label class="form-label mb-0">狀態</label>
+          <select class="form-select form-select-sm" id="filterStatus">
+            <option value="">全部</option>
+            <option value="已預約">已預約</option>
+            <option value="已通知">已通知</option>
+            <option value="到達">到達</option>
+            <option value="完成">完成</option>
+            <option value="缺席">缺席</option>
+            <option value="會員取消">會員取消</option>
+          </select>
+        </div>
+        <!-- 新增：預約類別篩選 -->
+        <div class="col-auto">
+          <label class="form-label mb-0">預約類別</label>
+          <select
+            class="form-select form-select-sm"
+            id="filterAppointmentCategory"
+          >
+            <option value="">全部</option>
+          </select>
+        </div>
+        <div class="col-auto">
+          <label class="form-label mb-0">客戶姓名</label>
+          <input
+            type="text"
+            class="form-control form-control-sm"
+            id="filterCustomerName"
+            placeholder="客戶姓名"
+            onkeypress="if(event.key==='Enter') { currentPage = 1; loadAppointments(); }"
+          />
+        </div>
+        <div class="col-auto">
+          <label class="form-label mb-0">聯絡電話</label>
+          <input
+            type="text"
+            class="form-control form-control-sm"
+            id="filterPhone"
+            placeholder="聯絡電話"
+            onkeypress="if(event.key==='Enter') { currentPage = 1; loadAppointments(); }"
+          />
+        </div>
+        <div class="col-auto">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            id="searchBtn"
+          >
+            篩選
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary ms-1"
+            id="resetBtn"
+          >
+            重置
+          </button>
+        </div>
+        <div class="col-auto ms-auto">
+          <button
+            type="button"
+            class="btn btn-sm btn-primary me-2"
+            data-bs-toggle="modal"
+            data-bs-target="#newAppointmentModal"
+          >
+            <i class="bi bi-plus-circle"></i> 新增預約
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            data-bs-toggle="modal"
+            data-bs-target="#newMemberModal"
+          >
+            <i class="bi bi-person-plus"></i> 新增會員
+          </button>
+        </div>
+      </form>
+
+      <!-- 預約記錄表格 - 更緊湊的設計 -->
+      <div class="card">
+        <div class="card-body p-2">
+          <div class="d-flex justify-content-end mb-2">
+            <button
+              class="btn btn-success btn-sm text-white btn-create-appointment_records"
+              id="exportAppointmentRecordsBtn"
+              style="border-color: white"
+            >
+              <i class="bi bi-download text-white"></i> 匯出
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table
+              class="table table-bordered table-hover table-sm"
+              style="font-size: 0.8rem"
+              id="appointmentRecordsTable"
+            >
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 80px">時段</th>
+                  <th style="width: 90px">預約類別</th>
+                  <th style="width: 100px">證件號碼</th>
+                  <th style="width: 100px">中文名字</th>
+                  <th style="width: 100px">英文名字</th>
+                  <th style="width: 80px">會員編號</th>
+                  <th style="width: 60px">性別</th>
+                  <th style="width: 110px">聯絡電話</th>
+                  <th style="width: 100px">分店</th>
+                  <th style="width: 150px">服務名稱</th>
+                  <th style="width: 120px">上次體檢</th>
+                  <th style="width: 90px">分配房間</th>
+                  <th style="width: 90px">source</th>
+                  <th style="width: 70px">狀態</th>
+                  <th style="width: 90px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="appointmentRecordsTableBody">
+                <tr>
+                  <td colspan="15" class="text-center text-muted">載入中...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯預約 Modal -->
+<div class="modal fade" id="editAppointmentModal" tabindex="-1">
+  <div class="modal-dialog modal-lg-110">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">編輯預約</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="editAppointmentForm">
+          <input type="hidden" name="id" id="editAppointmentId" />
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label"
+                >客戶姓名(中文) <span class="text-danger">*</span></label
+              >
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="customer_name"
+                  id="editCustomerName"
+                  placeholder="請輸入中文姓名搜尋"
+                  required
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="editSearchCustomerNameBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="editCustomerNameSearchResult"
+                class="list-group position-absolute w-100"
+                style="z-index: 1055; display: none"
+              ></div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">客戶姓名(英文)</label>
+              <input
+                type="text"
+                class="form-control"
+                name="customer_name_en"
+                id="editCustomerNameEn"
+                placeholder="請輸入英文姓名"
+                autocomplete="off"
+              />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label"
+                >性別 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                name="gender"
+                id="editGenderSelect"
+                required
+              >
+                <option value="">請選擇</option>
+                <option value="男">男</option>
+                <option value="女">女</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">預約類別</label>
+              <select
+                class="form-select"
+                name="appointment_category"
+                id="editAppointmentCategory"
+              >
+                <option value="報告">報告</option>
+                <option value="第一次">第一次</option>
+                <option value="診所套票">診所套票</option>
+                <option value="診所換領信">診所換領信</option>
+                <option value="體檢">體檢</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">會員編號</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="member_id"
+                  id="editMemberId"
+                  placeholder="請輸入會員編號搜尋"
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="editSearchMemberIdBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="editMemberIdSearchResult"
+                class="list-group position-absolute w-100"
+                style="z-index: 1055; display: none"
+              ></div>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6">
+              <label class="form-label">證件類別</label>
+              <select class="form-select" name="id_type" id="editIdType">
+                <option value="">請選擇</option>
+                <option value="香港身份證">香港身份證</option>
+                <option value="澳門身份證">澳門身份證</option>
+                <option value="中國身份證">中國身份證</option>
+                <option value="護照">護照</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">證件號碼</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="id_number"
+                  id="editIdNumber"
+                  placeholder="請輸入證件號碼搜尋"
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="editSearchIdNumberBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="editIdNumberSearchResult"
+                class="list-group position-absolute w-100"
+                style="z-index: 1055; display: none"
+              ></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">出生日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="birthday"
+                id="editBirthday"
+                min="1000-01-01"
+                max="9999-12-31"
+                oninput="validateBirthdayYear(this)"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6">
+              <label class="form-label"
+                >聯絡電話 <span class="text-danger">*</span></label
+              >
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="customer_phone"
+                  id="editCustomerPhone"
+                  placeholder="請輸入電話搜尋"
+                  required
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="editSearchCustomerPhoneBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="editCustomerPhoneSearchResult"
+                class="list-group position-absolute w-100"
+                style="z-index: 1055; display: none"
+              ></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"
+                >分店 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                name="store_id"
+                id="editStoreSelect"
+                required
+              ></select>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6">
+              <label class="form-label"
+                >預約日期 <span class="text-danger">*</span></label
+              >
+              <input
+                type="date"
+                class="form-control"
+                name="appointment_date"
+                id="editAppointmentDate"
+                required
+              />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"
+                >預約時間 <span class="text-danger">*</span></label
+              >
+              <input
+                type="time"
+                class="form-control"
+                name="appointment_time"
+                id="editAppointmentTime"
+                required
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6">
+              <label class="form-label">分配房間</label>
+              <select
+                class="form-select"
+                name="room_id"
+                id="editRoomSelect"
+              >
+                <option value="">請選擇房間</option>
+              </select>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-12">
+              <label class="form-label">體檢項目</label>
+              <div id="editServicesContainer">
+                <!-- 服務項目列表將在這裡動態生成 -->
+              </div>
+              <div class="mt-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addServiceRowForAppointmentRecordsEdit()">
+                  <i class="bi bi-plus-circle"></i> 添加體檢項目
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="loadServicesForAppointmentRecordsEdit()">
+                  <i class="bi bi-arrow-clockwise"></i> 重新載入服務列表
+                </button>
+              </div>
+              <div class="mt-2">
+                <small class="text-muted">
+                  <i class="bi bi-info-circle"></i> 
+                  可以添加、修改或刪除體檢項目，例如從A計劃轉換到B計劃
+                </small>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">總服務售價</label>
+              <input
+                type="number"
+                class="form-control"
+                name="total_service_price"
+                id="editTotalServicePrice"
+                min="0"
+                step="0.01"
+                readonly
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-3">
+              <label class="form-label">交付訂金日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="deposit_date"
+                id="editDepositDate"
+              />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">訂金/預付</label>
+              <input
+                type="number"
+                class="form-control"
+                name="deposit_amount"
+                id="editDepositAmount"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">代收</label>
+              <input
+                type="number"
+                class="form-control"
+                name="collection_amount"
+                id="editCollectionAmount"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">餘額</label>
+              <input
+                type="number"
+                class="form-control"
+                name="balance"
+                id="editBalance"
+                min="0"
+                step="0.01"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6">
+              <label class="form-label">登記日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="register_date"
+                id="editRegisterDate"
+              />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">備註</label>
+            <textarea
+              class="form-control"
+              name="notes"
+              id="editNotes"
+              rows="2"
+            ></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="saveEditAppointmentBtn"
+        >
+          儲存
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 更新狀態 Modal -->
+<div class="modal fade" id="updateStatusModal" tabindex="-1">
+  <div class="modal-dialog" style="max-width: 440px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">更新狀態</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="updateStatusForm">
+          <input type="hidden" id="updateStatusAppointmentId" />
+          <div class="row mb-3">
+            <div class="col-6">
+              <label class="form-label" for="updateStatusCurrentStatus"
+                >當前狀態</label
+              >
+              <div
+                class="form-control-plaintext"
+                id="updateStatusCurrentStatus"
+              ></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="updateStatusSelect"
+                >新狀態 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                id="updateStatusSelect"
+                name="status"
+                required
+                onchange="toggleRoomStaffFields()"
+              >
+                <option value="已預約">已預約</option>
+                <option value="已通知">已通知</option>
+                <option value="到達">到達</option>
+                <option value="完成">完成</option>
+                <option value="缺席">缺席</option>
+                <option value="會員取消">會員取消</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3" id="roomStaffFields" style="display: none">
+            <div class="row">
+              <div class="col-6">
+                <label class="form-label" for="updateStatusRoomSelect"
+                  >分配房間</label
+                >
+                <select
+                  class="form-select"
+                  id="updateStatusRoomSelect"
+                  name="room_id"
+                >
+                  <option value="">請選擇房間</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="updateStatusStaffSelect"
+                  >consult</label
+                >
+                <select
+                  class="form-select"
+                  id="updateStatusStaffSelect"
+                  name="staff_id"
+                  multiple
+                  size="5"
+                  style="height: 120px;"
+                >
+                </select>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="saveStatusUpdate()"
+        >
+          更新
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增會員彈窗 -->
+<div
+  class="modal fade"
+  id="newMemberModal"
+  tabindex="-1"
+  aria-labelledby="newMemberModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="newMemberModalLabel">新增會員</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="newMemberForm">
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="memberId" class="form-label">會員編號</label>
+              <input
+                type="text"
+                class="form-control"
+                id="memberId"
+                placeholder="留空將自動生成"
+              />
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="memberStore" class="form-label"
+                >分店 <span class="text-danger">*</span></label
+              >
+              <select class="form-select" id="memberStore" required>
+                <option value="">請選擇分店</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="memberStatus" class="form-label"
+                >狀態 <span class="text-danger">*</span></label
+              >
+              <select class="form-select" id="memberStatus" required>
+                <option value="有效">有效</option>
+                <option value="無效">無效</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="memberName" class="form-label"
+                >姓名(中文) <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="memberName"
+                required
+              />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberNameEn" class="form-label"
+                >姓名(英文) <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="memberNameEn"
+                required
+              />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="genderMale"
+                >性別 <span class="text-danger">*</span></label
+              >
+              <div>
+                <div class="form-check form-check-inline">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    name="memberGender"
+                    id="genderMale"
+                    value="男"
+                    required
+                  />
+                  <label class="form-check-label" for="genderMale">男</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    name="memberGender"
+                    id="genderFemale"
+                    value="女"
+                    required
+                  />
+                  <label class="form-check-label" for="genderFemale">女</label>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberBirthday" class="form-label">出生日期</label>
+              <input 
+                type="date" 
+                class="form-control" 
+                id="memberBirthday" 
+                min="1900-01-01" 
+                max="2099-12-31"
+                oninput="validateBirthdayYear(this)"
+              />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="idType" class="form-label">證件類別</label>
+              <select class="form-select" id="idType">
+                <option value="">請選擇</option>
+                <option value="香港身份證" selected>香港身份證</option>
+                <option value="澳門身份證">澳門身份證</option>
+                <option value="中國身份證">中國身份證</option>
+                <option value="護照">護照</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="idNumber" class="form-label">證件號碼</label>
+              <input type="text" class="form-control" id="idNumber" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="memberPhone" class="form-label"
+                >電話 <span class="text-danger">*</span></label
+              >
+              <input
+                type="tel"
+                class="form-control"
+                id="memberPhone"
+                required
+              />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberOtherPhone" class="form-label">其他電話</label>
+              <input type="tel" class="form-control" id="memberOtherPhone" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="memberEmail" class="form-label">電子郵件</label>
+              <input type="email" class="form-control" id="memberEmail" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberDistrict" class="form-label">居住地區</label>
+              <select class="form-select" id="memberDistrict">
+                <option value="">請選擇地區</option>
+                <option value="香港">香港</option>
+                <option value="九龍">九龍</option>
+                <option value="新界">新界</option>
+                <option value="離島">離島</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-12 mb-3">
+              <label for="memberAddress" class="form-label">地址</label>
+              <input type="text" class="form-control" id="memberAddress" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="memberOccupation" class="form-label">職業</label>
+              <input type="text" class="form-control" id="memberOccupation" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberEmergencyContact" class="form-label"
+                >緊急聯絡人</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="memberEmergencyContact"
+              />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="memberEmergencyPhone" class="form-label"
+                >緊急聯絡電話</label
+              >
+              <input
+                type="tel"
+                class="form-control"
+                id="memberEmergencyPhone"
+              />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberRegisterDate" class="form-label"
+                >登記日期</label
+              >
+              <input type="date" class="form-control" id="memberRegisterDate" />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="memberNotes" class="form-label">備註</label>
+            <textarea class="form-control" id="memberNotes" rows="3"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-info"
+          onclick="printNewMemberLabel()"
+        >
+          <i class="bi bi-printer"></i> 打印標籤
+        </button>
+        <button type="button" class="btn btn-primary" id="saveNewMemberBtn">
+          新增會員
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 成功/失敗消息彈窗 -->
+<div
+  class="modal fade"
+  id="messageModal"
+  tabindex="-1"
+  aria-labelledby="messageModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="messageModalLabel">系統消息</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <p id="messageContent"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* 自定義樣式以確保緊湊佈局 */
+  .table-sm th,
+  .table-sm td {
+    padding: 0.3rem 0.5rem;
+    vertical-align: middle;
+  }
+
+  .card-body {
+    padding: 0.75rem;
+  }
+
+  .form-label.small {
+    font-size: 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  /* 確保表格在小螢幕上也能正常顯示 */
+  @media (max-width: 768px) {
+    .table-responsive {
+      font-size: 0.7rem;
+    }
+
+    .table-sm th,
+    .table-sm td {
+      padding: 0.2rem 0.3rem;
+    }
+
+    .btn-group-sm .btn {
+      padding: 0.2rem 0.4rem;
+      font-size: 0.7rem;
+    }
+  }
+
+  /* 優化統計卡片在小螢幕上的顯示 */
+  @media (max-width: 576px) {
+    .card-body {
+      padding: 0.5rem;
+    }
+
+    .card-title.small {
+      font-size: 0.65rem;
+    }
+
+    h5 {
+      font-size: 1rem;
+    }
+  }
+
+  /* 編輯預約 Modal 寬度 */
+  .modal-dialog.modal-lg-110 {
+    max-width: 660px;
+  }
+  @media (min-width: 992px) {
+    .modal-dialog.modal-lg-110 {
+      max-width: 880px;
+    }
+  }
+
+  /* 旋轉動畫 */
+  .spinning {
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* 强制显示单选按钮选中状态 */
+  input[type="radio"]:checked {
+    accent-color: #0d6efd !important;
+    background-color: #0d6efd !important;
+    border-color: #0d6efd !important;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25) !important;
+  }
+
+  /* 确保单选按钮容器样式正确 */
+  .form-check-input[type="radio"]:checked {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23fff'/%3e%3c/svg%3e") !important;
+    background-size: 1em 1em !important;
+  }
+</style>
+{% endblock %}
+
+<style>
+  .modal-dialog.modal-lg-110 {
+    max-width: 660px;
+  }
+  @media (min-width: 992px) {
+    .modal-dialog.modal-lg-110 {
+      max-width: 880px;
+    }
+  }
+
+  /* 會員搜尋結果樣式 */
+  .member-search-result {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 0.375rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  }
+
+  .member-search-result .list-group-item {
+    cursor: pointer;
+    border: none;
+    border-bottom: 1px solid #eee;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .member-search-result .list-group-item:hover {
+    background-color: #f8f9fa;
+  }
+
+  .member-search-result .list-group-item:last-child {
+    border-bottom: none;
+  }
+
+  .member-search-result .list-group-item strong {
+    color: #495057;
+    font-size: 0.9rem;
+  }
+
+  .member-search-result .list-group-item small {
+    font-size: 0.8rem;
+    color: #6c757d;
+  }
+</style>
+
+{% block scripts %} {{ super() }}
+<script src="{{ url_for('static', filename='js/shared_appointment_modal.js') }}"></script>
+<script src="{{ url_for('static', filename='js/appointment_records.js') }}"></script>
+<script>
+  // 設定今日日期顯示
+  function formatDateToChinese(date) {
+    const d = new Date(date);
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    // 預設顯示今天
+    const today = new Date();
+    document.getElementById("appointmentCurrentDate").textContent =
+      formatDateToChinese(today);
+    document.getElementById("appointmentCalendarInput").value = today
+      .toISOString()
+      .split("T")[0];
+    // 點擊日曆圖示時打開日期選擇器
+    document.getElementById("appointmentCalendarBtn").onclick = function () {
+      document.getElementById("appointmentCalendarInput").click();
+    };
+  });
+  // 日期選擇後更新顯示
+  function onAppointmentCalendarPicked(val) {
+    if (!val) return;
+    document.getElementById("appointmentCurrentDate").textContent =
+      formatDateToChinese(val);
+  }
+
+  function applySectionCrudPermissions(section) {
+    fetch("/api/my_permissions")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          const perms = data.permissions;
+          const sectionPermissions = perms[section] || [];
+
+          // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+          const hasOnlyView =
+            sectionPermissions.length === 1 &&
+            sectionPermissions.includes("view");
+
+          if (!sectionPermissions.includes("create") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-create-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!sectionPermissions.includes("update") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-edit-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!sectionPermissions.includes("delete") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-delete-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+        }
+      });
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    applySectionCrudPermissions("appointment_records");
+
+    // 初始化新增會員功能
+    initNewMemberModal();
+
+    // 載入今天的預約記錄
+    loadTodayAppointments();
+  });
+
+  // 載入今天的預約記錄
+  function loadTodayAppointments() {
+    const today = new Date().toISOString().split("T")[0];
+    loadAppointmentRecords(today);
+  }
+
+  // 載入預約記錄
+  function loadAppointmentRecords(date = null) {
+    const tbody = document.getElementById("appointmentRecordsTableBody");
+    if (!tbody) return;
+
+    // 顯示載入中
+    tbody.innerHTML =
+      '<tr><td colspan="8" class="text-center text-muted">載入中...</td></tr>';
+
+    // 構建查詢參數
+    const params = new URLSearchParams();
+    // 若 URL 帶 id，優先按 id 查單筆記錄
+    try {
+      const current = new URL(window.location.href);
+      const idParam = current.searchParams.get('id');
+      if (idParam) {
+        params.append('id', idParam);
+      }
+    } catch (e) {}
+    if (date) {
+      params.append("date", date);
+    }
+    // 允許從 URL 帶入 member_id，自動篩選該會員所有記錄
+    try {
+      const current = new URL(window.location.href);
+      const memberIdParam = current.searchParams.get('member_id');
+      if (memberIdParam) {
+        params.append('member_id', memberIdParam);
+        params.append('view', 'all');
+      }
+    } catch (e) {}
+
+    // 獲取分店篩選
+    const storeSelect = document.getElementById("filterStoreSelect");
+    if (storeSelect && storeSelect.value) {
+      params.append("store_id", storeSelect.value);
+    }
+
+    // 獲取狀態篩選
+    const statusSelect = document.getElementById("filterStatusSelect");
+    if (statusSelect && statusSelect.value) {
+      params.append("status", statusSelect.value);
+    }
+
+    // 獲取客戶姓名篩選
+    const customerNameInput = document.getElementById("filterCustomerName");
+    if (customerNameInput && customerNameInput.value.trim()) {
+      params.append("customer_name", customerNameInput.value.trim());
+    }
+
+    // 獲取電話篩選
+    const phoneInput = document.getElementById("filterPhone");
+    if (phoneInput && phoneInput.value.trim()) {
+      params.append("phone", phoneInput.value.trim());
+    }
+
+    fetch(`/api/appointments?${params.toString()}`)
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.success) {
+          const list = data.data || data.appointments || [];
+          displayAppointmentRecords(list);
+        } else {
+          tbody.innerHTML =
+            '<tr><td colspan="8" class="text-center text-danger">載入失敗</td></tr>';
+        }
+      })
+      .catch((error) => {
+        console.error("載入預約記錄失敗:", error);
+        tbody.innerHTML =
+          '<tr><td colspan="8" class="text-center text-danger">載入失敗</td></tr>';
+      });
+  }
+
+  // 顯示預約記錄
+  function displayAppointmentRecords(appointments) {
+    const tbody = document.getElementById("appointmentRecordsTableBody");
+    if (!tbody) return;
+
+    if (appointments.length === 0) {
+      tbody.innerHTML =
+        '<tr><td colspan="8" class="text-center text-muted">沒有預約記錄</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = appointments
+      .map(
+        (appointment) => `
+      <tr>
+        <td>${appointment.appointment_date || ""}</td>
+        <td>${appointment.appointment_time || ""}</td>
+        <td>${appointment.customer_name || ""}</td>
+        <td>${appointment.customer_phone || ""}</td>
+        <td>${appointment.room_name || ""}</td>
+        <td>${appointment.staff_names_display || appointment.staff_name || ""}</td>
+        <td>
+          <span class="badge ${getStatusBadgeClass(appointment.status)}">
+            ${appointment.status || ""}
+          </span>
+        </td>
+        <td>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-primary btn-sm" onclick="editAppointment(${
+              appointment.id
+            })">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-outline-danger btn-sm" onclick="deleteAppointment(${
+              appointment.id
+            })">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `
+      )
+      .join("");
+  }
+
+  // 獲取狀態徽章樣式
+  function getStatusBadgeClass(status) {
+    switch (status) {
+      case "已預約":
+        return "bg-primary";
+      case "完成":
+        return "bg-success";
+      case "已確認":
+        return "bg-success";
+      case "待確認":
+        return "bg-warning";
+      case "已取消":
+        return "bg-danger";
+      case "已完成":
+        return "bg-info";
+      default:
+        return "bg-secondary";
+    }
+  }
+
+  // 初始化新增會員模態框
+  function initNewMemberModal() {
+    // 載入分店資料到新增會員模態框
+    loadStoresForMemberModal();
+
+    // 載入下一個會員編號
+    loadNextMemberId();
+
+    // 設定登記日期為今天
+    document.getElementById("memberRegisterDate").value = new Date()
+      .toISOString()
+      .split("T")[0];
+
+    // 綁定新增會員按鈕事件
+    document
+      .getElementById("saveNewMemberBtn")
+      .addEventListener("click", saveNewMember);
+  }
+
+  // 載入分店資料到新增會員模態框
+  async function loadStoresForMemberModal() {
+    try {
+      const response = await fetch("/api/stores");
+      const data = await response.json();
+
+      if (
+        data.success &&
+        (data.stores || data.data) &&
+        (data.stores || data.data).length
+      ) {
+        const storeSelect = document.getElementById("memberStore");
+        storeSelect.innerHTML = '<option value="">請選擇分店</option>';
+
+        // 獲取當前用戶的分店ID
+        const currentUserStoreId = await getCurrentUserStoreId();
+
+        const stores = data.stores || data.data;
+        stores.forEach((store) => {
+          const option = document.createElement("option");
+          option.value = store.id;
+          option.textContent = store.name || store.store_name;
+
+          // 如果用戶有特定分店權限，只顯示該分店
+          if (currentUserStoreId && store.id == currentUserStoreId) {
+            option.selected = true;
+          }
+
+          storeSelect.appendChild(option);
+        });
+
+        // 如果用戶有特定分店權限，禁用分店選擇
+        if (currentUserStoreId) {
+          storeSelect.disabled = true;
+        }
+      }
+    } catch (error) {
+      console.error("載入分店資料失敗:", error);
+    }
+  }
+
+  // 獲取當前用戶的分店ID
+  async function getCurrentUserStoreId() {
+    try {
+      const response = await fetch("/api/my_store");
+      const data = await response.json();
+      if (data.success && data.store_id) {
+        return data.store_id;
+      } else {
+        return null;
+      }
+    } catch (error) {
+      console.error("獲取用戶分店信息失敗:", error);
+      return null;
+    }
+  }
+
+  // 載入下一個會員編號
+  function loadNextMemberId() {
+    console.log("Loading next member ID...");
+    fetch("/api/members/next_id")
+      .then((response) => response.json())
+      .then((data) => {
+        console.log("loadNextMemberId API response:", data);
+        if (data.next_id) {
+          const memberIdField = document.getElementById("memberId");
+          memberIdField.value = data.next_id;
+          // 同时设置defaultValue以便在打印时使用
+          memberIdField.defaultValue = data.next_id;
+          console.log("Member ID loaded and set to:", data.next_id);
+        } else {
+          console.error("loadNextMemberId: API returned no next_id");
+        }
+      })
+      .catch((error) => {
+        console.error("載入會員編號失敗:", error);
+      });
+  }
+
+  // 新增會員
+  function saveNewMember() {
+    const form = document.getElementById("newMemberForm");
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    const memberData = {
+      member_id: document.getElementById("memberId").value.trim(),
+      store_id: document.getElementById("memberStore").value,
+      status: document.getElementById("memberStatus").value,
+      name_zh: document.getElementById("memberName").value,
+      name_en: document.getElementById("memberNameEn").value,
+      gender: document.querySelector('input[name="memberGender"]:checked')
+        .value,
+      birthday: document.getElementById("memberBirthday").value || null,
+      id_type: document.getElementById("idType").value || null,
+      id_number: document.getElementById("idNumber").value || null,
+      phone: document.getElementById("memberPhone").value,
+      other_phone: document.getElementById("memberOtherPhone").value || null,
+      email: document.getElementById("memberEmail").value || null,
+      district: document.getElementById("memberDistrict").value || null,
+      address: document.getElementById("memberAddress").value || null,
+      occupation: document.getElementById("memberOccupation").value || null,
+      follow_staff:
+        document.getElementById("memberEmergencyContact").value || null,
+      receive_promo:
+        document.getElementById("memberEmergencyPhone").value || null,
+      join_date: document.getElementById("memberRegisterDate").value,
+      notes: document.getElementById("memberNotes").value || null,
+    };
+
+    // 顯示載入狀態
+    const saveBtn = document.getElementById("saveNewMemberBtn");
+    const originalText = saveBtn.innerHTML;
+    saveBtn.innerHTML =
+      '<i class="bi bi-hourglass-split spinning"></i> 新增中...';
+    saveBtn.disabled = true;
+
+    fetch("/api/members", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(memberData),
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.success) {
+          // 顯示成功消息
+          showMessage("新增會員成功！", "success");
+          // 關閉新增會員模態框
+          const modal = bootstrap.Modal.getInstance(
+            document.getElementById("newMemberModal")
+          );
+          modal.hide();
+          // 重置表單
+          resetNewMemberForm();
+          // 重新載入會員編號
+          loadNextMemberId();
+        } else {
+          // 顯示失敗消息
+          showMessage("新增會員失敗：" + (data.message || "未知錯誤"), "error");
+        }
+      })
+      .catch((error) => {
+        console.error("新增會員錯誤:", error);
+        showMessage("新增會員失敗：網路錯誤", "error");
+      })
+      .finally(() => {
+        // 恢復按鈕狀態
+        saveBtn.innerHTML = originalText;
+        saveBtn.disabled = false;
+      });
+  }
+
+  // 重置新增會員表單
+  function resetNewMemberForm() {
+    document.getElementById("newMemberForm").reset();
+    document.getElementById("memberRegisterDate").value = new Date()
+      .toISOString()
+      .split("T")[0];
+    // 設定證件類別預設值為香港身份證
+    const idTypeSelect = document.getElementById("idType");
+    if (idTypeSelect) {
+      idTypeSelect.value = "香港身份證";
+    }
+    loadNextMemberId();
+  }
+
+  // 顯示消息彈窗
+  function showMessage(message, type = "info") {
+    const messageContent = document.getElementById("messageContent");
+    const messageModal = document.getElementById("messageModal");
+
+    messageContent.textContent = message;
+
+    // 根據消息類型設定樣式
+    if (type === "success") {
+      messageContent.className = "text-success";
+    } else if (type === "error") {
+      messageContent.className = "text-danger";
+    } else {
+      messageContent.className = "text-info";
+    }
+
+    const modal = new bootstrap.Modal(messageModal);
+    modal.show();
+  }
+
+  // 當新增會員模態框打開時重新載入資料
+  document
+    .getElementById("newMemberModal")
+    .addEventListener("show.bs.modal", function () {
+      loadStoresForMemberModal();
+      loadNextMemberId();
+      resetNewMemberForm();
+    });
+
+  // 打印新會員標籤
+  function printNewMemberLabel() {
+    console.log("Printing new member label...");
+
+    // 先確保會員編號已載入
+    const memberIdField = document.getElementById("memberId");
+    console.log("Current member ID field value:", memberIdField.value);
+    console.log(
+      "Current member ID field defaultValue:",
+      memberIdField.defaultValue
+    );
+
+    if (!memberIdField.value && !memberIdField.defaultValue) {
+      console.log("Member ID not loaded, loading it first...");
+      // 重新載入會員編號
+      fetch("/api/members/next_id")
+        .then((response) => response.json())
+        .then((data) => {
+          console.log("API response:", data);
+          if (data.next_id) {
+            const memberIdField = document.getElementById("memberId");
+            memberIdField.value = data.next_id;
+            memberIdField.defaultValue = data.next_id;
+            console.log("Member ID set to:", data.next_id);
+
+            // 等待一下讓會員編號載入完成
+            setTimeout(() => {
+              const formData = collectNewMemberFormData();
+              console.log("Form data after loading member ID:", formData);
+              if (!validateNewMemberFormData(formData)) {
+                return;
+              }
+              showNewMemberPrintPreview(formData);
+            }, 100);
+          } else {
+            console.error("API returned no next_id");
+          }
+        })
+        .catch((error) => {
+          console.error("Failed to load member ID:", error);
+        });
+    } else {
+      console.log("Member ID already loaded, proceeding with print...");
+      // 收集表單數據
+      const formData = collectNewMemberFormData();
+
+      // 驗證必填字段
+      if (!validateNewMemberFormData(formData)) {
+        return;
+      }
+
+      // 顯示打印預覽
+      showNewMemberPrintPreview(formData);
+    }
+  }
+
+  // 收集新會員表單數據
+  function collectNewMemberFormData() {
+    console.log("Collecting new member form data...");
+
+    const memberIdField = document.getElementById("memberId");
+    const memberId = memberIdField.value || memberIdField.defaultValue || "";
+
+    const formData = {
+      member_id: memberId,
+      name_zh: document.getElementById("memberName").value || "",
+      name_en: document.getElementById("memberNameEn").value || "",
+      birthday: document.getElementById("memberBirthday").value || "",
+      gender:
+        document.querySelector('input[name="memberGender"]:checked')?.value ||
+        "",
+      id_number: document.getElementById("idNumber").value || "",
+      notes: document.getElementById("memberNotes").value || "",
+    };
+
+    console.log("New member form data collected:", formData);
+    return formData;
+  }
+
+  // 驗證新會員表單數據
+  function validateNewMemberFormData(formData) {
+    console.log("Validating new member form data:", formData);
+
+    // 必填欄位驗證
+    const requiredFields = [
+      { field: "name_zh", name: "姓名(中文)" },
+      { field: "name_en", name: "姓名(英文)" },
+      { field: "birthday", name: "出生日期" },
+      { field: "gender", name: "性別" },
+    ];
+
+    const missingFields = [];
+
+    requiredFields.forEach(({ field, name }) => {
+      const value = formData[field];
+      console.log(`Checking field ${field}:`, value);
+      if (!value || value.trim() === "") {
+        missingFields.push(name);
+      }
+    });
+
+    if (missingFields.length > 0) {
+      alert(`請填寫以下必填欄位：\n${missingFields.join("\n")}`);
+      return false;
+    }
+
+    return true;
+  }
+
+  // 顯示新會員打印預覽
+  function showNewMemberPrintPreview(formData) {
+    console.log("Showing new member print preview...");
+
+    const previewHTML = generateNewMemberPreviewHTML(formData);
+
+    // 創建打印預覽模態框
+    const modalHTML = `
+      <div class="modal fade" id="newMemberPrintPreviewModal" tabindex="-1" aria-labelledby="newMemberPrintPreviewModalLabel" aria-hidden="false">
+        <div class="modal-dialog modal-lg">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="newMemberPrintPreviewModalLabel">打印標籤預覽</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div id="newMemberPrintPreviewContent">
+                ${previewHTML}
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                取消
+              </button>
+              <button type="button" class="btn btn-primary" onclick="executeNewMemberPrint()">
+                <i class="bi bi-printer"></i> 打印
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // 移除舊的模態框（如果存在）
+    const oldModal = document.getElementById("newMemberPrintPreviewModal");
+    if (oldModal) {
+      oldModal.remove();
+    }
+
+    // 添加新的模態框到頁面
+    document.body.insertAdjacentHTML("beforeend", modalHTML);
+
+    // 顯示模態框
+    const modal = new bootstrap.Modal(
+      document.getElementById("newMemberPrintPreviewModal")
+    );
+    modal.show();
+  }
+
+  // 生成新會員預覽HTML
+  function generateNewMemberPreviewHTML(formData) {
+    // 初始化变量
+    let ageText = "";
+    let formattedBirthday = "N/A";
+    let genderText = "";
+
+    // 处理出生日期和年龄计算
+    if (formData.birthday) {
+      let birthday = new Date(formData.birthday);
+      let today = new Date();
+      let age = today.getFullYear() - birthday.getFullYear();
+      let monthDiff = today.getMonth() - birthday.getMonth();
+
+      if (
+        monthDiff < 0 ||
+        (monthDiff === 0 && today.getDate() < birthday.getDate())
+      ) {
+        age--;
+      }
+      ageText = `${age}歲`;
+
+      // 格式化出生日期为 yyyy-mm-dd
+      formattedBirthday = `${birthday.getFullYear()}-${String(
+        birthday.getMonth() + 1
+      ).padStart(2, "0")}-${String(birthday.getDate()).padStart(2, "0")}`;
+    }
+
+    // 处理性别转换
+    if (formData.gender === "男") {
+      genderText = "M";
+    } else if (formData.gender === "女") {
+      genderText = "F";
+    }
+
+    return `
+      <div class="print-preview" style="font-family: Arial, sans-serif; max-width: 400px; margin: 0 auto; padding: 15px;">
+        <div style="font-size: 14px; line-height: 1.6; text-align: left;">
+          <!-- 1. 會員編號 -->
+          <div style="margin-bottom: 4px;">
+            ${formData.member_id || "N/A"}
+          </div>
+
+          <!-- 2. 姓名(中文) 姓名(英文) -->
+          <div style="margin-bottom: 4px;">
+            ${formData.name_zh || "N/A"}  ${formData.name_en || "N/A"}
+          </div>
+
+          <!-- 3. 出生日期 年齡(x歲) 性別 -->
+          <div style="margin-bottom: 4px;">
+            ${formattedBirthday}  ${ageText}  ${genderText || "N/A"}
+          </div>
+
+          <!-- 4. 證件號碼 -->
+          <div style="margin-bottom: 4px;">
+            ${formData.id_number || "N/A"}
+          </div>
+
+          <!-- 5. 備註 -->
+          <div style="margin-bottom: 4px;">
+            ${formData.notes || ""}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // 執行新會員打印
+  function executeNewMemberPrint() {
+    console.log("Executing new member print...");
+
+    // 獲取預覽內容
+    const printContent = document.getElementById(
+      "newMemberPrintPreviewContent"
+    ).innerHTML;
+
+    // 創建臨時打印頁面
+    const printPage = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>E-PLUS 會員標籤</title>
+            <style>
+                @page {
+                    size: A4;
+                    margin: 10mm;
+                }
+
+                body {
+                    font-family: Arial, sans-serif;
+                    margin: 0;
+                    padding: 20px;
+                    background: white;
+                }
+
+                .print-preview {
+                    max-width: 400px;
+                    margin: 0 auto;
+                }
+
+                @media print {
+                    body {
+                        margin: 0;
+                        padding: 0;
+                    }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="print-preview">
+                ${printContent}
+            </div>
+        </body>
+        </html>
+    `;
+
+    // 創建臨時打印窗口
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(printPage);
+    printWindow.document.close();
+
+    // 等待頁面加載完成後自動打開打印對話框
+    printWindow.onload = function () {
+      printWindow.print();
+      // 打印完成後關閉窗口
+      printWindow.onafterprint = function () {
+        printWindow.close();
+      };
+    };
+
+    // 關閉預覽模態框
+    const modal = bootstrap.Modal.getInstance(
+      document.getElementById("newMemberPrintPreviewModal")
+    );
+    if (modal) {
+      modal.hide();
+    }
+
+    console.log("Print dialog opened");
+  }
+
+  // 验证出生日期年份必须是4位数
+  function validateBirthdayYear(input) {
+    if (!input.value) return;
+    
+    const dateValue = input.value;
+    const year = parseInt(dateValue.split('-')[0]);
+    
+    // 检查年份是否是4位数（1000-9999）
+    if (isNaN(year) || year < 1000 || year > 9999) {
+      input.setCustomValidity('年份必须是4位数（1000-9999）');
+      input.reportValidity();
+      // 清空无效值
+      input.value = '';
+    } else {
+      input.setCustomValidity('');
+    }
+  }
+</script>
+
+{% include 'shared_appointment_modal.html' %} {% endblock %}

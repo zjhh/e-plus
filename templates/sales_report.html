@@ -1,0 +1,130 @@
+{% extends 'base_sidebar.html' %}
+
+{% block title %}銷售報表{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="top-bar mb-4">
+    <h4 class="mb-0"><i class="bi bi-bar-chart-line"></i> 銷售報表</h4>
+    <small class="text-muted">僅限超級管理員使用，可查詢特定時段與銷售員的項目業績並匯出 Excel</small>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-light">
+      <i class="bi bi-funnel"></i> 查詢條件
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-3 col-sm-6">
+          <label class="form-label small text-muted">開始日期</label>
+          <input type="date" class="form-control" id="salesReportStartDate" />
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <label class="form-label small text-muted">結束日期</label>
+          <input type="date" class="form-control" id="salesReportEndDate" />
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <label class="form-label small text-muted">分店</label>
+          <select class="form-select" id="salesReportStoreSelect">
+            <option value="">全部分店</option>
+          </select>
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <label class="form-label small text-muted">銷售員名稱 / 編號</label>
+          <input
+            type="text"
+            class="form-control"
+            id="salesReportSalespersonInput"
+            placeholder="輸入關鍵字"
+          />
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" id="salesReportSearchBtn">
+          <i class="bi bi-search"></i> 查詢
+        </button>
+        <button class="btn btn-outline-secondary" id="salesReportResetBtn">
+          <i class="bi bi-arrow-counterclockwise"></i> 重設
+        </button>
+        <button class="btn btn-success ms-auto" id="salesReportExportBtn">
+          <i class="bi bi-download"></i> 匯出 Excel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+      <div>
+        <i class="bi bi-table"></i> 查詢結果
+      </div>
+      <div class="text-muted small">
+        共 <span id="salesReportResultCount">0</span> 筆資料
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle" id="salesReportTable" style="font-size: 0.85rem">
+          <thead class="table-light">
+            <tr>
+              <th>單據日期</th>
+              <th>單據編號</th>
+              <th>單據類型</th>
+              <th>購買分店</th>
+              <th>項目分類</th>
+              <th>項目編號</th>
+              <th>項目名稱</th>
+              <th>consult</th>
+              <th>source</th>
+              <th>入帳類別</th>
+              <th class="text-end">付款金額</th>
+              <th class="text-end">比例%</th>
+              <th class="text-end">業績</th>
+            </tr>
+          </thead>
+          <tbody id="salesReportTableBody">
+            <tr>
+              <td colspan="13" class="text-center text-muted">請輸入條件後點擊查詢</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row g-3 mt-3">
+        <div class="col-md-4">
+          <div class="card bg-primary text-white">
+            <div class="card-body text-center py-3">
+              <div class="small text-uppercase">總付款金額</div>
+              <div class="fs-4 fw-bold" id="salesReportTotalPayment">$0</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card bg-success text-white">
+            <div class="card-body text-center py-3">
+              <div class="small text-uppercase">總業績</div>
+              <div class="fs-4 fw-bold" id="salesReportTotalPerformance">$0</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card bg-info text-white">
+            <div class="card-body text-center py-3">
+              <div class="small text-uppercase">資料筆數</div>
+              <div class="fs-4 fw-bold" id="salesReportTotalRows">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/sales_report.js') }}"></script>
+{% endblock %}
+
+
+

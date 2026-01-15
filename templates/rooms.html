@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block title %}房間資料 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-door-closed"></i> 房間資料</h2>
+        <button class="btn btn-primary btn-create-room_management" data-bs-toggle="modal" data-bs-target="#newRoomModal">
+            <i class="bi bi-plus-circle"></i> 新增房間
+        </button>
+    </div>
+    <div class="mb-3">
+        <form class="row g-2 align-items-end" id="roomFilterForm">
+            <div class="col-auto">
+                <label class="form-label mb-0">分店</label>
+                <select class="form-select form-select-sm" id="filterStore" name="filterStore">
+                    {% for store in stores %}
+                    <option value="{{ store.id }}">{{ store.store_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-bordered table-hover" style="font-size: 0.9rem;">
+                <thead class="table-light">
+                    <tr>
+                        <th>房間</th>
+                        <th>狀態</th>
+                        <th style="width: 60px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="roomTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 新增房間 Modal -->
+<div class="modal fade" id="newRoomModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增房間</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newRoomForm">
+                    <div class="mb-3">
+                        <label class="form-label">分店 <span class="text-danger">*</span></label>
+                        <select class="form-select" name="store_id" id="newRoomStoreSelect" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">房間 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="room_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">狀態</label>
+                        <select class="form-select" name="status">
+                            <option value="可用">可用</option>
+                            <option value="維護中">維護中</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="addRoom()">新增</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 編輯房間 Modal -->
+<div class="modal fade" id="editRoomModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯房間</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editRoomForm">
+                    <input type="hidden" name="id" id="editRoomId">
+                    <div class="mb-3">
+                        <label class="form-label">分店 <span class="text-danger">*</span></label>
+                        <select class="form-select" name="store_id" id="editRoomStoreSelect" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">房間 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="room_name" id="editRoomName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">狀態</label>
+                        <select class="form-select" name="status" id="editRoomStatus">
+                            <option value="可用">可用</option>
+                            <option value="維護中">維護中</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="saveEditRoom()">儲存</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentStoreId = null;
+let userStoreId = null;
+
+// 檢查用戶權限並設定分店過濾
+function checkUserStorePermission() {
+    fetch('/api/my_permissions')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.user_info && data.user_info.store_id) {
+                userStoreId = data.user_info.store_id;
+                // 如果用戶有特定分店權限，設定為該分店
+                if (userStoreId) {
+                    currentStoreId = userStoreId;
+                    // 禁用分店選擇
+                    const filterStore = document.getElementById('filterStore');
+                    if (filterStore) {
+                        filterStore.value = userStoreId;
+                        filterStore.disabled = true;
+                    }
+                }
+            }
+            loadRooms();
+        })
+        .catch(error => {
+            console.error('獲取用戶權限失敗:', error);
+            loadRooms();
+        });
+}
+
+function loadRooms() {
+    // 如果有用戶分店限制，不傳送 store_id 參數，讓後端自動過濾
+    const url = userStoreId ? `/api/rooms?store_id=${userStoreId}` : `/api/rooms?store_id=${currentStoreId || ''}`;
+    
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            const tbody = document.getElementById('roomTableBody');
+            tbody.innerHTML = '';
+            const rooms = data.rooms || data.data || [];
+            if (data.success && rooms.length) {
+                rooms.forEach(room => {
+                    tbody.innerHTML += `<tr data-id='${room.id}'>
+                        <td>${room.room_name}</td>
+                        <td><span class='badge ${room.status==='可用'?'bg-success':'bg-secondary'}'>${room.status}</span></td>
+                        <td><div class='d-flex gap-2'>
+                            <button class='btn btn-outline-primary btn-edit-room_management d-flex align-items-center justify-content-center flex-row' style='white-space:nowrap;' onclick='editRoom(${room.id}, this)'><i class='bi bi-pencil me-1'></i>編輯</button>
+                            <button class='btn btn-outline-danger btn-delete-room_management d-flex align-items-center justify-content-center flex-row' style='white-space:nowrap;' onclick='deleteRoom(${room.id})'><i class='bi bi-trash me-1'></i>刪除</button>
+                        </div></td>
+                    </tr>`;
+                });
+                applySectionCrudPermissions('room');
+            } else {
+                tbody.innerHTML = `<tr><td colspan='3' class='text-center text-muted'>暫無房間資料</td></tr>`;
+            }
+        });
+}
+
+function loadStoreFilter() {
+    fetch('/api/stores')
+        .then(res => res.json())
+        .then(data => {
+            const select = document.getElementById('filterStore');
+            if (!select) return;
+            select.innerHTML = '';
+            if (data && data.data) {
+                data.data.forEach(store => {
+                    select.innerHTML += `<option value="${store.id}">${store.store_name}</option>`;
+                });
+            }
+            // 檢查用戶權限並設定分店過濾
+            checkUserStorePermission();
+        });
+}
+
+if (document.getElementById('filterStore')) {
+    document.getElementById('filterStore').addEventListener('change', function() {
+        // 只有當用戶沒有分店限制時才允許改變
+        if (!userStoreId) {
+            currentStoreId = this.value;
+            loadRooms();
+        }
+    });
+}
+
+window.addEventListener('DOMContentLoaded', function() {
+    loadStoreFilter();
+    applySectionCrudPermissions('room');
+});
+
+function addRoom() {
+    const form = document.getElementById('newRoomForm');
+    const data = Object.fromEntries(new FormData(form).entries());
+    if (!data.room_name || !data.store_id) { alert('請填寫房間名稱與分店'); return; }
+    fetch('/api/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    }).then(res => res.json()).then(res => {
+        if (res.success) {
+            bootstrap.Modal.getInstance(document.getElementById('newRoomModal')).hide();
+            loadRooms();
+            form.reset();
+        } else {
+            alert(res.error || '新增失敗');
+        }
+    });
+}
+
+function deleteRoom(id) {
+    if (!confirm('確定要刪除此房間？')) return;
+    fetch(`/api/rooms/${id}`, { method: 'DELETE' })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) loadRooms();
+            else alert(res.error || '刪除失敗');
+        });
+}
+
+function editRoom(id, btn) {
+    // 如果有用戶分店限制，不傳送 store_id 參數
+    const url = userStoreId ? `/api/rooms?store_id=${userStoreId}` : `/api/rooms?store_id=${currentStoreId || ''}`;
+    
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const list = data.rooms || data.data || [];
+                const room = list.find(r => r.id == id);
+                if (!room) return alert('找不到房間資料');
+                document.getElementById('editRoomId').value = room.id;
+                document.getElementById('editRoomName').value = room.room_name;
+                document.getElementById('editRoomStatus').value = room.status;
+                loadEditRoomStoreSelect(room.store_id);
+                new bootstrap.Modal(document.getElementById('editRoomModal')).show();
+            }
+        });
+}
+
+function saveEditRoom() {
+    const form = document.getElementById('editRoomForm');
+    const id = form.id.value;
+    const data = Object.fromEntries(new FormData(form).entries());
+    if (!data.room_name || !data.store_id) { alert('請填寫房間名稱與分店'); return; }
+    fetch(`/api/rooms/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    }).then(res => res.json()).then(res => {
+        if (res.success) {
+            bootstrap.Modal.getInstance(document.getElementById('editRoomModal')).hide();
+            loadRooms();
+        } else {
+            alert(res.error || '更新失敗');
+        }
+    });
+}
+
+// 動態載入分店下拉（for 新增房間）
+function loadNewRoomStoreSelect() {
+    fetch('/api/stores')
+        .then(res => res.json())
+        .then(data => {
+            const select = document.getElementById('newRoomStoreSelect');
+            if (!select) return;
+            select.innerHTML = '';
+            let currentStore = '';
+            const filterStore = document.getElementById('filterStore');
+            if (filterStore) currentStore = filterStore.value;
+            if (data && data.data) {
+                data.data.forEach(store => {
+                    // 如果用戶有分店限制，只顯示該分店
+                    if (userStoreId && store.id != userStoreId) return;
+                    select.innerHTML += `<option value="${store.id}"${currentStore==store.id.toString()? ' selected' : ''}>${store.store_name}</option>`;
+                });
+            }
+        });
+}
+
+// 動態載入分店下拉（for 編輯房間）
+function loadEditRoomStoreSelect(selectedId) {
+    fetch('/api/stores')
+        .then(res => res.json())
+        .then(data => {
+            const select = document.getElementById('editRoomStoreSelect');
+            if (!select) return;
+            select.innerHTML = '';
+            if (data && data.data) {
+                data.data.forEach(store => {
+                    // 如果用戶有分店限制，只顯示該分店
+                    if (userStoreId && store.id != userStoreId) return;
+                    select.innerHTML += `<option value="${store.id}">${store.store_name}</option>`;
+                });
+                if (selectedId) select.value = selectedId;
+            }
+        });
+}
+
+// 新增房間 modal 開啟時載入分店
+const newRoomModal = document.getElementById('newRoomModal');
+if (newRoomModal) {
+    newRoomModal.addEventListener('show.bs.modal', loadNewRoomStoreSelect);
+}
+
+// 權限過濾函數
+function applySectionCrudPermissions(section) {
+    fetch('/api/my_permissions')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const permissions = data.permissions;
+                const sectionPermissions = permissions[section] || [];
+                
+                // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+                const hasOnlyView = sectionPermissions.length === 1 && sectionPermissions.includes('view');
+                
+                if (!sectionPermissions.includes('create') || hasOnlyView) {
+                    document.querySelectorAll(`.btn-create-${section}_management`).forEach(btn => {
+                        btn.style.setProperty('display', 'none', 'important');
+                    });
+                }
+                if (!sectionPermissions.includes('update') || hasOnlyView) {
+                    document.querySelectorAll(`.btn-edit-${section}_management`).forEach(btn => {
+                        btn.style.setProperty('display', 'none', 'important');
+                    });
+                }
+                if (!sectionPermissions.includes('delete') || hasOnlyView) {
+                    document.querySelectorAll(`.btn-delete-${section}_management`).forEach(btn => {
+                        btn.style.setProperty('display', 'none', 'important');
+                    });
+                }
+            }
+        })
+        .catch(error => {
+            console.error('獲取權限失敗:', error);
+        });
+}
+</script>
+{% endblock %} 

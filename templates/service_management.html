@@ -1,0 +1,1029 @@
+{% extends "base.html" %}
+
+{% block title %}服務資料 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-gear"></i> 服務資料</h2>
+                <div>
+                    <button class="btn btn-success me-2" data-bs-toggle="modal" data-bs-target="#importServicesModal">
+                        <i class="bi bi-upload"></i> 匯入CSV
+                    </button>
+                    <button class="btn btn-primary btn-create-service_management" data-bs-toggle="modal" data-bs-target="#newServiceModal">
+                        <i class="bi bi-plus-circle"></i> 新增服務
+                    </button>
+                </div>
+            </div>
+            <div class="mb-3">
+                <form class="row g-2 align-items-end" id="serviceCategoryFilterForm" onsubmit="filterServicesByCategory(); return false;">
+                    <div class="col-auto">
+                        <label class="form-label mb-0">主類別</label>
+                        <select class="form-select form-select-sm" id="filterMainCategory">
+                            <option value="">全部</option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label mb-0">次類別</label>
+                        <select class="form-select form-select-sm" id="filterSubCategory">
+                            <option value="">全部</option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label mb-0">狀態</label>
+                        <select class="form-select form-select-sm" id="filterStatus">
+                            <option value="">全部</option>
+                            <option value="使用中">使用中</option>
+                            <option value="停用">停用</option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label mb-0">服務編號</label>
+                        <input type="text" class="form-control form-control-sm" id="filterServiceId" placeholder="服務編號">
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label mb-0">服務名稱</label>
+                        <input type="text" class="form-control form-control-sm" id="filterServiceName" placeholder="服務名稱">
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">篩選</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ms-1" onclick="resetServiceCategoryFilter()">重置</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-body">
+                    <table class="table table-bordered table-hover" style="font-size: 0.9rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>服務編號</th>
+                                <th>服務名稱</th>
+                                <th>主類別</th>
+                                <th>次類別</th>
+                                <th>服務碼</th>
+                                <th>售價</th>
+                                <th>服務時間(分鐘)</th>
+                                <th>狀態</th>
+                                <th style="width: 60px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 由 JS 動態渲染 -->
+                        </tbody>
+                    </table>
+                    <!-- 分頁控制區域 -->
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted small">
+                            顯示第 <span id="service-table-start">1</span>-<span id="service-table-end">8</span> 筆，共 <span id="service-table-total">0</span> 筆記錄
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small">
+                                第 <span id="service-table-current-page">1</span> 頁，共 <span id="service-table-total-pages">1</span> 頁
+                            </span>
+                            <button class="btn btn-outline-secondary btn-sm" id="service-table-prev-btn" onclick="changeServiceTablePage(-1)" disabled>
+                                <i class="bi bi-chevron-left"></i> 上一頁
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" id="service-table-next-btn" onclick="changeServiceTablePage(1)">
+                                下一頁 <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- 服務類別區塊 -->
+            <div class="card mb-4 mt-5">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0"><i class="bi bi-tags me-2"></i>服務類別</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <button class="btn btn-outline-primary btn-create-service_category_management btn-sm me-2" data-bs-toggle="modal" data-bs-target="#addServiceCategoryModal"><i class="bi bi-plus"></i> 新增主次類別</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover table-bordered align-middle mb-0" id="serviceProductCategoryTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>主類別</th>
+                                    <th>次類別</th>
+                                    <th style="width:100px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 由 JS 動態渲染 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- 分頁控制區域 -->
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted small">
+                            顯示第 <span id="service-category-start">1</span>-<span id="service-category-end">8</span> 筆，共 <span id="service-category-total">0</span> 筆記錄
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small">
+                                第 <span id="service-category-current-page">1</span> 頁，共 <span id="service-category-total-pages">1</span> 頁
+                            </span>
+                            <button class="btn btn-outline-secondary btn-sm" id="service-category-prev-btn" onclick="changeServiceCategoryPage(-1)" disabled>
+                                <i class="bi bi-chevron-left"></i> 上一頁
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" id="service-category-next-btn" onclick="changeServiceCategoryPage(1)">
+                                下一頁 <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增服務資料模態窗 -->
+<div class="modal fade" id="newServiceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增服務</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newServiceForm">
+                    <div class="mb-3">
+                        <label class="form-label">服務編號 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="service_id" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">主類別</label>
+                            <select class="form-select" name="category" required>
+                                <option value="">請選擇主類別</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">次類別</label>
+                            <select class="form-select" name="subcategory">
+                                <option value="">請選擇次類別</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">服務名稱 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="service_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">服務碼 (Code)</label>
+                        <input type="text" class="form-control" name="service_code" placeholder="例如: BXT USLV +USUA LFT">
+                        <small class="form-text text-muted">對應 eplus product and code.csv 中的 Code 欄位</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">售價 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="price" min="0" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">服務時間(分鐘) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="duration_minutes" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">狀態</label>
+                        <select class="form-select" name="status">
+                            <option value="使用中">使用中</option>
+                            <option value="停用">停用</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveServiceBtn" onclick="saveService()">儲存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑服务项目模态窗 -->
+<div class="modal fade" id="editServiceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯服務</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editServiceForm">
+                    <div class="mb-3">
+                        <label class="form-label">服務編號 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="service_id" id="editServiceId" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">主類別</label>
+                            <select class="form-select" name="category" id="editCategory" required>
+                                <option value="">請選擇主類別</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">次類別</label>
+                            <select class="form-select" name="subcategory" id="editSubcategory">
+                                <option value="">請選擇次類別</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">服務名稱 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="service_name" id="editServiceName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">服務碼 (Code)</label>
+                        <input type="text" class="form-control" name="service_code" id="editServiceCode" placeholder="例如: BXT USLV +USUA LFT">
+                        <small class="form-text text-muted">對應 eplus product and code.csv 中的 Code 欄位</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">售價 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="price" id="editPrice" min="0" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">服務時間(分鐘) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="duration_minutes" id="editDuration" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">狀態</label>
+                        <select class="form-select" name="status" id="editStatus">
+                            <option value="使用中">使用中</option>
+                            <option value="停用">停用</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveEditService()">儲存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增主次類別 Modal -->
+<div class="modal fade" id="addServiceCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增主次類別</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newServiceCategoryForm">
+                    <div class="mb-3">
+                        <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="main_category" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">次類別 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="sub_category" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="addServiceCategoryBtn">新增</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 服務資料類別編輯 Modal -->
+<div class="modal fade" id="editServiceCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯服務類別</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editServiceCategoryForm">
+                    <div class="mb-3">
+                        <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="main_category" id="editMainCategory" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">次類別 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="sub_category" id="editSubCategory" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveEditServiceCategoryBtn">儲存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 匯入服務資料 Modal -->
+<div class="modal fade" id="importServicesModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">匯入服務資料</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="importServicesForm" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="servicesCsvFile" class="form-label">選擇CSV檔案</label>
+                        <input type="file" class="form-control" id="servicesCsvFile" name="csvFile" accept=".csv" required>
+                        <div class="form-text">請選擇包含服務資料的CSV檔案</div>
+                    </div>
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> CSV 格式說明</h6>
+                        <p class="mb-2">CSV 檔案應包含以下欄位：</p>
+                        <ul class="mb-0">
+                            <li>服務編號（必填）</li>
+                            <li>服務名稱（必填）</li>
+                            <li>主類別（必填）</li>
+                            <li>次類別（選填）</li>
+                            <li>售價（必填，數字）</li>
+                            <li>服務時間（必填，分鐘數）</li>
+                            <li>狀態（選填：使用中/停用，預設：使用中）</li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="importServices()">
+                    <i class="bi bi-upload"></i> 開始匯入
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 匯入結果 Modal -->
+<div class="modal fade" id="importServicesResultModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">匯入結果</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="importServicesResultContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">關閉</button>
+                <button type="button" class="btn btn-primary" onclick="location.reload()">
+                    <i class="bi bi-arrow-clockwise"></i> 刷新頁面
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function loadServices() {
+    fetch('/api/services')
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                renderServicesTable(res.services);
+            } else {
+                alert('載入服務資料失敗');
+            }
+        });
+}
+
+// 服務資料主表格分頁功能
+let serviceTablePage = 1;
+const serviceTablePageSize = 8;
+let serviceTableData = [];
+
+function renderServicesTable(data) {
+    serviceTableData = data || [];
+    updateServiceTablePagination();
+    applySectionCrudPermissions('service');
+}
+
+function updateServiceTablePagination() {
+    const tbody = document.querySelector('.table.table-bordered.table-hover tbody');
+    tbody.innerHTML = '';
+    const total = serviceTableData.length;
+    const totalPages = Math.max(1, Math.ceil(total / serviceTablePageSize));
+    if (serviceTablePage > totalPages) serviceTablePage = totalPages;
+    if (serviceTablePage < 1) serviceTablePage = 1;
+    const startIdx = (serviceTablePage - 1) * serviceTablePageSize;
+    const endIdx = Math.min(startIdx + serviceTablePageSize, total);
+    // 分頁資料
+    const pageData = serviceTableData.slice(startIdx, endIdx);
+    if (!pageData.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">暫無服務資料</td></tr>';
+    } else {
+        pageData.forEach(service => {
+            const tr = document.createElement('tr');
+            tr.dataset.id = service.id;
+            tr.dataset.service_id = service.service_id;
+            tr.dataset.name = service.service_name;
+            tr.dataset.category = service.category || '';
+            tr.dataset.subcategory = service.subcategory || '';
+            tr.dataset.price = service.price || '';
+            tr.dataset.duration = service.duration_minutes || '';
+            tr.dataset.status = service.status || '';
+            tr.dataset.service_code = service.service_code || '';
+            tr.innerHTML = `
+                <td>${service.service_id}</td>
+                <td>${service.service_name}</td>
+                <td>${service.category || ''}</td>
+                <td>${service.subcategory || ''}</td>
+                <td>${service.service_code || ''}</td>
+                <td>${service.price || ''}</td>
+                <td>${service.duration_minutes || ''}</td>
+                <td>
+                    ${(service.status === '使用中' || service.status === 'Active')
+                        ? '<span class="badge bg-success">使用中</span>'
+                        : '<span class="badge bg-secondary">停用</span>'}
+                </td>
+                <td>
+                    <div class="d-flex flex-row gap-2">
+                        <button class="btn btn-sm btn-outline-primary btn-edit-service_management d-flex align-items-center justify-content-center flex-row" style="min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;" onclick="openEditServiceModal(this)">
+                            <i class="bi bi-pencil me-1" style="font-size:1.2em;"></i><span style="line-height:1;">編輯</span>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger btn-delete-service_management d-flex align-items-center justify-content-center flex-row" style="min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;" onclick="deleteService(this)">
+                            <i class="bi bi-trash me-1" style="font-size:1.2em;"></i><span style="line-height:1;">刪除</span>
+                        </button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+    // 分頁資訊
+    document.getElementById('service-table-start').textContent = total === 0 ? 0 : startIdx + 1;
+    document.getElementById('service-table-end').textContent = endIdx;
+    document.getElementById('service-table-total').textContent = total;
+    document.getElementById('service-table-current-page').textContent = serviceTablePage;
+    document.getElementById('service-table-total-pages').textContent = totalPages;
+    // 分頁按鈕
+    document.getElementById('service-table-prev-btn').disabled = (serviceTablePage <= 1);
+    document.getElementById('service-table-next-btn').disabled = (serviceTablePage >= totalPages);
+}
+
+function changeServiceTablePage(delta) {
+    serviceTablePage += delta;
+    updateServiceTablePagination();
+}
+
+function saveService() {
+    const form = document.getElementById('newServiceForm');
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+    fetch('/api/services', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('newServiceModal'));
+            modal.hide();
+            loadServices();
+            form.reset();
+        } else {
+            alert('新增失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        alert('新增失敗: ' + err);
+    });
+}
+
+function openEditServiceModal(btn) {
+    const tr = btn.closest('tr');
+    const mainVal = tr.dataset.category;
+    const subVal = tr.dataset.subcategory;
+    document.getElementById('editServiceId').value = tr.dataset.service_id;
+    document.getElementById('editServiceName').value = tr.dataset.name;
+    document.getElementById('editServiceCode').value = tr.dataset.service_code || '';
+    document.getElementById('editPrice').value = tr.dataset.price;
+    document.getElementById('editDuration').value = tr.dataset.duration;
+    document.getElementById('editStatus').value = tr.dataset.status;
+    document.getElementById('editServiceForm').dataset.rowId = tr.dataset.id;
+    // 先設主類別
+    const editMain = document.getElementById('editCategory');
+    const editSub = document.getElementById('editSubcategory');
+    editMain.value = mainVal;
+    // 觸發主類別選單刷新次類別
+    let subOptions = [];
+    if (mainVal && mainToSubMap[mainVal]) {
+        subOptions = mainToSubMap[mainVal];
+    } else {
+        subOptions = [];
+    }
+    editSub.innerHTML = subOptions.map(s => `<option value=\"${s}\">${s}</option>`).join('');
+    // 設定次類別
+    editSub.value = subVal;
+    const modal = new bootstrap.Modal(document.getElementById('editServiceModal'));
+    modal.show();
+}
+
+function saveEditService() {
+    const form = document.getElementById('editServiceForm');
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+    const id = form.dataset.rowId;
+    if (!id) {
+        alert('找不到服務ID');
+        return;
+    }
+    fetch(`/api/services/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editServiceModal'));
+            modal.hide();
+            loadServices();
+        } else {
+            alert('編輯失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        alert('編輯失敗: ' + err);
+    });
+}
+
+function deleteService(btn) {
+    const tr = btn.closest('tr');
+    if (!confirm(`確定要刪除服務資料「${tr.dataset.name}」嗎？`)) return;
+    fetch(`/api/services/${tr.dataset.id}`, {
+        method: 'DELETE'
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            loadServices();
+        } else {
+            alert('刪除失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        alert('刪除失敗: ' + err);
+    });
+}
+
+function filterServices() {
+    const category = document.getElementById('filterCategory').value.trim();
+    const subcategory = document.getElementById('filterSubcategory').value.trim();
+    const status = document.getElementById('filterStatus').value.trim();
+    const keyword = document.getElementById('filterKeyword').value.trim();
+    const rows = document.querySelectorAll('table tbody tr');
+    rows.forEach(row => {
+        if (row.classList.contains('text-muted')) return;
+        let show = true;
+        if (category && row.dataset.category !== category) show = false;
+        if (subcategory && row.dataset.subcategory !== subcategory) show = false;
+        if (status && row.dataset.status !== status) show = false;
+        if (keyword) {
+            const id = row.dataset.id || '';
+            const name = row.dataset.name || '';
+            if (!id.includes(keyword) && !name.includes(keyword)) show = false;
+        }
+        row.style.display = show ? '' : 'none';
+    });
+}
+
+function resetServiceFilter() {
+    document.getElementById('serviceFilterForm').reset();
+    filterServices();
+}
+
+// 服務資料類別 CRUD
+let editingCategoryId = null;
+
+function loadServiceCategories() {
+    fetch('/api/service_categories')
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                renderServiceCategoryTable(res.data);
+                updateCategoryFilterOptions();
+            } else {
+                alert('載入服務資料類別失敗');
+            }
+        });
+}
+
+// 服務類別分頁功能
+let serviceCategoryPage = 1;
+const serviceCategoryPageSize = 8;
+let serviceCategoryData = [];
+
+function renderServiceCategoryTable(data) {
+    serviceCategoryData = data || [];
+    updateServiceCategoryPagination();
+    applySectionCrudPermissions('service_category', 'service');
+}
+
+function updateServiceCategoryPagination() {
+    const tbody = document.querySelector('#serviceProductCategoryTable tbody');
+    tbody.innerHTML = '';
+    const total = serviceCategoryData.length;
+    const totalPages = Math.max(1, Math.ceil(total / serviceCategoryPageSize));
+    if (serviceCategoryPage > totalPages) serviceCategoryPage = totalPages;
+    if (serviceCategoryPage < 1) serviceCategoryPage = 1;
+    const startIdx = (serviceCategoryPage - 1) * serviceCategoryPageSize;
+    const endIdx = Math.min(startIdx + serviceCategoryPageSize, total);
+    // 分頁資料
+    const pageData = serviceCategoryData.slice(startIdx, endIdx);
+    pageData.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.dataset.id = row.id;
+        tr.innerHTML = `<td>${row.main_category}</td><td>${row.sub_category}</td><td><div class='d-flex gap-2'><button class='btn btn-outline-primary btn-edit-service_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;'><i class='bi bi-pencil me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>編輯</span></button><button class='btn btn-outline-danger btn-delete-service_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;'><i class='bi bi-trash me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>刪除</span></button></div></td>`;
+        tbody.appendChild(tr);
+    });
+    // 分頁資訊
+    document.getElementById('service-category-start').textContent = total === 0 ? 0 : startIdx + 1;
+    document.getElementById('service-category-end').textContent = endIdx;
+    document.getElementById('service-category-total').textContent = total;
+    document.getElementById('service-category-current-page').textContent = serviceCategoryPage;
+    document.getElementById('service-category-total-pages').textContent = totalPages;
+    // 分頁按鈕
+    document.getElementById('service-category-prev-btn').disabled = (serviceCategoryPage <= 1);
+    document.getElementById('service-category-next-btn').disabled = (serviceCategoryPage >= totalPages);
+}
+
+function changeServiceCategoryPage(delta) {
+    serviceCategoryPage += delta;
+    updateServiceCategoryPagination();
+}
+
+function updateCategoryFilterOptions() {
+    // 使用完整的 serviceCategoryData 而不是只顯示的頁面資料
+    const mainSet = new Set();
+    const subSet = new Set();
+    
+    if (serviceCategoryData && serviceCategoryData.length > 0) {
+        serviceCategoryData.forEach(row => {
+            const main = row.main_category || '';
+            const sub = row.sub_category || '';
+            if (main) mainSet.add(main);
+            if (sub) subSet.add(sub);
+        });
+    }
+    
+    const mainSelect = document.getElementById('filterMainCategory');
+    const subSelect = document.getElementById('filterSubCategory');
+    if (!mainSelect || !subSelect) return;
+    const mainVal = mainSelect.value;
+    const subVal = subSelect.value;
+    mainSelect.innerHTML = '<option value="">全部</option>' + Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+    subSelect.innerHTML = '<option value="">全部</option>' + Array.from(subSet).map(s => `<option value="${s}">${s}</option>`).join('');
+    mainSelect.value = mainVal;
+    subSelect.value = subVal;
+}
+
+// 新增/刪除/編輯服務資料類別時自動刷新篩選選項
+const observer = new MutationObserver(updateCategoryFilterOptions);
+observer.observe(document.querySelector('#serviceProductCategoryTable tbody'), { childList: true, subtree: false });
+document.addEventListener('DOMContentLoaded', updateCategoryFilterOptions);
+
+// 過濾服務資料表格
+function filterServicesByCategory() {
+    const main = document.getElementById('filterMainCategory').value;
+    const sub = document.getElementById('filterSubCategory').value;
+    const status = document.getElementById('filterStatus').value;
+    const serviceId = document.getElementById('filterServiceId').value.trim();
+    const serviceName = document.getElementById('filterServiceName').value.trim();
+    const rows = document.querySelectorAll('.card > .card-body > table.table > tbody > tr');
+    rows.forEach(row => {
+        if (row.classList.contains('text-muted')) return;
+        let show = true;
+        if (main && row.dataset.category !== main) show = false;
+        if (sub && row.dataset.subcategory !== sub) show = false;
+        if (status && row.children[4] && row.children[4].textContent.indexOf(status) === -1) show = false;
+        if (serviceId && row.children[0] && row.children[0].textContent.indexOf(serviceId) === -1) show = false;
+        if (serviceName && row.children[1] && row.children[1].textContent.indexOf(serviceName) === -1) show = false;
+        row.style.display = show ? '' : 'none';
+    });
+}
+
+function resetServiceCategoryFilter() {
+    document.getElementById('filterMainCategory').value = '';
+    document.getElementById('filterSubCategory').value = '';
+    document.getElementById('filterStatus').value = '';
+    document.getElementById('filterServiceId').value = '';
+    document.getElementById('filterServiceName').value = '';
+    filterServicesByCategory();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadServices();
+    loadServiceCategories();
+    applySectionCrudPermissions('service');
+    applySectionCrudPermissions('service_category');
+});
+
+document.getElementById('saveEditServiceCategoryBtn').onclick = function() {
+    const main = document.getElementById('editMainCategory').value.trim();
+    const sub = document.getElementById('editSubCategory').value.trim();
+    if (!main || !sub) {
+        alert('主類別與次類別皆為必填');
+        return;
+    }
+    if (!editingCategoryId) {
+        alert('找不到要編輯的主次類別');
+        return;
+    }
+    fetch(`/api/service_categories/${editingCategoryId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ main_category: main, sub_category: sub })
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            bootstrap.Modal.getInstance(document.getElementById('editServiceCategoryModal')).hide();
+            loadServiceCategories();
+        } else {
+            alert('更新失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        alert('更新失敗: ' + err);
+    });
+};
+
+// 儲存主次類別對應關係
+let mainToSubMap = {};
+function updateServiceModalCategoryOptions() {
+    // 取得所有主類別、次類別對應 - 使用完整的 serviceCategoryData 而不是只顯示的頁面資料
+    const mainSet = new Set();
+    const subSet = new Set();
+    mainToSubMap = {};
+    
+    // 使用完整的 serviceCategoryData 而不是 DOM 中的可見行
+    if (serviceCategoryData && serviceCategoryData.length > 0) {
+        serviceCategoryData.forEach(row => {
+            const main = row.main_category || '';
+            const sub = row.sub_category || '';
+            if (main) mainSet.add(main);
+            if (sub) subSet.add(sub);
+            if (main && sub) {
+                if (!mainToSubMap[main]) mainToSubMap[main] = [];
+                mainToSubMap[main].push(sub);
+            }
+        });
+    }
+    // 新增彈窗
+    const newMain = document.querySelector('#newServiceForm select[name="category"]');
+    const newSub = document.querySelector('#newServiceForm select[name="subcategory"]');
+    if (newMain && newSub) {
+        const mainVal = newMain.value;
+        const subVal = newSub.value;
+        newMain.innerHTML = Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+        // 預設無主類別時，次類別為空
+        let subOptions = [];
+        if (mainVal && mainToSubMap[mainVal]) {
+            subOptions = mainToSubMap[mainVal];
+        } else {
+            subOptions = [];
+        }
+        newSub.innerHTML = subOptions.map(s => `<option value="${s}">${s}</option>`).join('');
+        newMain.value = mainVal;
+        newSub.value = subVal;
+    }
+    // 編輯彈窗
+    const editMain = document.getElementById('editCategory');
+    const editSub = document.getElementById('editSubcategory');
+    if (editMain && editSub) {
+        const mainVal = editMain.value;
+        const subVal = editSub.value;
+        editMain.innerHTML = Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+        let subOptions = [];
+        if (mainVal && mainToSubMap[mainVal]) {
+            subOptions = mainToSubMap[mainVal];
+        } else {
+            subOptions = [];
+        }
+        editSub.innerHTML = subOptions.map(s => `<option value="${s}">${s}</option>`).join('');
+        editMain.value = mainVal;
+        editSub.value = subVal;
+    }
+}
+// 主類別選擇時動態刷新次類別
+function bindCategoryChange() {
+    // 新增
+    const newMain = document.querySelector('#newServiceForm select[name="category"]');
+    const newSub = document.querySelector('#newServiceForm select[name="subcategory"]');
+    if (newMain && newSub) {
+        newMain.onchange = function() {
+            const mainVal = newMain.value;
+            let subOptions = [];
+            if (mainVal && mainToSubMap[mainVal]) {
+                subOptions = mainToSubMap[mainVal];
+            } else {
+                subOptions = [];
+            }
+            newSub.innerHTML = subOptions.map(s => `<option value="${s}">${s}</option>`).join('');
+        };
+    }
+    // 編輯
+    const editMain = document.getElementById('editCategory');
+    const editSub = document.getElementById('editSubcategory');
+    if (editMain && editSub) {
+        editMain.onchange = function() {
+            const mainVal = editMain.value;
+            let subOptions = [];
+            if (mainVal && mainToSubMap[mainVal]) {
+                subOptions = mainToSubMap[mainVal];
+            } else {
+                subOptions = [];
+            }
+            editSub.innerHTML = subOptions.map(s => `<option value="${s}">${s}</option>`).join('');
+        };
+    }
+}
+// 服務資料類別變動時自動刷新下拉
+const catObserver = new MutationObserver(function(){updateServiceModalCategoryOptions();bindCategoryChange();});
+catObserver.observe(document.querySelector('#serviceProductCategoryTable tbody'), { childList: true, subtree: false });
+document.addEventListener('DOMContentLoaded', function(){updateServiceModalCategoryOptions();bindCategoryChange();});
+// 彈窗開啟時也刷新
+['newServiceModal','editServiceModal'].forEach(id => {
+    const modal = document.getElementById(id);
+    if (modal) {
+        modal.addEventListener('show.bs.modal', function(){updateServiceModalCategoryOptions();bindCategoryChange();});
+    }
+});
+
+// 權限過濾函數
+function applySectionCrudPermissions(section, fallbackSection) {
+    fetch('/api/my_permissions')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const permissions = data.permissions;
+                let sectionPermissions = permissions[section];
+                if (!sectionPermissions || sectionPermissions.length === 0) {
+                    sectionPermissions = fallbackSection ? (permissions[fallbackSection] || []) : [];
+                }
+                // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+                const hasOnlyView = sectionPermissions.length === 1 && sectionPermissions.includes('view');
+                
+                // create
+                document.querySelectorAll(`.btn-create-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('create') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+                // update
+                document.querySelectorAll(`.btn-edit-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('update') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+                // delete
+                document.querySelectorAll(`.btn-delete-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('delete') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+            }
+        })
+        .catch(error => {
+            console.error('獲取權限失敗:', error);
+        });
+}
+
+// 匯入服務資料
+function importServices() {
+    const fileInput = document.getElementById('servicesCsvFile');
+    const file = fileInput.files[0];
+
+    if (!file) {
+        alert('請選擇CSV檔案');
+        return;
+    }
+
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+        alert('請選擇CSV格式的檔案');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('csvFile', file);
+
+    // 顯示載入狀態
+    const importBtn = event.target;
+    const originalText = importBtn.innerHTML;
+    importBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> 匯入中...';
+    importBtn.disabled = true;
+
+    fetch('/api/services/import', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        // 恢復按鈕狀態
+        importBtn.innerHTML = originalText;
+        importBtn.disabled = false;
+
+        // 關閉匯入模態框
+        const importModal = bootstrap.Modal.getInstance(document.getElementById('importServicesModal'));
+        importModal.hide();
+
+        // 顯示匯入結果
+        showImportServicesResult(data);
+
+        // 如果有成功匯入的資料，重新載入服務列表
+        if (data.success_count > 0) {
+            loadServices();
+            loadServiceCategories();
+        }
+    })
+    .catch(error => {
+        console.error('匯入失敗:', error);
+        
+        // 恢復按鈕狀態
+        importBtn.innerHTML = originalText;
+        importBtn.disabled = false;
+
+        alert('匯入失敗，請檢查檔案格式或聯繫系統管理員');
+    });
+}
+
+// 顯示匯入結果
+function showImportServicesResult(data) {
+    const resultContent = document.getElementById('importServicesResultContent');
+    
+    let html = `
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-success">${data.success_count || 0}</h5>
+                        <p class="card-text">成功匯入</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-warning">${data.error_count || 0}</h5>
+                        <p class="card-text">匯入失敗</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-info">${data.total_count || 0}</h5>
+                        <p class="card-text">總筆數</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    if (data.errors && data.errors.length > 0) {
+        html += `
+            <div class="alert alert-warning">
+                <h6><i class="bi bi-exclamation-triangle"></i> 匯入錯誤詳情</h6>
+                <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>行號</th>
+                                <th>錯誤訊息</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.errors.map(err => `
+                                <tr>
+                                    <td>${err.row || '-'}</td>
+                                    <td>${err.error || '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    }
+
+    resultContent.innerHTML = html;
+    
+    // 顯示結果模態框
+    const resultModal = new bootstrap.Modal(document.getElementById('importServicesResultModal'));
+    resultModal.show();
+}
+</script>
+{% endblock %} 

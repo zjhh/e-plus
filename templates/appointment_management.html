@@ -1,0 +1,1511 @@
+{% extends "base.html" %} {% block title %}預約管理 - E-Plus 管理系統{% endblock
+%} {% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-12">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-calendar-check"></i> 預約管理</h2>
+        <div class="btn-group">
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-import-appointments"
+            data-bs-toggle="modal"
+            data-bs-target="#importAppointmentsModal"
+          >
+            <i class="bi bi-upload"></i> 匯入預約
+          </button>
+          <button
+            class="btn btn-primary btn-create-appointment"
+            data-bs-toggle="modal"
+            data-bs-target="#addTimeSlotModal"
+          >
+            <i class="bi bi-plus-circle"></i> 新增時段
+          </button>
+        </div>
+      </div>
+      <div class="row align-items-center mb-2">
+        <div class="col text-center">
+          <span
+            id="appointmentCurrentDateDisplay"
+            class="fw-bold"
+            style="font-size: 1.5rem"
+          >
+            <span id="appointmentCurrentDate">2025年6月27日</span>
+            <span style="position: relative; display: inline-block">
+              <button
+                class="btn btn-link p-0 ms-2 align-baseline"
+                id="appointmentCalendarBtn"
+                type="button"
+                style="vertical-align: baseline; z-index: 2; position: relative"
+              >
+                <i class="bi bi-calendar" style="font-size: 1.3em"></i>
+              </button>
+              <input
+                type="date"
+                id="appointmentCalendarInput"
+                style="
+                  position: absolute;
+                  top: 0;
+                  left: 0;
+                  width: 32px;
+                  height: 32px;
+                  opacity: 0;
+                  z-index: 3;
+                  cursor: pointer;
+                "
+                onchange="onAppointmentCalendarPicked(this.value)"
+              />
+            </span>
+          </span>
+        </div>
+        <div class="col-auto text-end">
+          <div class="btn-group">
+            <button
+              class="btn btn-outline-secondary"
+              id="appointmentPrevDayBtn"
+              type="button"
+            >
+              <i class="bi bi-chevron-left"></i>
+            </button>
+            <button
+              class="btn btn-outline-secondary"
+              id="appointmentTodayBtn"
+              type="button"
+            >
+              今天
+            </button>
+            <button
+              class="btn btn-outline-secondary"
+              id="appointmentNextDayBtn"
+              type="button"
+            >
+              <i class="bi bi-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 篩選器區域 -->
+      <form
+        class="row g-2 align-items-end mb-2"
+        id="appointmentFilterForm"
+        autocomplete="off"
+      >
+        <div class="col-auto">
+          <label class="form-label mb-0">分店</label>
+          <select
+            class="form-select form-select-sm"
+            id="filterStoreSelect"
+          ></select>
+        </div>
+        <div class="col-auto">
+          <label class="form-label mb-0">時段</label>
+          <select class="form-select form-select-sm" id="timeSlotPeriodFilter">
+            <option value="">全部</option>
+            <option value="am">上午</option>
+            <option value="pm">下午</option>
+          </select>
+        </div>
+        <div class="col-auto">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            id="searchBtn"
+          >
+            篩選
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary ms-1"
+            id="resetBtn"
+          >
+            重置
+          </button>
+        </div>
+      </form>
+
+      <!-- 預約時段 Section duplicated from schedule_management.html -->
+      <div class="card mt-4">
+        <div class="card-body">
+          <div class="table-responsive">
+            <table
+              class="table table-bordered align-middle mb-0"
+              style="font-size: 0.9rem"
+              id="timeSlotTable"
+            >
+              <thead class="table-light">
+                <tr>
+                  <th style="min-width: 120px">時段</th>
+                  <th style="min-width: 80px">可預約</th>
+                  <th style="min-width: 80px">已預約</th>
+                  <th style="min-width: 80px">預約上限</th>
+                  <th style="width: 80px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="timeSlotTableBody">
+                <!-- 由 JS 動態渲染 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .modal-dialog.modal-lg-110 {
+    max-width: 660px;
+  }
+  @media (min-width: 992px) {
+    .modal-dialog.modal-lg-110 {
+      max-width: 880px;
+    }
+  }
+
+  /* 會員搜尋結果樣式 */
+  .member-search-result {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 0.375rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  }
+
+  .member-search-result .list-group-item {
+    cursor: pointer;
+    border: none;
+    border-bottom: 1px solid #eee;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .member-search-result .list-group-item:hover {
+    background-color: #f8f9fa;
+  }
+
+  .member-search-result .list-group-item:last-child {
+    border-bottom: none;
+  }
+
+  .member-search-result .list-group-item strong {
+    color: #495057;
+    font-size: 0.9rem;
+  }
+
+  .member-search-result .list-group-item small {
+    font-size: 0.8rem;
+    color: #6c757d;
+  }
+</style>
+
+{% include 'shared_appointment_modal.html' %}
+
+<!-- 新增時段 Modal -->
+<div class="modal fade" id="addTimeSlotModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">新增預約時段</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="newTimeSlotForm">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label"
+                >時段 <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                name="slot_time"
+                required
+              />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"
+                >分店 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                name="store_id"
+                id="addTimeSlotStoreSelect"
+                required
+              ></select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"
+                >房間數目 <span class="text-danger">*</span></label
+              >
+              <input
+                type="number"
+                class="form-control"
+                name="room_count"
+                min="1"
+                required
+              />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"
+                >預約上限 <span class="text-danger">*</span></label
+              >
+              <input
+                type="number"
+                class="form-control"
+                name="max_appointments"
+                min="1"
+                required
+              />
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="addTimeSlotBtn">
+          新增
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯預約 Modal -->
+<div class="modal fade" id="editAppointmentModal" tabindex="-1">
+  <div class="modal-dialog modal-lg-110">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">編輯預約</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="editAppointmentForm">
+          <input type="hidden" name="id" id="editAppointmentId" />
+          <div class="row g-3">
+            <div class="col-md-4 position-relative">
+              <label class="form-label"
+                >客戶姓名 <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                name="customer_name"
+                id="editCustomerName"
+                required
+              />
+            </div>
+            <div class="col-md-4 position-relative">
+              <label class="form-label">性別</label>
+              <select
+                class="form-select"
+                name="gender"
+                id="editGenderSelect"
+              >
+                <option value="">請選擇</option>
+                <option value="男">男</option>
+                <option value="女">女</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-4 position-relative">
+              <label class="form-label">會員編號</label>
+              <input
+                type="text"
+                class="form-control"
+                name="member_id"
+                id="editMemberId"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label">證件類別</label>
+              <select class="form-select" name="id_type" id="editIdType">
+                <option value="">請選擇</option>
+                <option value="香港身份證">香港身份證</option>
+                <option value="澳門身份證">澳門身份證</option>
+                <option value="中國身份證">中國身份證</option>
+                <option value="護照">護照</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label">證件號碼</label>
+              <input
+                type="text"
+                class="form-control"
+                name="id_number"
+                id="editIdNumber"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >聯絡電話 <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                name="phone"
+                id="editPhone"
+                required
+              />
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >分店 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                name="store_id"
+                id="editStoreSelect"
+                required
+              ></select>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >預約日期 <span class="text-danger">*</span></label
+              >
+              <input
+                type="date"
+                class="form-control"
+                name="appointment_date"
+                id="editAppointmentDate"
+                required
+              />
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >預約時間 <span class="text-danger">*</span></label
+              >
+              <input
+                type="time"
+                class="form-control"
+                name="appointment_time"
+                id="editAppointmentTime"
+                required
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-4 position-relative">
+              <label class="form-label">服務編號</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="service_id"
+                  id="editServiceId"
+                  placeholder="請輸入服務編號或名稱搜尋"
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="editSearchServiceIdBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="editServiceIdSearchResult"
+                class="list-group position-absolute w-100"
+                style="z-index: 1055; display: none"
+              ></div>
+            </div>
+            <div class="col-md-4 position-relative">
+              <label class="form-label">服務名稱</label>
+              <input
+                type="text"
+                class="form-control"
+                name="service_name"
+                id="editServiceName"
+              />
+            </div>
+            <div class="col-md-4 position-relative">
+              <label class="form-label">服務售價</label>
+              <input
+                type="number"
+                class="form-control"
+                name="service_price"
+                id="editServicePrice"
+                min="0"
+                step="0.01"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-3 position-relative">
+              <label class="form-label">交付訂金日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="deposit_date"
+                id="editDepositDate"
+              />
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">訂金/預付</label>
+              <input
+                type="number"
+                class="form-control"
+                name="deposit_amount"
+                id="editDepositAmount"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">代收</label>
+              <input
+                type="number"
+                class="form-control"
+                name="collection_amount"
+                id="editCollectionAmount"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">餘額</label>
+              <input
+                type="number"
+                class="form-control"
+                name="balance"
+                id="editBalance"
+                min="0"
+                step="0.01"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label">登記日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="register_date"
+                id="editRegisterDate"
+              />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">備註</label>
+            <textarea
+              class="form-control"
+              name="notes"
+              id="editNotes"
+              rows="2"
+            ></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="saveEditAppointmentBtn"
+        >
+          儲存
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯預約時段 Modal -->
+<div class="modal fade" id="editTimeSlotModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">編輯預約時段</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="editTimeSlotForm">
+          <input type="hidden" name="id" id="editTimeSlotId" />
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label"
+                >時段 <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                name="slot_time"
+                id="editSlotTime"
+                required
+              />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"
+                >分店 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                name="store_id"
+                id="editTimeSlotStore"
+                required
+              ></select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"
+                >房間數目 <span class="text-danger">*</span></label
+              >
+              <input
+                type="number"
+                class="form-control"
+                name="room_count"
+                id="editRoomCount"
+                min="1"
+                required
+              />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"
+                >預約上限 <span class="text-danger">*</span></label
+              >
+              <input
+                type="number"
+                class="form-control"
+                name="max_appointments"
+                id="editMaxAppointments"
+                min="1"
+                required
+              />
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="saveEditTimeSlotBtn">
+          儲存
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 狀態更新 Modal -->
+<div
+  class="modal fade"
+  id="updateStatusModal"
+  tabindex="-1"
+  aria-labelledby="updateStatusModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="updateStatusModalLabel">更新預約狀態</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="updateStatusForm">
+          <div class="mb-3">
+            <label for="updateStatusSelect" class="form-label">狀態</label>
+            <select class="form-select" id="updateStatusSelect" required>
+              <option value="已預約">已預約</option>
+              <option value="已通知">已通知</option>
+              <option value="到達">到達</option>
+              <option value="完成">完成</option>
+              <option value="缺席">缺席</option>
+              <option value="會員取消">會員取消</option>
+            </select>
+          </div>
+          <div class="mb-3 d-none" id="updateRoomGroup">
+            <label for="updateRoomSelect" class="form-label">分配房間</label>
+            <select class="form-select" id="updateRoomSelect">
+              <option value="">請選擇房間</option>
+            </select>
+          </div>
+          <div class="mb-3 d-none" id="updateStaffGroup">
+            <label for="updateStaffInput" class="form-label">consult</label>
+            <div class="input-group">
+              <input
+                type="text"
+                class="form-control"
+                id="updateStaffInput"
+                placeholder="請輸入員工編號、姓名或職位搜尋"
+                autocomplete="off"
+              />
+              <button
+                class="btn btn-outline-secondary"
+                type="button"
+                id="searchStaffBtn"
+              >
+                搜尋
+              </button>
+            </div>
+            <div
+              class="list-group position-absolute w-100"
+              id="staffSearchResult"
+              style="z-index: 1055; display: none"
+            ></div>
+            <input type="hidden" id="updateStaffSelect" name="staff_id" />
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+        <button type="button" class="btn btn-success" id="saveStatusBtn">
+          儲存
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 匯入預約 Modal -->
+<div class="modal fade" id="importAppointmentsModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">匯入預約資料</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="importAppointmentsForm" enctype="multipart/form-data">
+          <div class="mb-3">
+            <label for="appointmentImportFile" class="form-label">選擇匯入檔案</label>
+            <input
+              type="file"
+              class="form-control"
+              id="appointmentImportFile"
+              name="importFile"
+              accept=".csv, .xlsx, .xls"
+              required
+            />
+            <div class="form-text">
+              支援 CSV 或 Excel (.xlsx) 格式，檔案大小上限 10MB。
+            </div>
+          </div>
+          <div class="alert alert-info">
+            <h6 class="mb-2">
+              <i class="bi bi-info-circle"></i> 檔案欄位需求（可依順序擺放）
+            </h6>
+            <p class="mb-2 small">
+              系統會自動對應以下欄位名稱（中英文皆可）。建議先下載範例檔案確認欄位。
+            </p>
+            <div class="row">
+              <div class="col-md-6">
+                <ul class="small mb-2">
+                  <li>登記日期</li>
+                  <li>預約日期</li>
+                  <li>Deposit Date</li>
+                  <li>出席</li>
+                  <li>地址 / 分店</li>
+                  <li>時間</li>
+                  <li>姓名</li>
+                  <li>Sex</li>
+                  <li>電話</li>
+                </ul>
+              </div>
+              <div class="col-md-6">
+                <ul class="small mb-2">
+                  <li>驗身計劃</li>
+                  <li>plan（金額）</li>
+                  <li>代收</li>
+                  <li>訂金/預付</li>
+                  <li>Complete</li>
+                  <li>Sales Name</li>
+                  <li>其他備註（可選，例如 Attendance）</li>
+                </ul>
+              </div>
+            </div>
+            <div class="mt-2">
+              <a
+                href="{{ url_for('static', filename='Test_data/appointment_import_template.csv') }}"
+                class="btn btn-sm btn-outline-secondary"
+                download
+              >
+                <i class="bi bi-download"></i> 下載匯入範例
+              </a>
+            </div>
+          </div>
+          <div class="alert alert-warning mb-0 small">
+            <i class="bi bi-exclamation-triangle"></i>
+            若同一分店同時間已有相同客戶姓名的預約，系統會自動跳過並在結果中提示。
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="importAppointments(event)"
+        >
+          <i class="bi bi-upload"></i> 開始匯入
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 匯入結果 Modal -->
+<div class="modal fade" id="appointmentImportResultModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">匯入結果</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="appointmentImportResultContent"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          關閉
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="location.reload()"
+        >
+          <i class="bi bi-arrow-clockwise"></i> 刷新頁面
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %} {% block scripts %} {{ super() }}
+<script src="{{ url_for('static', filename='js/shared_appointment_modal.js') }}"></script>
+<script src="{{ url_for('static', filename='js/appointment_management.js') }}"></script>
+<script>
+  // 確保 importAppointments 函數在全局作用域中可用
+  if (typeof importAppointments === 'undefined') {
+    console.warn('importAppointments 函數未定義，嘗試從 window 對象獲取或創建包裝函數');
+    // 如果函數未定義，創建一個包裝函數
+    window.importAppointments = function(event) {
+      console.error('importAppointments 函數未正確加載，請檢查 appointment_management.js 文件');
+      alert('匯入功能未正確加載，請刷新頁面後重試');
+    };
+  } else {
+    // 確保函數在 window 對象上也可用
+    window.importAppointments = importAppointments;
+  }
+  
+  // Set 登記日期 to today by default when modal opens
+  document.addEventListener("DOMContentLoaded", function () {
+    var modal = document.getElementById("newAppointmentModal");
+    if (modal) {
+      modal.addEventListener("show.bs.modal", function () {
+        var today = new Date().toISOString().split("T")[0];
+        var registerDateInput = document.getElementById("registerDateInput");
+        if (registerDateInput) {
+          registerDateInput.value = today;
+        }
+      });
+    }
+  });
+
+  function onAppointmentCalendarPicked(val) {
+    if (!val) return;
+    // 格式化日期為 2025年6月23日
+    const d = new Date(val);
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    document.getElementById(
+      "appointmentCurrentDate"
+    ).textContent = `${y}年${m}月${day}日`;
+
+    // 更新全域的 currentDate 並重新載入時段資料
+    if (window.currentDate) {
+      window.currentDate = d;
+      // 取得當前篩選條件
+      var filterSelect = document.getElementById("filterStoreSelect");
+      var periodFilter = document.getElementById("timeSlotPeriodFilter");
+      var storeId = filterSelect ? filterSelect.value : "";
+      var period = periodFilter ? periodFilter.value : "";
+
+      // 重新載入時段資料
+      if (window.generateTimeSlots) {
+        window.generateTimeSlots(period, d);
+      }
+    }
+  }
+  document.getElementById("appointmentCalendarBtn").onclick = function () {
+    document.getElementById("appointmentCalendarInput").click();
+  };
+
+  function applySectionCrudPermissions(section) {
+    fetch("/api/my_permissions")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          const perms = data.permissions;
+          const sectionPermissions = perms[section] || [];
+
+          // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+          const hasOnlyView =
+            sectionPermissions.length === 1 &&
+            sectionPermissions.includes("view");
+
+          if (!sectionPermissions.includes("create") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-create-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!sectionPermissions.includes("update") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-edit-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!sectionPermissions.includes("delete") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-delete-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+        } else {
+          // Fallback: 如果 API 失敗或沒有權限資料，強制隱藏所有 CRUD 按鈕
+          console.log("權限 API 失敗或無權限資料，強制隱藏所有 CRUD 按鈕");
+          document
+            .querySelectorAll(".btn-create-" + section)
+            .forEach((btn) =>
+              btn.style.setProperty("display", "none", "important")
+            );
+          document
+            .querySelectorAll(".btn-edit-" + section)
+            .forEach((btn) =>
+              btn.style.setProperty("display", "none", "important")
+            );
+          document
+            .querySelectorAll(".btn-delete-" + section)
+            .forEach((btn) =>
+              btn.style.setProperty("display", "none", "important")
+            );
+        }
+      })
+      .catch((error) => {
+        // Fallback: 如果網路錯誤，強制隱藏所有 CRUD 按鈕
+        console.log("權限 API 網路錯誤，強制隱藏所有 CRUD 按鈕:", error);
+        document
+          .querySelectorAll(".btn-create-" + section)
+          .forEach((btn) =>
+            btn.style.setProperty("display", "none", "important")
+          );
+        document
+          .querySelectorAll(".btn-edit-" + section)
+          .forEach((btn) =>
+            btn.style.setProperty("display", "none", "important")
+          );
+        document
+          .querySelectorAll(".btn-delete-" + section)
+          .forEach((btn) =>
+            btn.style.setProperty("display", "none", "important")
+          );
+      });
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    applySectionCrudPermissions("appointment");
+
+    // 初始化預約管理會員搜尋功能
+    initializeAppointmentMemberSearch();
+  });
+
+  // 初始化預約管理會員搜尋功能
+  function initializeAppointmentMemberSearch() {
+    // 會員編號搜尋
+    const memberIdInput = document.getElementById("appointmentMemberId");
+    const searchMemberIdBtn = document.getElementById(
+      "searchAppointmentMemberIdBtn"
+    );
+    const memberIdSearchResult = document.getElementById(
+      "appointmentMemberIdSearchResult"
+    );
+
+    if (memberIdInput && searchMemberIdBtn && memberIdSearchResult) {
+      searchMemberIdBtn.addEventListener("click", () => {
+        if (memberIdInput.value.length >= 2) {
+          searchAppointmentMembers(
+            "member_id",
+            memberIdInput.value,
+            memberIdSearchResult
+          );
+        } else {
+          memberIdSearchResult.style.display = "none";
+        }
+      });
+
+      memberIdInput.addEventListener("input", () => {
+        if (memberIdInput.value.length >= 2) {
+          searchAppointmentMembers(
+            "member_id",
+            memberIdInput.value,
+            memberIdSearchResult
+          );
+        } else {
+          memberIdSearchResult.style.display = "none";
+        }
+      });
+    }
+
+    // 證件號碼搜尋
+    const idNumberInput = document.getElementById("appointmentIdNumber");
+    const searchIdNumberBtn = document.getElementById(
+      "searchAppointmentIdNumberBtn"
+    );
+    const idNumberSearchResult = document.getElementById(
+      "appointmentIdNumberSearchResult"
+    );
+
+    if (idNumberInput && searchIdNumberBtn && idNumberSearchResult) {
+      searchIdNumberBtn.addEventListener("click", () => {
+        if (idNumberInput.value.length >= 2) {
+          searchAppointmentMembers(
+            "id_number",
+            idNumberInput.value,
+            idNumberSearchResult
+          );
+        } else {
+          idNumberSearchResult.style.display = "none";
+        }
+      });
+
+      idNumberInput.addEventListener("input", () => {
+        if (idNumberInput.value.length >= 2) {
+          searchAppointmentMembers(
+            "id_number",
+            idNumberInput.value,
+            idNumberSearchResult
+          );
+        } else {
+          idNumberSearchResult.style.display = "none";
+        }
+      });
+    }
+
+    // 中文姓名搜尋
+    const nameZhInput = document.getElementById("appointmentCustomerName");
+    const searchNameZhBtn = document.getElementById(
+      "searchAppointmentNameZhBtn"
+    );
+    const nameZhSearchResult = document.getElementById(
+      "appointmentNameZhSearchResult"
+    );
+
+    if (nameZhInput && searchNameZhBtn && nameZhSearchResult) {
+      searchNameZhBtn.addEventListener("click", () => {
+        if (nameZhInput.value.length >= 1) {
+          searchAppointmentMembers(
+            "name_zh",
+            nameZhInput.value,
+            nameZhSearchResult
+          );
+        } else {
+          nameZhSearchResult.style.display = "none";
+        }
+      });
+
+      nameZhInput.addEventListener("input", () => {
+        if (nameZhInput.value.length >= 1) {
+          searchAppointmentMembers(
+            "name_zh",
+            nameZhInput.value,
+            nameZhSearchResult
+          );
+        } else {
+          nameZhSearchResult.style.display = "none";
+        }
+      });
+    }
+
+    // 電話搜尋
+    const phoneInput = document.getElementById("appointmentPhone");
+    const searchPhoneBtn = document.getElementById("searchAppointmentPhoneBtn");
+    const phoneSearchResult = document.getElementById(
+      "appointmentPhoneSearchResult"
+    );
+
+    if (phoneInput && searchPhoneBtn && phoneSearchResult) {
+      searchPhoneBtn.addEventListener("click", () => {
+        if (phoneInput.value.length >= 2) {
+          searchAppointmentMembers(
+            "phone",
+            phoneInput.value,
+            phoneSearchResult
+          );
+        } else {
+          phoneSearchResult.style.display = "none";
+        }
+      });
+
+      phoneInput.addEventListener("input", () => {
+        if (phoneInput.value.length >= 2) {
+          searchAppointmentMembers(
+            "phone",
+            phoneInput.value,
+            phoneSearchResult
+          );
+        } else {
+          phoneSearchResult.style.display = "none";
+        }
+      });
+    }
+
+    // 服務編號搜尋
+    const serviceIdInput = document.getElementById("serviceIdInput");
+    const searchServiceIdBtn = document.getElementById("searchServiceIdBtn");
+    const serviceIdSearchResult = document.getElementById(
+      "serviceIdSearchResult"
+    );
+
+    if (serviceIdInput && searchServiceIdBtn && serviceIdSearchResult) {
+      searchServiceIdBtn.addEventListener("click", () => {
+        if (serviceIdInput.value.length >= 1) {
+          searchServices(serviceIdInput.value, serviceIdSearchResult);
+        } else {
+          serviceIdSearchResult.style.display = "none";
+        }
+      });
+
+      serviceIdInput.addEventListener("input", () => {
+        if (serviceIdInput.value.length >= 1) {
+          searchServices(serviceIdInput.value, serviceIdSearchResult);
+        } else {
+          serviceIdSearchResult.style.display = "none";
+        }
+      });
+    }
+
+    // 點擊其他地方隱藏搜尋結果
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".input-group")) {
+        const searchResults = [
+          "appointmentMemberIdSearchResult",
+          "appointmentIdNumberSearchResult",
+          "appointmentNameZhSearchResult",
+          "appointmentPhoneSearchResult",
+          "serviceIdSearchResult",
+        ];
+
+        searchResults.forEach((id) => {
+          const element = document.getElementById(id);
+          if (element) {
+            element.style.display = "none";
+          }
+        });
+      }
+    });
+  }
+
+  // 搜尋服務
+  function searchServices(keyword, resultContainer) {
+    fetch(`/api/services?search=${encodeURIComponent(keyword)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.services && data.services.length > 0) {
+          displayServiceSearchResults(data.services, resultContainer);
+        } else {
+          resultContainer.innerHTML =
+            '<div class="list-group-item text-muted">查無資料</div>';
+          resultContainer.style.display = "block";
+        }
+      })
+      .catch((error) => {
+        console.error("搜尋服務失敗:", error);
+        resultContainer.innerHTML =
+          '<div class="list-group-item text-danger">搜尋失敗</div>';
+        resultContainer.style.display = "block";
+      });
+  }
+
+  // 顯示服務搜尋結果
+  function displayServiceSearchResults(services, container) {
+    container.innerHTML = "";
+    services.forEach((service) => {
+      const item = document.createElement("div");
+      item.className = "list-group-item list-group-item-action";
+      item.innerHTML = `
+        <div>
+          <strong>${service.service_id} - ${service.service_name}</strong><br>
+          <small class="text-muted">價格: $${service.price}</small>
+        </div>
+      `;
+
+      item.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        selectService(service.service_id, service.service_name, service.price);
+      });
+
+      container.appendChild(item);
+    });
+    container.style.display = "block";
+  }
+
+  // 選擇服務並自動填充
+  function selectService(serviceId, serviceName, price) {
+    if (document.getElementById("serviceIdInput")) {
+      document.getElementById("serviceIdInput").value = serviceId;
+    }
+    if (document.getElementById("serviceNameInput")) {
+      document.getElementById("serviceNameInput").value = serviceName;
+    }
+    if (document.querySelector('input[name="service_price"]')) {
+      document.querySelector('input[name="service_price"]').value = price;
+    }
+
+    // 隱藏搜尋結果
+    const serviceIdSearchResult = document.getElementById(
+      "serviceIdSearchResult"
+    );
+    if (serviceIdSearchResult) {
+      serviceIdSearchResult.style.display = "none";
+    }
+  }
+
+  // 搜尋預約管理會員
+  function searchAppointmentMembers(field, keyword, resultContainer) {
+    fetch(
+      `/api/members/search?field=${encodeURIComponent(
+        field
+      )}&keyword=${encodeURIComponent(keyword)}`
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.members && data.members.length > 0) {
+          displayAppointmentMemberSearchResults(data.members, resultContainer);
+        } else {
+          resultContainer.innerHTML =
+            '<div class="list-group-item text-muted">查無資料</div>';
+          resultContainer.style.display = "block";
+        }
+      })
+      .catch((error) => {
+        console.error("搜尋會員失敗:", error);
+        resultContainer.innerHTML =
+          '<div class="list-group-item text-danger">搜尋失敗</div>';
+        resultContainer.style.display = "block";
+      });
+  }
+
+  // 顯示預約管理會員搜尋結果
+  function displayAppointmentMemberSearchResults(members, container) {
+    container.innerHTML = "";
+    members.forEach((member) => {
+      const nameZh = member.name_zh || member.nameZh || member.member_name || "";
+      const nameEn = member.name_en || "";
+      const memberId = member.member_id || member.memberId || "";
+      const phone = member.phone || "";
+      const idNumber = member.id_number || "";
+      const idType = member.id_type || "";
+      // 获取性别，尝试多个可能的字段名，确保能正确获取
+      let gender = member.gender || member.Gender || member.sex || "";
+      // 如果gender是空字符串或null/undefined，再尝试一次
+      if (!gender && member.gender !== undefined) {
+        gender = member.gender;
+      }
+      
+      console.log('会员数据 (appointment_management):', {
+        member_id: memberId,
+        name_zh: nameZh,
+        gender: gender,
+        gender_raw: member.gender,
+        Gender: member.Gender,
+        sex: member.sex
+      });
+
+      const item = document.createElement("div");
+      item.className = "list-group-item list-group-item-action";
+      item.innerHTML = `
+        <div>
+          <strong>${nameZh} ${nameEn}</strong><br>
+          <small class="text-muted">編號: ${memberId} | 電話: ${phone}</small>
+          ${gender ? `<br><small class="text-info">性別: ${gender}</small>` : ''}
+        </div>
+      `;
+
+      item.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        console.log('========== 点击会员事件 (appointment_management) ==========');
+        console.log('点击会员，传递的gender值:', gender);
+        console.log('完整member对象:', member);
+        
+        // 确保传递性别信息 - 优先使用原始member对象中的gender
+        let finalGender = '';
+        if (member.gender) {
+          finalGender = String(member.gender).trim();
+        } else if (member.Gender) {
+          finalGender = String(member.Gender).trim();
+        } else if (member.sex) {
+          finalGender = String(member.sex).trim();
+        } else if (gender) {
+          finalGender = String(gender).trim();
+        }
+        
+        console.log('最终传递给selectAppointmentMember的gender值:', finalGender);
+        
+        selectAppointmentMember(
+          member.id || "",
+          nameZh,
+          nameEn,
+          memberId,
+          phone,
+          idNumber,
+          idType,
+          finalGender
+        );
+      });
+
+      container.appendChild(item);
+    });
+    container.style.display = "block";
+  }
+
+  // 選擇預約管理會員並自動填充
+  function selectAppointmentMember(
+    memberId,
+    nameZh,
+    nameEn,
+    memberIdCode,
+    phone,
+    idNumber,
+    idType,
+    gender
+  ) {
+    // 填充表單欄位
+    if (document.getElementById("appointmentCustomerName")) {
+      document.getElementById("appointmentCustomerName").value = nameZh;
+    }
+    if (document.getElementById("appointmentMemberId")) {
+      document.getElementById("appointmentMemberId").value = memberIdCode;
+    }
+    if (document.getElementById("appointmentIdNumber")) {
+      document.getElementById("appointmentIdNumber").value = idNumber;
+    }
+    if (document.getElementById("appointmentPhone")) {
+      document.getElementById("appointmentPhone").value = phone;
+    }
+
+    // 設置證件類別
+    if (document.getElementById("appointmentIdType") && idType) {
+      const idTypeSelect = document.getElementById("appointmentIdType");
+      for (let i = 0; i < idTypeSelect.options.length; i++) {
+        if (idTypeSelect.options[i].value === idType) {
+          idTypeSelect.selectedIndex = i;
+          break;
+        }
+      }
+    }
+
+    // 設置性別 - 使用新增預約Modal中的genderSelect
+    console.log('🔍 開始設置性別 (appointment_management), 接收到的gender值:', gender, '類型:', typeof gender);
+    
+    if (!gender || String(gender).trim() === '') {
+      console.log('ℹ️ 沒有性別資料 (appointment_management):', gender);
+    } else {
+      // 處理可能的性別格式轉換（兼容不同格式）
+      let genderValue = String(gender).trim();
+      console.log('📝 原始性別值:', genderValue);
+      
+      // 格式轉換：M/F -> 男/女，Male/Female -> 男/女
+      const genderMap = {
+        'M': '男',
+        'F': '女',
+        'Male': '男',
+        'Female': '女',
+        'male': '男',
+        'female': '女',
+        'MALE': '男',
+        'FEMALE': '女',
+        '男': '男',
+        '女': '女',
+        '其他': '其他',
+        'Other': '其他',
+        'OTHER': '其他'
+      };
+      
+      // 轉換為標準格式
+      const originalValue = genderValue;
+      if (genderMap[genderValue]) {
+        genderValue = genderMap[genderValue];
+      } else if (genderMap[genderValue.toUpperCase()]) {
+        genderValue = genderMap[genderValue.toUpperCase()];
+      } else if (genderMap[genderValue.toLowerCase()]) {
+        genderValue = genderMap[genderValue.toLowerCase()];
+      }
+      
+      console.log('📝 轉換後的性別值:', genderValue, '(原始:', originalValue, ')');
+      
+      // 定義性別設置函數 - 使用多種方式查找元素
+      const setGender = () => {
+        // 嘗試多種方式查找性別選擇框（新增預約Modal中的）
+        let genderSelect = document.getElementById('genderSelect');
+        
+        // 如果在模態框內查找
+        if (!genderSelect) {
+          const modal = document.getElementById('newAppointmentModal');
+          if (modal) {
+            genderSelect = modal.querySelector('#genderSelect');
+          }
+        }
+        
+        // 如果還是找不到，嘗試通過name屬性查找
+        if (!genderSelect) {
+          genderSelect = document.querySelector('#newAppointmentModal [name="gender"]');
+        }
+        
+        console.log('🔍 查找性別選擇框結果:', {
+          byId: !!document.getElementById('genderSelect'),
+          byModalQuery: !!document.querySelector('#newAppointmentModal #genderSelect'),
+          finalFound: !!genderSelect
+        });
+        
+        if (!genderSelect) {
+          console.error('❌ 找不到性別下拉選擇框 (appointment_management)');
+          return false;
+        }
+        
+        // 列出所有選項供調試
+        const allOptions = Array.from(genderSelect.options).map((opt, idx) => ({
+          index: idx,
+          value: opt.value,
+          text: opt.text,
+          selected: opt.selected
+        }));
+        console.log('📋 性別選擇框所有選項:', allOptions);
+        
+        // 方法1: 直接設置value
+        const previousValue = genderSelect.value;
+        genderSelect.value = genderValue;
+        console.log('🔧 方法1: 設置value前:', previousValue, '設置值:', genderValue, '設置後:', genderSelect.value);
+        
+        // 驗證是否設置成功
+        if (genderSelect.value === genderValue) {
+          console.log('✅ 方法1成功 - 已設置性別為:', genderValue);
+          // 觸發change事件確保UI更新
+          genderSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          genderSelect.dispatchEvent(new Event('input', { bubbles: true }));
+          return true;
+        }
+        
+        console.warn('⚠️ 方法1失敗, 嘗試的值:', genderValue, '選擇框當前值:', genderSelect.value);
+        
+        // 方法2: 通過選項索引設置
+        let found = false;
+        for (let i = 0; i < genderSelect.options.length; i++) {
+          const option = genderSelect.options[i];
+          if (option.value === genderValue || 
+              option.text === genderValue ||
+              option.text.trim() === genderValue) {
+            genderSelect.selectedIndex = i;
+            console.log('✅ 方法2成功 - 通過選項匹配設置性別為:', genderSelect.value, '(索引:', i, ')');
+            found = true;
+            break;
+          }
+        }
+        
+        if (found) {
+          // 觸發change和input事件確保UI更新
+          genderSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          genderSelect.dispatchEvent(new Event('input', { bubbles: true }));
+          console.log('✅ 最終設置成功 - 性別為:', genderSelect.value);
+          return true;
+        } else {
+          console.error('❌ 所有方法都失敗，無法設置性別。原始值:', originalValue, '轉換後:', genderValue);
+          return false;
+        }
+      };
+      
+      // 立即嘗試設置
+      let success = setGender();
+      
+      // 如果失敗，使用多個setTimeout重試（確保DOM已完全更新）
+      if (!success) {
+        const retryTimes = [50, 100, 200, 300, 500];
+        retryTimes.forEach((delay, index) => {
+          setTimeout(() => {
+            const genderSelect = document.getElementById('genderSelect') || 
+                                document.querySelector('#newAppointmentModal #genderSelect') ||
+                                document.querySelector('#newAppointmentModal [name="gender"]');
+            if (genderSelect && (genderSelect.value === '' || genderSelect.value !== genderValue)) {
+              console.log(`🔄 第${index + 1}次重試設置性別 (延遲${delay}ms)...`);
+              const retrySuccess = setGender();
+              if (retrySuccess) {
+                console.log('✅ 重試成功！');
+              }
+            }
+          }, delay);
+        });
+      }
+    }
+
+    // 隱藏所有搜尋結果
+    const searchResults = [
+      "appointmentMemberIdSearchResult",
+      "appointmentIdNumberSearchResult",
+      "appointmentNameZhSearchResult",
+      "appointmentPhoneSearchResult",
+    ];
+
+    searchResults.forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) {
+        element.style.display = "none";
+      }
+    });
+  }
+
+  // 验证出生日期年份必须是4位数
+  function validateBirthdayYear(input) {
+    if (!input.value) return;
+    
+    const dateValue = input.value;
+    const year = parseInt(dateValue.split('-')[0]);
+    
+    // 检查年份是否是4位数（1000-9999）
+    if (isNaN(year) || year < 1000 || year > 9999) {
+      input.setCustomValidity('年份必须是4位数（1000-9999）');
+      input.reportValidity();
+      // 清空无效值
+      input.value = '';
+    } else {
+      input.setCustomValidity('');
+    }
+  }
+</script>
+{% endblock %}

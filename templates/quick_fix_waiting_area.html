@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}快速修复 - 等候区数据{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2><i class="bi bi-tools"></i> 快速修复 - 等候区数据</h2>
+            <p class="text-muted">将今天的预约状态批量改为"到達"，以便在等候区显示</p>
+            
+            <div class="card mt-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">今天的预约列表</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <button class="btn btn-primary" onclick="loadTodayAppointments()">
+                            <i class="bi bi-arrow-clockwise"></i> 刷新数据
+                        </button>
+                        <button class="btn btn-success" onclick="setAllToArrived()" id="setAllBtn" disabled>
+                            <i class="bi bi-check-circle"></i> 全部设为"到達"
+                        </button>
+                    </div>
+                    
+                    <div id="appointmentsList">
+                        <div class="text-center text-muted">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                            <p class="mt-2">正在加载...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">状态说明</h5>
+                </div>
+                <div class="card-body">
+                    <ul>
+                        <li><strong>等候区条件：</strong>只显示状态为"<span class="badge bg-warning">到達</span>"且日期为<strong>今天</strong>的预约</li>
+                        <li>如果预约已经存在，但等候区看不到，通常是因为状态不是"到達"</li>
+                        <li>使用此工具可以快速将今天的预约设置为"到達"状态</li>
+                        <li>操作后请刷新等候区页面查看效果</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let todayAppointments = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadTodayAppointments();
+});
+
+function loadTodayAppointments() {
+    const today = new Date().toISOString().split('T')[0];
+    
+    fetch(`/api/appointments?date=${today}&view=day`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                todayAppointments = data.appointments || data.data || [];
+                displayAppointments(todayAppointments);
+            } else {
+                showError('加载失败: ' + (data.error || '未知错误'));
+            }
+        })
+        .catch(error => {
+            showError('加载失败: ' + error.message);
+        });
+}
+
+function displayAppointments(appointments) {
+    const container = document.getElementById('appointmentsList');
+    const setAllBtn = document.getElementById('setAllBtn');
+    
+    if (!appointments || appointments.length === 0) {
+        container.innerHTML = `
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i> 
+                今天没有预约数据。请先在预约管理中创建预约。
+            </div>
+        `;
+        setAllBtn.disabled = true;
+        return;
+    }
+    
+    let html = `
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>客户姓名</th>
+                        <th>预约时间</th>
+                        <th>服务名称</th>
+                        <th>当前状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    let hasNonArrived = false;
+    
+    appointments.forEach(appt => {
+        const status = appt.status || '(空)';
+        const isArrived = status === '到達';
+        if (!isArrived) hasNonArrived = true;
+        
+        const statusBadge = isArrived 
+            ? '<span class="badge bg-success">到達</span>'
+            : `<span class="badge bg-secondary">${status}</span>`;
+        
+        const actionBtn = isArrived
+            ? '<button class="btn btn-sm btn-secondary" disabled>已是"到達"</button>'
+            : `<button class="btn btn-sm btn-primary" onclick="setToArrived(${appt.id})">设为"到達"</button>`;
+        
+        html += `
+            <tr id="row-${appt.id}">
+                <td>${appt.id}</td>
+                <td>${appt.customer_name || ''}</td>
+                <td>${appt.appointment_time || ''}</td>
+                <td>${appt.service_name || ''}</td>
+                <td>${statusBadge}</td>
+                <td>${actionBtn}</td>
+            </tr>
+        `;
+    });
+    
+    html += `
+                </tbody>
+            </table>
+        </div>
+        <div class="alert alert-info mt-3">
+            <strong>统计：</strong>共 ${appointments.length} 条预约，
+            其中 ${appointments.filter(a => a.status === '到達').length} 条已是"到達"状态
+        </div>
+    `;
+    
+    container.innerHTML = html;
+    setAllBtn.disabled = !hasNonArrived;
+}
+
+function setToArrived(appointmentId) {
+    if (!confirm('确定要将此预约状态设为"到達"吗？')) {
+        return;
+    }
+    
+    fetch(`/api/appointments/${appointmentId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            status: '到達'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showSuccess('状态更新成功！');
+            loadTodayAppointments();
+        } else {
+            showError('更新失败: ' + (data.error || '未知错误'));
+        }
+    })
+    .catch(error => {
+        showError('更新失败: ' + error.message);
+    });
+}
+
+function setAllToArrived() {
+    const nonArrivedCount = todayAppointments.filter(a => a.status !== '到達').length;
+    
+    if (!confirm(`确定要将今天的 ${nonArrivedCount} 个预约全部设为"到達"状态吗？`)) {
+        return;
+    }
+    
+    const promises = todayAppointments
+        .filter(a => a.status !== '到達')
+        .map(appt => 
+            fetch(`/api/appointments/${appt.id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    status: '到達'
+                })
+            }).then(r => r.json())
+        );
+    
+    Promise.all(promises)
+        .then(results => {
+            const successCount = results.filter(r => r.success).length;
+            showSuccess(`成功！已将 ${successCount} 个预约设为"到達"状态`);
+            loadTodayAppointments();
+        })
+        .catch(error => {
+            showError('批量更新失败: ' + error.message);
+        });
+}
+
+function showSuccess(message) {
+    alert('✅ ' + message);
+}
+
+function showError(message) {
+    alert('❌ ' + message);
+}
+</script>
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

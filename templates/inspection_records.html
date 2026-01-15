@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}檢查記錄 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-clipboard-check"></i> 檢查記錄</h2>
+        <div>
+            <button class="btn btn-primary btn-create-inspection_management" data-bs-toggle="modal" data-bs-target="#newInspectionModal">
+                <i class="bi bi-plus-circle"></i> 新增檢查
+            </button>
+        </div>
+    </div>
+    <div class="mb-3">
+        <form class="row g-2 align-items-end" id="inspectionFilterForm" onsubmit="filterInspections(); return false;">
+            <div class="col-auto">
+                <label class="form-label mb-0">狀態</label>
+                <select class="form-select form-select-sm" id="filterStatus">
+                    <option value="">全部</option>
+                    <option value="合格">合格</option>
+                    <option value="不合格">不合格</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0">檢查項目</label>
+                <input type="text" class="form-control form-control-sm" id="filterItem" placeholder="檢查項目">
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0">負責人</label>
+                <input type="text" class="form-control form-control-sm" id="filterInspector" placeholder="負責人">
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0">檢查日期</label>
+                <input type="date" class="form-control form-control-sm" id="filterDate">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-primary">搜尋</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-1" onclick="resetInspectionFilter()">重置</button>
+            </div>
+        </form>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-bordered table-hover" style="font-size: 0.9rem;">
+                <thead class="table-light">
+                    <tr>
+                        <th>檢查編號</th>
+                        <th>檢查項目</th>
+                        <th>狀態</th>
+                        <th>負責人</th>
+                        <th>檢查日期</th>
+                        <th>備註</th>
+                        <th style="width: 60px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="inspectionTableBody">
+                    <tr><td colspan="7" class="text-center text-muted">暫無檢查記錄</td></tr>
+                </tbody>
+            </table>
+            <!-- 分頁控制區域 -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <span class="text-muted" id="inspectionRecordInfo">顯示第 1-8 筆，共 0 筆記錄</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted" id="inspectionPaginationInfo">第 1 頁，共 1 頁</span>
+                    <button class="btn btn-outline-secondary btn-sm" id="inspectionPrevBtn" onclick="changeInspectionPage(-1)">
+                        <i class="bi bi-chevron-left"></i> 上一頁
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" id="inspectionNextBtn" onclick="changeInspectionPage(1)">
+                        下一頁 <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增檢查 Modal -->
+    <div class="modal fade" id="newInspectionModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">新增檢查</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newInspectionForm">
+                        <div class="mb-3">
+                            <label class="form-label">檢查項目 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="inspection_item" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">狀態 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="status" required>
+                                <option value="合格">合格</option>
+                                <option value="不合格">不合格</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">負責人 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="inspector" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">檢查日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="inspection_date" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">備註</label>
+                            <textarea class="form-control" name="notes" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="addInspectionBtn">新增</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

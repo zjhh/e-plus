@@ -1,0 +1,1500 @@
+{% extends "base.html" %}
+
+{% block title %}權限管理{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-shield-lock"></i> 權限管理</h2>
+        <div class="btn-group" role="group">
+            <button id="tab-btn-users" class="btn btn-outline-primary" onclick="showTab('users')" style="display:none;">
+                <i class="bi bi-people"></i> 用戶管理
+            </button>
+            <button id="tab-btn-roles" class="btn btn-outline-primary" onclick="showTab('roles')" style="display:none;">
+                <i class="bi bi-person-badge"></i> 角色管理
+            </button>
+            <button id="tab-btn-records" class="btn btn-outline-primary" onclick="showTab('records')" style="display:none;">
+                <i class="bi bi-clipboard-data"></i> 系統記錄
+            </button>
+            <button id="tab-btn-logs" class="btn btn-outline-primary" onclick="showTab('logs')" style="display:none;">
+                <i class="bi bi-journal-text"></i> 系統日誌
+            </button>
+        </div>
+    </div>
+
+    <!-- 用戶管理 Tab -->
+    <div id="users-tab" class="tab-content">
+        <div class="card">
+            <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-people"></i> 用戶管理</h5>
+                <button class="btn btn-primary btn-sm" id="btn-add-user" onclick="openAddUserModal()" style="display:none;">
+                    <i class="bi bi-plus"></i> 新增用戶
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>用戶名</th>
+                                <th>姓名</th>
+                                <th>電郵</th>
+                                <th>角色</th>
+                                <th>狀態</th>
+                                <th>最後登入</th>
+                                <th>登入失敗</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body">
+                            <!-- 用戶資料將由JavaScript動態載入 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 角色管理 Tab -->
+    <div id="roles-tab" class="tab-content" style="display: none;">
+        <div class="card">
+            <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-person-badge"></i> 角色管理</h5>
+                <button class="btn btn-primary btn-sm" id="btn-add-role" onclick="openAddRoleModal()" style="display:none;">
+                    <i class="bi bi-plus"></i> 新增角色
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>角色名稱</th>
+                                <th>顯示名稱</th>
+                                <th>描述</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="roles-table-body">
+                            <!-- 角色資料將由JavaScript動態載入 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 系統記錄 Tab -->
+    <div id="records-tab" class="tab-content" style="display: none;">
+        <div class="card">
+            <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clipboard-data"></i> 系統記錄</h5>
+            </div>
+            <div class="card-body">
+                <!-- 系統記錄篩選區塊 -->
+                <div class="mb-3 row gx-2 align-items-end" id="records-filter-bar">
+                    <div class="col-auto">
+                        <label class="form-label mb-1">開始日期</label>
+                        <input type="date" class="form-control form-control-sm" id="records-date-from">
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label mb-1">結束日期</label>
+                        <input type="date" class="form-control form-control-sm" id="records-date-to">
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label mb-1">姓名</label>
+                        <input type="text" class="form-control form-control-sm" id="records-name-filter" placeholder="請輸入姓名">
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label mb-1">模組</label>
+                        <select class="form-select form-select-sm" id="records-module-filter">
+                            <option value="">全部</option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label mb-1">操作</label>
+                        <select class="form-select form-select-sm" id="records-action-filter">
+                            <option value="">全部</option>
+                        </select>
+                    </div>
+                    <div class="col-auto ms-auto">
+                        <button class="btn btn-outline-primary btn-sm me-1" onclick="filterOperationRecords()">查詢</button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="resetOperationRecordsFilter()">重置</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>日期</th>
+                                <th>IP</th>
+                                <th>用戶名</th>
+                                <th>姓名</th>
+                                <th>模組</th>
+                                <th>操作</th>
+                                <th>參考</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-table-body">
+                            <!-- JS 動態插入資料 -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- 分頁控制 -->
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div class="text-muted">
+                        顯示第 <span id="records-start">1</span> - <span id="records-end">20</span> 筆，共 <span id="records-total">0</span> 筆記錄
+                    </div>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-secondary btn-sm" id="records-prev-btn" onclick="changeRecordsPage(-1)" disabled>
+                            <i class="bi bi-chevron-left"></i> 上一頁
+                        </button>
+                        <span class="btn btn-outline-secondary btn-sm disabled">
+                            第 <span id="records-current-page">1</span> 頁，共 <span id="records-total-pages">1</span> 頁
+                        </span>
+                        <button class="btn btn-outline-secondary btn-sm" id="records-next-btn" onclick="changeRecordsPage(1)" disabled>
+                            下一頁 <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 系統日誌 Tab -->
+    <div id="logs-tab" class="tab-content" style="display: none;">
+        <div class="card">
+            <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-journal-text"></i> 系統日誌</h5>
+                <div class="btn-group" role="group">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="loadLogs('operation')">
+                        <i class="bi bi-activity"></i> 操作日誌
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="loadLogs('login')">
+                        <i class="bi bi-box-arrow-in-right"></i> 登入日誌
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>日期</th>
+                                <th>IP</th>
+                                <th>用戶名</th>
+                                <th>姓名</th>
+                                <th>項目</th>
+                                <th>操作</th>
+                                <th>參考</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body">
+                            <!-- JS 動態插入資料 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-center my-3">
+                    <button class="btn btn-outline-primary btn-sm" id="load-more-logs-btn" onclick="loadLogs(currentLogType, true)">載入更多</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增用戶 Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增用戶</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addUserForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">用戶名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="username" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">密碼 <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" name="password" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="full_name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">電郵 <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" name="email" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">分店 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="store_id" id="add-store-select" required>
+                                <!-- 分店選項將由JavaScript動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">角色 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="role_id" id="add-role-select" required>
+                            <!-- 角色選項將由JavaScript動態載入 -->
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="createUser()">創建用戶</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 編輯用戶 Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯用戶</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editUserForm">
+                    <input type="hidden" name="user_id">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">用戶名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="username" readonly required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">狀態 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="status" required>
+                                <option value="active">啟用</option>
+                                <option value="inactive">停用</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="full_name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">電郵 <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" name="email" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">分店 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="store_id" id="edit-store-select" required>
+                                <!-- 分店選項將由JavaScript動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">角色 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="role_id" id="edit-role-select" required>
+                            <!-- 角色選項將由JavaScript動態載入 -->
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-warning" onclick="resetUserPassword()">重置密碼</button>
+                <button type="button" class="btn btn-primary" onclick="updateUser()">更新用戶</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增角色 Modal -->
+<div class="modal fade" id="addRoleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增角色</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addRoleForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">角色名稱 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">顯示名稱 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="display_name" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <textarea class="form-control" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">紀錄權限: </label>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="record_scope" id="addRecordScopeOwn" value="own">
+                            <label class="form-check-label" for="addRecordScopeOwn">只有自己紀錄</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="record_scope" id="addRecordScopeAll" value="all" checked>
+                            <label class="form-check-label" for="addRecordScopeAll">所有</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">權限 <span class="text-danger">*</span></label>
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle text-center" id="add-role-permission-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>模組</th>
+                                        <th>檢視</th>
+                                        <th>創建</th>
+                                        <th>編輯/更新</th>
+                                        <th>刪除</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Rows will be dynamically generated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="permission-required-msg" class="text-danger mt-1" style="display:none;">請至少選擇一個權限</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="createRole()">創建角色</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 重置密碼 Modal -->
+<div class="modal fade" id="resetPasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">重置密碼</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="resetPasswordForm">
+                    <input type="hidden" name="user_id">
+                    <div class="mb-3">
+                        <label class="form-label">新密碼 <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" name="new_password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">確認密碼 <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" name="confirm_password" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="confirmResetPassword()">重置密碼</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 編輯角色 Modal -->
+<div class="modal fade" id="editRoleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯角色</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editRoleForm">
+                    <input type="hidden" name="role_id">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">角色名稱 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">顯示名稱 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="display_name" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <textarea class="form-control" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">紀錄權限</label>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="record_scope" id="editRecordScopeOwn" value="own">
+                            <label class="form-check-label" for="editRecordScopeOwn">只有自己紀錄</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="record_scope" id="editRecordScopeAll" value="all" checked>
+                            <label class="form-check-label" for="editRecordScopeAll">所有</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">權限 <span class="text-danger">*</span></label>
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle text-center" id="edit-role-permission-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>模組</th>
+                                        <th>檢視</th>
+                                        <th>創建</th>
+                                        <th>編輯/更新</th>
+                                        <th>刪除</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Rows will be dynamically generated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updateRole()">儲存變更</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.permission-checkbox-row .form-check-label {
+    font-size: 0.95rem;
+}
+.permission-checkbox-row .form-check-input {
+    width: 1rem;
+    height: 1rem;
+}
+#users-tab .table {
+    font-size: 0.95rem;
+}
+#records-tab .table {
+    font-size: 0.9rem;
+}
+#records-tab .table thead th {
+    font-size: 0.9rem;
+}
+</style>
+
+<script>
+let currentTab = 'users';
+let logsLoaded = { operation: 0, login: 0 };
+let logsLimit = 100;
+let currentLogType = 'operation';
+
+// --- Add this array for sidebar module order ---
+const MODULE_ORDER = [
+    'member',        // 會員管理
+    'billing',       // 開單管理
+    'inventory',     // 庫存管理
+    'appointment',   // 預約管理
+    'waiting_area',  // 等候區
+    'appointment_records', // 預約記錄
+    'print_labels',  // 打印標籤
+    'inspection_records', // 檢查記錄
+    'permission',    // 權限管理（已恢復顯示）
+    'store',         // 分店資料
+    'room',          // 房間資料
+    'service',       // 服務資料
+    'package',       // 套票資料
+    'product',       // 產品資料
+    'staff',         // 員工資料
+    'staff_leave'    // 休假員工資料
+];
+
+// 頁面載入時初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 預先隱藏所有內容，避免權限未就緒時出現空白表格誤導
+    document.querySelectorAll('.tab-content').forEach(tab => { tab.style.display = 'none'; });
+    // 先拉取權限，根據權限決定顯示哪些 Tab 與按鈕，並載入第一個可見 Tab 的資料
+    fetch('/api/my_permissions')
+        .then(res => res.json())
+        .then(data => {
+            const perms = (data && data.permissions) || {};
+            const can = (mod, act) => (perms[mod] || []).includes(act);
+
+            const canUserView = can('user','view');
+            const canRoleView = can('role','view');
+            const canLogView  = can('log','view');
+
+            // 顯示可用的 Tab 按鈕
+            if (canUserView) document.getElementById('tab-btn-users').style.display = '';
+            if (canRoleView) document.getElementById('tab-btn-roles').style.display = '';
+            if (canLogView)  document.getElementById('tab-btn-logs').style.display = '';
+            if (canLogView)  document.getElementById('tab-btn-records').style.display = '';
+
+            // 依權限控制新增/編輯/刪除按鈕顯示
+            const addUserBtn = document.getElementById('btn-add-user');
+            if (addUserBtn && can('user','create')) addUserBtn.style.display = '';
+            document.querySelectorAll('.btn-user-edit').forEach(el => { if (can('user','update') || can('user','edit')) el.style.display = ''; });
+            document.querySelectorAll('.btn-user-delete').forEach(el => { if (can('user','delete')) el.style.display = ''; });
+            const addRoleBtn = document.getElementById('btn-add-role');
+            if (addRoleBtn && can('role','create')) addRoleBtn.style.display = '';
+            document.querySelectorAll('.btn-role-edit').forEach(el => { if (can('role','update') || can('role','edit')) el.style.display = ''; });
+            document.querySelectorAll('.btn-role-delete').forEach(el => { if (can('role','delete')) el.style.display = ''; });
+
+            // 預設顯示第一個可檢視的 Tab，並載入對應資料
+            if (canUserView) {
+                document.getElementById('users-tab').style.display = 'block';
+                currentTab = 'users';
+                loadUsers();
+            } else if (canRoleView) {
+                document.getElementById('roles-tab').style.display = 'block';
+                currentTab = 'roles';
+                loadRoles();
+            } else if (canLogView) {
+                document.getElementById('logs-tab').style.display = 'block';
+                currentTab = 'logs';
+                loadLogs('operation');
+            } else {
+                // 無任何可檢視內容
+                const container = document.querySelector('.container-fluid');
+                const info = document.createElement('div');
+                info.className = 'alert alert-warning mt-3';
+                info.textContent = '您沒有可檢視的內容。請聯繫管理員授予查看用戶或角色或日誌的權限。';
+                container.appendChild(info);
+            }
+
+            // 初始化記錄篩選器（僅當記錄區塊可能被使用時）
+            if (canLogView) {
+                fillRecordsFilterDropdowns();
+                // 僅切到記錄頁時才載入，避免多餘請求
+            }
+        })
+        .catch(() => {});
+});
+
+// Tab 切換
+function showTab(tabName) {
+    // 隱藏所有 tab
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.style.display = 'none';
+    });
+    
+    // 顯示選中的 tab
+    document.getElementById(tabName + '-tab').style.display = 'block';
+    currentTab = tabName;
+    
+    // 重新載入資料
+    if (tabName === 'users') {
+        loadUsers();
+    } else if (tabName === 'roles') {
+        loadRoles();
+    } else if (tabName === 'logs') {
+        loadLogs(currentLogType);
+    } else if (tabName === 'records') {
+        loadOperationRecords();
+    }
+}
+
+// 載入用戶列表
+function loadUsers() {
+    fetch('/api/users')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const tbody = document.getElementById('users-table-body');
+                tbody.innerHTML = '';
+                
+                data.users.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${user.username}</td>
+                        <td>${user.full_name || '-'}</td>
+                        <td>${user.email || '-'}</td>
+                        <td>${user.roles || '-'}</td>
+                        <td>
+                            <span class="badge bg-${user.status === 'active' ? 'success' : 'danger'}">
+                                ${user.status === 'active' ? '啟用' : '停用'}
+                            </span>
+                        </td>
+                        <td>${user.last_login ? formatToLocalTime(user.last_login) : '從未登入'}</td>
+                        <td>
+                            ${user.failed_login_attempts > 0 ? 
+                                `<span class="badge bg-warning">${user.failed_login_attempts}次</span>` : 
+                                '<span class="badge bg-success">正常</span>'
+                            }
+                        </td>
+                        <td>
+                            <div class='d-flex gap-1'>
+                                <button class='btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row btn-user-edit' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important; display:none;' onclick='editUser(${user.id})' title='編輯'>
+                                    <i class='bi bi-pencil me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>編輯</span>
+                                </button>
+                                <button class='btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row btn-user-delete' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important; display:none;' onclick='deleteUser(${user.id})' title='刪除'>
+                                    <i class='bi bi-trash me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>刪除</span>
+                                </button>
+                                ${user.locked_until ? 
+                                    `<button class="btn btn-outline-warning" onclick="unlockUser(${user.id})">
+                                        <i class="bi bi-unlock"></i>
+                                    </button>` : ''
+                                }
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+        })
+        .catch(error => {
+            console.error('載入用戶列表錯誤:', error);
+            showAlert('載入用戶列表失敗', 'danger');
+        });
+}
+
+// 載入角色列表
+function loadRoles() {
+    fetch('/api/roles')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const tbody = document.getElementById('roles-table-body');
+                tbody.innerHTML = '';
+                
+                data.roles.forEach(role => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${role.name}</td>
+                        <td>${role.display_name}</td>
+                        <td>${role.description || '-'}</td>
+                        <td>
+                            <div class='d-flex gap-1'>
+                                <button class='btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row btn-role-edit' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important; display:none;' onclick='editRole(${role.id})' title='編輯'>
+                                    <i class='bi bi-pencil me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>編輯</span>
+                                </button>
+                                <button class='btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row btn-role-delete' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important; display:none;' onclick='deleteRole(${role.id})' title='刪除'>
+                                    <i class='bi bi-trash me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>刪除</span>
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+        })
+        .catch(error => {
+            console.error('載入角色列表錯誤:', error);
+            showAlert('載入角色列表失敗', 'danger');
+        });
+}
+
+// 載入日誌
+function loadLogs(logType, append = false) {
+    currentLogType = logType;
+    if (!append) logsLoaded[logType] = 0;
+    fetch(`/api/logs?type=${logType}&limit=${logsLoaded[logType] + logsLimit}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const tbody = document.getElementById('logs-table-body');
+                if (!append) tbody.innerHTML = '';
+                const logs = data.logs.slice(logsLoaded[logType]);
+                if (logs.length === 0 && !append) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">暫無日誌資料</td></tr>`;
+                } else {
+                    logs.forEach(log => {
+                    const row = document.createElement('tr');
+                    if (logType === 'login') {
+                        row.innerHTML = `
+                            <td>${formatToLocalTime(log.login_time)}</td>
+                                <td>${log.ip_address || '-'}</td>
+                            <td>${log.username}</td>
+                                <td>-</td>
+                            <td>登入</td>
+                                <td>${log.success ? '成功' : '失敗'}</td>
+                            <td>${log.failure_reason || '-'}</td>
+                        `;
+                    } else {
+                        row.innerHTML = `
+                                <td>${formatToLocalTime(log.time)}</td>
+                            <td>${log.ip_address || '-'}</td>
+                                <td>${log.username}</td>
+                                <td>${log.full_name || '-'}</td>
+                                <td>${getModuleDisplayName(log.module) || '-'}</td>
+                                <td>${getActionDisplayName(log.action) || '-'}</td>
+                            <td>${log.details || '-'}</td>
+                        `;
+                    }
+                    tbody.appendChild(row);
+                });
+                }
+                logsLoaded[logType] += logs.length;
+                const btn = document.getElementById('load-more-logs-btn');
+                if (logs.length >= logsLoaded[logType]) {
+                    btn.style.display = '';
+                } else {
+                    btn.style.display = 'none';
+                }
+            }
+        })
+        .catch(error => {
+            console.error('載入日誌錯誤:', error);
+            showAlert('載入日誌失敗', 'danger');
+        });
+}
+
+function loadMoreLogs() {
+    loadLogs(currentLogType, true);
+}
+
+// 打開新增用戶 Modal
+function openAddUserModal() {
+    // 載入分店選項
+    fetch('/api/stores')
+        .then(response => response.json())
+        .then(storeData => {
+            if (storeData.success && storeData.data) {
+                const storeSelect = document.getElementById('add-store-select');
+                storeSelect.innerHTML = '<option value="">請選擇分店</option>' +
+                    storeData.data.map(store =>
+                        `<option value="${store.id}">${store.store_name}</option>`
+                    ).join('');
+            }
+    // 載入角色選項
+    fetch('/api/roles')
+        .then(response => response.json())
+                .then(roleData => {
+                    if (roleData.success) {
+                        const roleSelect = document.getElementById('add-role-select');
+                        roleSelect.innerHTML = roleData.roles.map(role =>
+                            `<option value="${role.id}">${role.display_name}</option>`
+                        ).join('');
+                        // 當角色切換時切換員工欄位
+                        ensureUserStaffCodeField();
+                        roleSelect.addEventListener('change', ensureUserStaffCodeField);
+                    }
+    const modal = new bootstrap.Modal(document.getElementById('addUserModal'));
+    modal.show();
+                });
+        });
+}
+
+// 創建用戶
+function createUser() {
+    const form = document.getElementById('addUserForm');
+    const formData = new FormData(form);
+    const staff_code_input = form.querySelector('input[name="staff_code"]');
+    const data = {
+        username: formData.get('username'),
+        password: formData.get('password'),
+        full_name: formData.get('full_name'),
+        email: formData.get('email'),
+        store_id: formData.get('store_id') ? parseInt(formData.get('store_id')) : null,
+        role_ids: [parseInt(formData.get('role_id'))],
+        staff_code: staff_code_input ? staff_code_input.value : null
+    };
+    fetch('/api/users', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('用戶創建成功', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+            form.reset();
+            loadUsers();
+        } else {
+            showAlert(data.message, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('創建用戶錯誤:', error);
+        showAlert('創建用戶失敗', 'danger');
+    });
+}
+
+// 依角色顯示/隱藏員工欄位（只有自己紀錄）
+function ensureUserStaffCodeField() {
+    const roleSelect = document.getElementById('add-role-select');
+    if (!roleSelect) return;
+    const selectedOption = roleSelect.options[roleSelect.selectedIndex];
+    const roleId = parseInt(selectedOption.value);
+    // 讀取此角色詳細，判斷 record_scope
+    fetch(`/api/roles/${roleId}`)
+        .then(res => res.json())
+        .then(data => {
+            const containerId = 'add-user-staff-container';
+            let container = document.getElementById(containerId);
+            if (data.success && data.role && (data.role.record_scope || 'all') === 'own') {
+                if (!container) {
+                    const form = document.getElementById('addUserForm');
+                    container = document.createElement('div');
+                    container.id = containerId;
+                    container.className = 'row mb-3';
+                    container.innerHTML = `
+                        <div class="col-md-12">
+                            <label class="form-label">員工編號 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="staff_code" placeholder="請輸入員工編號" required>
+                        </div>`;
+                    form.appendChild(container);
+                }
+            } else if (container) {
+                container.parentNode.removeChild(container);
+            }
+        });
+}
+
+// 編輯用戶
+function editUser(userId) {
+    fetch(`/api/users/${userId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const user = data.user;
+                const form = document.getElementById('editUserForm');
+                form.user_id.value = user.id;
+                form.username.value = user.username;
+                form.full_name.value = user.full_name || '';
+                form.email.value = user.email || '';
+                form.status.value = user.status || 'active';
+                // 動態渲染員工編號欄位（若不存在則建立）
+                let staffBox = document.getElementById('edit-user-staff-box');
+                if (!staffBox) {
+                    staffBox = document.createElement('div');
+                    staffBox.id = 'edit-user-staff-box';
+                    staffBox.className = 'row mb-3';
+                    staffBox.innerHTML = `
+                        <div class="col-md-6">
+                            <label class="form-label">員工編號</label>
+                            <input type="text" class="form-control" name="staff_code" placeholder="請輸入員工編號">
+                        </div>`;
+                    form.insertBefore(staffBox, form.querySelector('.row.mb-3:last-of-type'));
+                }
+                const staffCodeInput = form.querySelector('input[name="staff_code"]');
+                if (staffCodeInput) staffCodeInput.value = user.staff_code || '';
+                // 載入所有分店並選中用戶當前分店
+                fetch('/api/stores')
+                    .then(res => res.json())
+                    .then(storeData => {
+                        if (storeData.success && storeData.data) {
+                            const select = document.getElementById('edit-store-select');
+                            select.innerHTML = '<option value="">請選擇分店</option>' +
+                                storeData.data.map(store =>
+                                    `<option value="${store.id}" ${user.store_id == store.id ? 'selected' : ''}>${store.store_name}</option>`
+                                ).join('');
+                            if (user.store_id) {
+                                select.value = user.store_id;
+                            }
+                        }
+                        // 載入所有角色並選中用戶當前角色
+                        fetch('/api/roles')
+                            .then(res => res.json())
+                            .then(roleData => {
+                                if (roleData.success) {
+                                    const select = document.getElementById('edit-role-select');
+                                    select.innerHTML = roleData.roles.map(role =>
+                                        `<option value="${role.id}" ${user.role_ids && user.role_ids[0] === role.id ? 'selected' : ''}>${role.display_name}</option>`
+                                    ).join('');
+                                    if (user.role_ids && user.role_ids.length > 0) {
+                                        select.value = user.role_ids[0];
+                                    }
+                                }
+    const modal = new bootstrap.Modal(document.getElementById('editUserModal'));
+    modal.show();
+                            });
+                    });
+            } else {
+                showAlert(data.message || '無法獲取用戶詳情', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('獲取用戶詳情錯誤:', error);
+            showAlert('獲取用戶詳情失敗', 'danger');
+        });
+}
+
+// 更新用戶
+function updateUser() {
+    const form = document.getElementById('editUserForm');
+    const userId = form.user_id.value;
+    const full_name = form.full_name.value;
+    const email = form.email.value;
+    const status = form.status.value;
+    const role_id = parseInt(form.role_id.value);
+    const store_id = form.store_id.value ? parseInt(form.store_id.value) : null;
+    const staff_code = (form.querySelector('input[name="staff_code"]') || {}).value || null;
+    const data = { full_name, email, status, role_ids: [role_id], store_id, staff_code };
+    fetch(`/api/users/${userId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('用戶更新成功', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('editUserModal')).hide();
+            loadUsers();
+        } else {
+            showAlert(data.message || '用戶更新失敗', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('更新用戶錯誤:', error);
+        showAlert('用戶更新失敗', 'danger');
+    });
+}
+
+// 重置用戶密碼
+function resetUserPassword() {
+    // Get the user_id from the edit user form
+    const editForm = document.getElementById('editUserForm');
+    const userId = editForm.user_id.value;
+    // Set it in the reset password form
+    const resetForm = document.getElementById('resetPasswordForm');
+    resetForm.user_id.value = userId;
+
+    const modal = new bootstrap.Modal(document.getElementById('resetPasswordModal'));
+    modal.show();
+}
+
+// 確認重置密碼
+function confirmResetPassword() {
+    const form = document.getElementById('resetPasswordForm');
+    const formData = new FormData(form);
+    
+    const newPassword = formData.get('new_password');
+    const confirmPassword = formData.get('confirm_password');
+    
+    if (newPassword !== confirmPassword) {
+        showAlert('密碼確認不匹配', 'danger');
+        return;
+    }
+    
+    const userId = formData.get('user_id');
+    
+    fetch(`/api/users/${userId}/reset-password`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ new_password: newPassword })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('密碼重置成功', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('resetPasswordModal')).hide();
+            form.reset();
+        } else {
+            showAlert(data.message, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('重置密碼錯誤:', error);
+        showAlert('重置密碼失敗', 'danger');
+    });
+}
+
+// 解鎖用戶
+function unlockUser(userId) {
+    if (confirm('確定要解鎖此用戶帳號嗎？')) {
+        fetch(`/api/users/${userId}/unlock`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('帳號解鎖成功', 'success');
+                loadUsers();
+            } else {
+                showAlert(data.message, 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('解鎖帳號錯誤:', error);
+            showAlert('解鎖帳號失敗', 'danger');
+        });
+    }
+}
+
+// --- Add this utility for mapping actions to display names ---
+const ACTIONS = [
+    { key: 'view', label: '檢視' },
+    { key: 'create', label: '創建' },
+    { key: 'update', label: '編輯/更新' },
+    { key: 'delete', label: '刪除' }
+];
+
+// --- Update openAddRoleModal ---
+function openAddRoleModal() {
+    fetch('/api/permissions')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const tableBody = document.querySelector('#add-role-permission-table tbody');
+                tableBody.innerHTML = '';
+                // Group permissions by module
+                const modules = {};
+                data.permissions.forEach(perm => {
+                    if (!modules[perm.module]) modules[perm.module] = {};
+                    modules[perm.module][perm.action] = perm;
+                });
+                MODULE_ORDER.forEach(module => {
+                    const row = document.createElement('tr');
+                    let html = `<td>${getModuleDisplayName(module)}</td>`;
+                    ACTIONS.forEach(action => {
+                        const perm = modules[module] ? modules[module][action.key] : null;
+                        if (perm) {
+                            html += `<td><input type=\"checkbox\" class=\"form-check-input\" name=\"permission_ids\" value=\"${perm.id}\" id=\"perm_${perm.id}\"></td>`;
+                        } else {
+                            html += '<td>-</td>';
+                        }
+                    });
+                    row.innerHTML = html;
+                    tableBody.appendChild(row);
+                });
+            }
+        });
+    const modal = new bootstrap.Modal(document.getElementById('addRoleModal'));
+    modal.show();
+}
+
+// 創建角色
+function createRole() {
+    const form = document.getElementById('addRoleForm');
+    const formData = new FormData(form);
+    const checkedPermissions = form.querySelectorAll('input[name="permission_ids"]:checked');
+    const permissionMsg = document.getElementById('permission-required-msg');
+    if (checkedPermissions.length === 0) {
+        permissionMsg.style.display = '';
+        return;
+    } else {
+        permissionMsg.style.display = 'none';
+    }
+    const data = {
+        name: formData.get('name'),
+        display_name: formData.get('display_name'),
+        description: formData.get('description'),
+        record_scope: formData.get('record_scope') || 'all',
+        permission_ids: Array.from(checkedPermissions).map(cb => parseInt(cb.value))
+    };
+    fetch('/api/roles', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('角色創建成功', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('addRoleModal')).hide();
+            form.reset();
+            loadRoles();
+        } else {
+            showAlert(data.message, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('創建角色錯誤:', error);
+        showAlert('創建角色失敗', 'danger');
+    });
+}
+
+// 獲取模組顯示名稱
+function getModuleDisplayName(module) {
+    if (!module) return '-';
+    module = module.trim().toLowerCase();
+    const moduleNames = {
+        'user': '用戶管理',
+        'role': '角色管理',
+        'member': '會員管理',
+        'staff': '員工資料',
+        'staff_leave': '休假員工資料',
+        'service': '服務資料',
+        'appointment': '預約管理',
+        'waiting_area': '等候區',
+        'appointment_records': '預約記錄',
+        'billing': '開單管理',
+        'inventory': '庫存管理',
+        'report': '報表管理',
+        'settings': '系統設定',
+        'log': '日誌管理',
+        'voucher': '憑證管理',
+        'print_labels': '打印標籤',
+        'print_label': '打印標籤',
+        'inspection_records': '檢查記錄',
+        'permission': '權限管理',
+        'store': '分店資料',
+        'room': '房間資料',
+        'package': '套票資料',
+        'package_type': '套票資料',
+        'product': '產品資料',
+        'account': '帳戶管理',
+        'accounting': '會計管理',
+        'payment': '付款管理',
+        'invoice': '發票管理',
+        'tracking': '追蹤管理',
+        'sms': '簡訊行銷',
+        'schedule': '排程管理',
+        'staff_management': '休假員工資料'
+    };
+    return moduleNames[module] || module;
+}
+
+// 獲取操作顯示名稱
+function getActionDisplayName(action) {
+    if (!action) return '-';
+    action = action.trim().toLowerCase();
+    const actionNames = {
+        'view': '檢閱',
+        'create': '創建',
+        'update': '編輯',
+        'edit': '編輯',
+        'delete': '刪除',
+        'login': '登入',
+        'logout': '登出',
+        'search': '搜尋',
+        'export': '匯出',
+        'import': '匯入',
+        'print': '列印',
+        'approve': '核准',
+        'reject': '拒絕',
+        'cancel': '取消',
+        'complete': '完成',
+        'start': '開始',
+        'stop': '停止',
+        'pause': '暫停',
+        'resume': '恢復'
+    };
+    return actionNames[action] || action;
+}
+
+// 顯示提示訊息
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.parentNode.removeChild(alertDiv);
+        }
+    }, 5000);
+}
+
+// --- Update editRole ---
+function editRole(roleId) {
+    fetch(`/api/roles/${roleId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const role = data.role;
+                const form = document.getElementById('editRoleForm');
+                form.role_id.value = role.id;
+                form.name.value = role.name;
+                form.display_name.value = role.display_name;
+                form.description.value = role.description || '';
+                // 設置紀錄權限
+                const ownRadio = form.querySelector('input[name="record_scope"][value="own"]');
+                const allRadio = form.querySelector('input[name="record_scope"][value="all"]');
+                if (ownRadio && allRadio) {
+                    if ((role.record_scope || 'all') === 'own') {
+                        ownRadio.checked = true;
+                    } else {
+                        allRadio.checked = true;
+                    }
+                }
+                fetch('/api/permissions')
+                    .then(res => res.json())
+                    .then(permData => {
+                        if (permData.success) {
+                            const tableBody = document.querySelector('#edit-role-permission-table tbody');
+                            tableBody.innerHTML = '';
+                            // Group permissions by module
+                            const modules = {};
+                            permData.permissions.forEach(perm => {
+                                if (!modules[perm.module]) modules[perm.module] = {};
+                                modules[perm.module][perm.action] = perm;
+                            });
+                            MODULE_ORDER.forEach(module => {
+                                const row = document.createElement('tr');
+                                let html = `<td>${getModuleDisplayName(module)}</td>`;
+                                ACTIONS.forEach(action => {
+                                    const perm = modules[module] ? modules[module][action.key] : null;
+                                    if (perm) {
+                                        const checked = role.permission_ids.includes(perm.id) ? 'checked' : '';
+                                        html += `<td><input type=\"checkbox\" class=\"form-check-input\" name=\"permission_ids\" value=\"${perm.id}\" id=\"edit_perm_${perm.id}\" ${checked}></td>`;
+                                    } else {
+                                        html += '<td>-</td>';
+                                    }
+                                });
+                                row.innerHTML = html;
+                                tableBody.appendChild(row);
+                            });
+                        }
+                        const modal = new bootstrap.Modal(document.getElementById('editRoleModal'));
+                        modal.show();
+                    });
+                // 嘗試同步更新新增用戶角色依賴 UI（若函式存在）
+                try {
+                    if (typeof ensureUserStaffCodeField === 'function') {
+                        ensureUserStaffCodeField();
+                    }
+                } catch (e) {}
+            } else {
+                showAlert(data.message || '無法獲取角色詳情', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('獲取角色詳情錯誤:', error);
+            showAlert('獲取角色詳情失敗', 'danger');
+        });
+}
+
+// Add deleteUser JS function
+function deleteUser(userId) {
+    if (!confirm('確定要刪除此用戶？')) return;
+    fetch(`/api/users/${userId}`, { method: 'DELETE' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('用戶刪除成功', 'success');
+                loadUsers();
+            } else {
+                showAlert(data.message || '用戶刪除失敗', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('刪除用戶錯誤:', error);
+            showAlert('用戶刪除失敗', 'danger');
+        });
+}
+
+function updateRole() {
+    const form = document.getElementById('editRoleForm');
+    const roleId = form.role_id.value;
+    const display_name = form.display_name.value;
+    const description = form.description.value;
+    const permission_ids = Array.from(form.querySelectorAll('input[name="permission_ids"]:checked')).map(cb => parseInt(cb.value));
+    const record_scope = form.querySelector('input[name="record_scope"]:checked')?.value || 'all';
+    const data = { display_name, description, record_scope, permission_ids };
+    fetch(`/api/roles/${roleId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('角色更新成功', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('editRoleModal')).hide();
+            loadRoles();
+        } else {
+            showAlert(data.message || '角色更新失敗', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('更新角色錯誤:', error);
+        showAlert('角色更新失敗', 'danger');
+    });
+}
+
+function deleteRole(roleId) {
+    if (!confirm('確定要刪除此角色？')) return;
+    fetch(`/api/roles/${roleId}`, { method: 'DELETE' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('角色刪除成功', 'success');
+                loadRoles();
+            } else {
+                showAlert(data.message || '角色刪除失敗', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('刪除角色錯誤:', error);
+            showAlert('角色刪除失敗', 'danger');
+        });
+}
+
+function formatToLocalTime(utcString) {
+    if (!utcString) return '';
+    const date = new Date(utcString + 'Z'); // 確保以UTC解析
+    return date.toLocaleString('zh-TW', { hour12: false });
+}
+
+document.querySelectorAll('.expandable-row').forEach(function(row) {
+    row.addEventListener('click', function() {
+        var target = document.querySelector(row.getAttribute('data-target'));
+        var icon = row.querySelector('.expand-icon');
+        if (target.classList.contains('show')) {
+            target.classList.remove('show');
+            if (icon) {
+                icon.classList.remove('bi-chevron-down');
+                icon.classList.add('bi-chevron-right');
+            }
+        } else {
+            document.querySelectorAll('.access-controls-row').forEach(function(r) { r.classList.remove('show'); });
+            document.querySelectorAll('.expandable-row .expand-icon').forEach(function(i) {
+                i.classList.remove('bi-chevron-down');
+                i.classList.add('bi-chevron-right');
+            });
+            target.classList.add('show');
+            if (icon) {
+                icon.classList.remove('bi-chevron-right');
+                icon.classList.add('bi-chevron-down');
+            }
+        }
+    });
+});
+
+// 系統記錄分頁變數
+let recordsCurrentPage = 1;
+let recordsPageSize = 15;
+let recordsTotalPages = 1;
+let recordsTotalCount = 0;
+let recordsFilterParams = {};
+
+// 載入系統記錄（operation_logs）
+function loadOperationRecords(page = 1) {
+    recordsCurrentPage = page;
+    
+    // 構建查詢參數
+    const params = new URLSearchParams({
+        type: 'operation',
+        page: page,
+        page_size: recordsPageSize
+    });
+    
+    // 加入篩選條件
+    if (recordsFilterParams.date_from) params.append('date_from', recordsFilterParams.date_from);
+    if (recordsFilterParams.date_to) params.append('date_to', recordsFilterParams.date_to);
+    if (recordsFilterParams.name) params.append('name', recordsFilterParams.name);
+    if (recordsFilterParams.module) params.append('module', recordsFilterParams.module);
+    if (recordsFilterParams.action) params.append('action', recordsFilterParams.action);
+    
+    fetch(`/api/logs?${params.toString()}`)
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.getElementById('records-table-body');
+            tbody.innerHTML = '';
+            
+            if (data.success && data.logs && data.logs.length > 0) {
+                data.logs.forEach(log => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${formatToLocalTime(log.time)}</td>
+                        <td>${log.ip_address || '-'}</td>
+                        <td>${log.username}</td>
+                        <td>${log.full_name || '-'}</td>
+                        <td>${getModuleDisplayName(log.module) || '-'}</td>
+                        <td>${getActionDisplayName(log.action) || '-'}</td>
+                        <td>${log.details || '-'}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // 更新分頁資訊
+                recordsTotalCount = data.total || data.logs.length;
+                recordsTotalPages = Math.ceil(recordsTotalCount / recordsPageSize);
+                updateRecordsPagination();
+            } else {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暫無記錄</td></tr>';
+                recordsTotalCount = 0;
+                recordsTotalPages = 1;
+                updateRecordsPagination();
+            }
+        })
+        .catch(error => {
+            console.error('載入系統記錄失敗:', error);
+            const tbody = document.getElementById('records-table-body');
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">載入記錄失敗</td></tr>';
+            recordsTotalCount = 0;
+            recordsTotalPages = 1;
+            updateRecordsPagination();
+        });
+}
+
+// 更新分頁控制
+function updateRecordsPagination() {
+    const start = (recordsCurrentPage - 1) * recordsPageSize + 1;
+    const end = Math.min(recordsCurrentPage * recordsPageSize, recordsTotalCount);
+    
+    document.getElementById('records-start').textContent = start;
+    document.getElementById('records-end').textContent = end;
+    document.getElementById('records-total').textContent = recordsTotalCount;
+    document.getElementById('records-current-page').textContent = recordsCurrentPage;
+    document.getElementById('records-total-pages').textContent = recordsTotalPages;
+    
+    // 更新按鈕狀態
+    document.getElementById('records-prev-btn').disabled = recordsCurrentPage <= 1;
+    document.getElementById('records-next-btn').disabled = recordsCurrentPage >= recordsTotalPages;
+}
+
+// 切換分頁
+function changeRecordsPage(delta) {
+    const newPage = recordsCurrentPage + delta;
+    if (newPage >= 1 && newPage <= recordsTotalPages) {
+        loadOperationRecords(newPage);
+    }
+}
+
+// 篩選系統記錄
+function filterOperationRecords() {
+    recordsFilterParams = {
+        date_from: document.getElementById('records-date-from').value,
+        date_to: document.getElementById('records-date-to').value,
+        name: document.getElementById('records-name-filter').value,
+        module: document.getElementById('records-module-filter').value,
+        action: document.getElementById('records-action-filter').value
+    };
+    
+    // 重置到第一頁
+    loadOperationRecords(1);
+}
+
+// 重置系統記錄篩選
+function resetOperationRecordsFilter() {
+    document.getElementById('records-date-from').value = '';
+    document.getElementById('records-date-to').value = '';
+    document.getElementById('records-name-filter').value = '';
+    document.getElementById('records-module-filter').value = '';
+    document.getElementById('records-action-filter').value = '';
+    
+    recordsFilterParams = {};
+    loadOperationRecords(1);
+}
+
+// 初始化模組與操作下拉選單
+function fillRecordsFilterDropdowns() {
+    // 模組
+    const moduleSelect = document.getElementById('records-module-filter');
+    if (moduleSelect) {
+        moduleSelect.innerHTML = '<option value="">全部</option>' + MODULE_ORDER.map(m => `<option value="${m}">${getModuleDisplayName(m)}</option>`).join('');
+    }
+    // 操作
+    const actionSelect = document.getElementById('records-action-filter');
+    if (actionSelect) {
+        actionSelect.innerHTML = '<option value="">全部</option>' + ACTIONS.map(a => `<option value="${a.key}">${a.label}</option>`).join('');
+    }
+}
+</script>
+{% endblock %} 

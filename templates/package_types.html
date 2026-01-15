@@ -1,0 +1,951 @@
+{% extends 'base.html' %}
+{% block title %}套票資料{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-archive"></i> 套票資料</h2>
+        <div>
+            <button class="btn btn-info me-2" data-bs-toggle="modal" data-bs-target="#importPackageModal">
+                <i class="bi bi-upload"></i> 匯入CSV
+            </button>
+            <button class="btn btn-primary btn-create-package_management" data-bs-toggle="modal" data-bs-target="#newPackageModal">
+                <i class="bi bi-plus-circle"></i> 新增套票
+            </button>
+        </div>
+    </div>
+    <form class="row g-2 align-items-end mb-3" id="packageTypeFilterForm" onsubmit="filterPackageTypes(); return false;">
+        <div class="col-auto">
+            <label class="form-label mb-0">主類別</label>
+            <select class="form-select form-select-sm" id="filterMainCategory"><option value="">全部</option></select>
+        </div>
+        <div class="col-auto">
+            <label class="form-label mb-0">次類別</label>
+            <select class="form-select form-select-sm" id="filterSubCategory"><option value="">全部</option></select>
+        </div>
+        <div class="col-auto">
+            <label class="form-label mb-0">狀態</label>
+            <select class="form-select form-select-sm" id="filterStatus">
+                <option value="">全部</option>
+                <option value="啟用">啟用</option>
+                <option value="停用">停用</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <label class="form-label mb-0">套票編號</label>
+            <input type="text" class="form-control form-control-sm" id="filterPackageId" placeholder="套票編號">
+        </div>
+        <div class="col-auto">
+            <label class="form-label mb-0">套票名稱</label>
+            <input type="text" class="form-control form-control-sm" id="filterPackageName" placeholder="套票名稱">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-sm btn-outline-primary">搜尋</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-1" onclick="resetPackageTypeFilter()">重置</button>
+        </div>
+    </form>
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" style="font-size: 0.9rem;">
+                    <thead class="table-light">
+                        <tr>
+                            <th>套票編號</th>
+                            <th>套票名稱</th>
+                            <th>主類別</th>
+                            <th>次類別</th>
+                            <th>售價</th>
+                            <th>套票值</th>
+                            <th>預設有效期</th>
+                            <th>狀態</th>
+                            <th style="width: 80px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="packageTypeTableBody">
+                        <tr><td colspan="9" class="text-center text-muted">暫無資料</td></tr>
+                    </tbody>
+                </table>
+                <!-- 分頁控制區域 -->
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div class="text-muted small">
+                        顯示第 <span id="package-start">1</span>-<span id="package-end">8</span> 筆，共 <span id="package-total">0</span> 筆記錄
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">
+                            第 <span id="package-current-page">1</span> 頁，共 <span id="package-total-pages">1</span> 頁
+                        </span>
+                        <button class="btn btn-outline-secondary btn-sm" id="package-prev-btn" onclick="changePackagePage(-1)" disabled>
+                            <i class="bi bi-chevron-left"></i> 上一頁
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" id="package-next-btn" onclick="changePackagePage(1)">
+                            下一頁 <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card mt-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="bi bi-tags"></i> 套票類別</h5>
+        </div>
+        <div class="card-body">
+            <div class="mb-2">
+                <button class="btn btn-outline-primary btn-create-package_category_management btn-sm me-2" data-bs-toggle="modal" data-bs-target="#addPackageCategoryModal"><i class="bi bi-plus"></i> 新增主次類別</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0" style="font-size: 0.9rem;" id="packageCategoryTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width:120px;">主類別</th>
+                            <th style="min-width:120px;">次類別</th>
+                            <th style="width:80px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="packageCategoryTableBody">
+                        <!-- 由 JS 動態渲染 -->
+                    </tbody>
+                </table>
+                <!-- 分頁控制區域 -->
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div class="text-muted small">
+                        顯示第 <span id="category-start">1</span>-<span id="category-end">8</span> 筆，共 <span id="category-total">0</span> 筆記錄
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">
+                            第 <span id="category-current-page">1</span> 頁，共 <span id="category-total-pages">1</span> 頁
+                        </span>
+                        <button class="btn btn-outline-secondary btn-sm" id="category-prev-btn" onclick="changeCategoryPage(-1)" disabled>
+                            <i class="bi bi-chevron-left"></i> 上一頁
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" id="category-next-btn" onclick="changeCategoryPage(1)">
+                            下一頁 <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 新增主次類別 Modal -->
+    <div class="modal fade" id="addPackageCategoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">新增套票類別</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newPackageCategoryForm">
+                        <div class="mb-3">
+                            <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="main_category" id="addPackageCategoryMainInput" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">次類別 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="sub_category" id="addPackageCategorySubInput" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="addPackageCategoryBtn">新增</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 編輯套票類別 Modal -->
+    <div class="modal fade" id="editPackageCategoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">編輯套票類別</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editPackageCategoryForm">
+                        <div class="mb-3">
+                            <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editPackageMainCategoryInput" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">次類別 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editPackageSubCategoryInput" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="saveEditPackageCategoryBtn">儲存</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 匯入套票 CSV Modal -->
+<div class="modal fade" id="importPackageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-upload"></i> 匯入套票 CSV</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-info-circle"></i> 匯入說明</h6>
+                    <ul class="mb-0 small">
+                        <li>支援編碼：UTF-8、GBK、GB2312、Big5 等（自動識別）</li>
+                        <li>必填欄位：套票編號、套票名稱、主類別（如為空將自動填入預設值）</li>
+                        <li>售價格式：可包含 $ 和逗號，如 $1,988.0</li>
+                        <li>套票值格式：可包含單位，如 1.0 次</li>
+                        <li>有效期格式：數字 + 個月，如 12 個月</li>
+                        <li>狀態：啟用 或 停用（預設啟用）</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-bold">選擇 CSV 檔案</label>
+                    <input type="file" class="form-control" id="packageCsvFile" accept=".csv">
+                </div>
+                
+                <div class="mb-3">
+                    <a href="/static/Test_data/package_import_template.csv" class="btn btn-outline-secondary btn-sm" download>
+                        <i class="bi bi-download"></i> 下載模板範例
+                    </a>
+                </div>
+                
+                <div id="importPackageResult" class="mt-3" style="display: none;">
+                    <div class="alert" role="alert">
+                        <div id="importPackageMessage"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="importPackageCSV()">
+                    <i class="bi bi-upload"></i> 開始匯入
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增套票 Modal -->
+<div class="modal fade" id="newPackageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增套票</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newPackageForm">
+                    <div class="mb-3">
+                        <label class="form-label">套票編號 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="package_id" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">套票名稱 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="package_name" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="main_category" id="newPackageMainCategory" required></select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">次類別</label>
+                            <select class="form-select" name="sub_category" id="newPackageSubCategory"></select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">售價 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="price" min="0" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">套票值 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="value" min="0" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">預設有效期 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="validity_days" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">狀態</label>
+                        <select class="form-select" name="status">
+                            <option value="發售中">發售中</option>
+                            <option value="停用">停用</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="addPackageBtn">新增</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 編輯套票 Modal -->
+<div class="modal fade" id="editPackageTypeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯套票資料</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editPackageTypeForm">
+                    <input type="hidden" id="editPackageTypeId">
+                    <div class="mb-3">
+                        <label class="form-label">套票編號 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="editPackageTypeCode" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">套票名稱 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="editPackageTypeName" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="editMainCategory" required>
+                                <!-- <option value="">請選擇主類別</option> -->
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">次類別</label>
+                            <select class="form-select" id="editSubCategory">
+                                <!-- <option value="">請選擇次類別</option> -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">售價 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="editPrice" min="0" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">套票值 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="editValue" min="0" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">預設有效期 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="editValidityDays" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">狀態</label>
+                        <select class="form-select" id="editStatus">
+                            <option value="發售中">發售中</option>
+                            <option value="停用">停用</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="saveEditPackageType()">儲存</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+function renderPackageTypes(data) {
+    const tbody = document.getElementById('packageTypeTableBody');
+    tbody.innerHTML = '';
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan='9' class='text-center text-muted'>暫無資料</td></tr>`;
+        return;
+    }
+    data.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${row.package_id||''}</td>
+            <td>${row.package_name||''}</td>
+            <td>${row.main_category||''}</td>
+            <td>${row.sub_category||''}</td>
+            <td>${row.price||''}</td>
+            <td>${row.value||''}</td>
+            <td>${row.validity_days||''}</td>
+            <td>
+                <span class="badge ${row.status === '發售中' ? 'bg-success' : 'bg-secondary'}">
+                    ${row.status||''}
+                </span>
+            </td>
+            <td>
+                <div class='d-flex gap-2'>
+                    <button class='btn btn-outline-primary btn-edit-package_management d-flex align-items-center flex-row' style='white-space:nowrap;' onclick='editPackageType(${row.id})'><i class='bi bi-pencil me-1'></i>編輯</button>
+                    <button class='btn btn-outline-danger btn-delete-package_management d-flex align-items-center flex-row' style='white-space:nowrap;' onclick='deletePackageType(${row.id})'><i class='bi bi-trash me-1'></i>刪除</button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+    applySectionCrudPermissions('package');
+}
+// 套票資料分頁變數
+let packageCurrentPage = 1;
+let packagePageSize = 8;
+let packageTotalPages = 1;
+let packageTotalCount = 0;
+let packageAllData = [];
+
+function loadPackageTypes(page = 1) {
+    packageCurrentPage = page;
+    
+    fetch('/api/package_types').then(res=>res.json()).then(res=>{
+        if(res.success) {
+            packageAllData = res.packages || [];
+            packageTotalCount = packageAllData.length;
+            packageTotalPages = Math.ceil(packageTotalCount / packagePageSize);
+            
+            // 計算當前頁面的資料
+            const startIndex = (page - 1) * packagePageSize;
+            const endIndex = startIndex + packagePageSize;
+            const pageData = packageAllData.slice(startIndex, endIndex);
+            
+            renderPackageTypes(pageData);
+            updatePackagePagination();
+        } else {
+            alert('載入失敗');
+        }
+    });
+}
+function filterPackageTypes() {
+    const params = new URLSearchParams({
+        package_id: document.getElementById('filterPackageId').value.trim(),
+        package_name: document.getElementById('filterPackageName').value.trim(),
+        main_category: document.getElementById('filterMainCategory').value.trim(),
+        sub_category: document.getElementById('filterSubCategory').value.trim(),
+        status: document.getElementById('filterStatus').value.trim()
+    });
+    fetch('/api/package_types?' + params.toString()).then(res=>res.json()).then(res=>{
+        if(res.success) {
+            packageAllData = res.packages || [];
+            packageTotalCount = packageAllData.length;
+            packageTotalPages = Math.ceil(packageTotalCount / packagePageSize);
+            
+            // 篩選後回到第一頁
+            const pageData = packageAllData.slice(0, packagePageSize);
+            renderPackageTypes(pageData);
+            updatePackagePagination();
+            packageCurrentPage = 1;
+        } else {
+            alert('查詢失敗');
+        }
+    });
+}
+// 更新套票資料分頁控制
+function updatePackagePagination() {
+    const start = (packageCurrentPage - 1) * packagePageSize + 1;
+    const end = Math.min(packageCurrentPage * packagePageSize, packageTotalCount);
+    
+    document.getElementById('package-start').textContent = start;
+    document.getElementById('package-end').textContent = end;
+    document.getElementById('package-total').textContent = packageTotalCount;
+    document.getElementById('package-current-page').textContent = packageCurrentPage;
+    document.getElementById('package-total-pages').textContent = packageTotalPages;
+    
+    // 更新按鈕狀態
+    document.getElementById('package-prev-btn').disabled = packageCurrentPage <= 1;
+    document.getElementById('package-next-btn').disabled = packageCurrentPage >= packageTotalPages;
+}
+
+// 切換套票資料分頁
+function changePackagePage(delta) {
+    const newPage = packageCurrentPage + delta;
+    if (newPage >= 1 && newPage <= packageTotalPages) {
+        loadPackageTypes(newPage);
+    }
+}
+
+function resetPackageTypeFilter() {
+    document.getElementById('packageTypeFilterForm').reset();
+    loadPackageTypes(1); // 重置後回到第一頁
+}
+// 儲存所有主次類別對應
+let packageCategoryMap = {};
+function buildPackageCategoryMap() {
+    fetch('/api/package_categories').then(res=>res.json()).then(res=>{
+        const data = res.data || [];
+        packageCategoryMap = {};
+        data.forEach(row => {
+            if (!packageCategoryMap[row.main_category]) packageCategoryMap[row.main_category] = [];
+            packageCategoryMap[row.main_category].push(row.sub_category);
+        });
+    });
+}
+// 新增套票主類別選擇時，動態過濾次類別
+function onNewMainCategoryChange() {
+    const main = document.getElementById('newPackageMainCategory').value;
+    const subSelect = document.getElementById('newPackageSubCategory');
+    if (subSelect) {
+        const subs = packageCategoryMap[main] || [];
+        subSelect.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
+        subSelect.selectedIndex = -1;
+    }
+}
+// 編輯套票主類別選擇時，動態過濾次類別
+function onEditMainCategoryChange() {
+    const main = document.getElementById('editMainCategory').value;
+    const subSelect = document.getElementById('editSubCategory');
+    if (subSelect) {
+        const subs = packageCategoryMap[main] || [];
+        const currentSub = subSelect.value;
+        subSelect.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
+        // 若原本的次類別還在映射中，則自動選中
+        if (subs.includes(currentSub)) {
+            subSelect.value = currentSub;
+        } else {
+            subSelect.selectedIndex = 0;
+        }
+    }
+}
+// 修改下拉選單填充函數，並加上事件
+function fillNewPackageCategoryDropdowns() {
+    fetch('/api/package_categories').then(res=>res.json()).then(res=>{
+        const data = res.data || [];
+        const mainSet = new Set();
+        data.forEach(row => { if (row.main_category) mainSet.add(row.main_category); });
+        const mainSelect = document.getElementById('newPackageMainCategory');
+        if (mainSelect) {
+            mainSelect.innerHTML = Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+            mainSelect.selectedIndex = -1;
+            mainSelect.onchange = onNewMainCategoryChange;
+        }
+        // 清空次類別
+        const subSelect = document.getElementById('newPackageSubCategory');
+        if (subSelect) subSelect.innerHTML = '';
+    });
+}
+function fillEditPackageCategoryDropdowns(mainValue, subValue) {
+    fetch('/api/package_categories').then(res=>res.json()).then(res=>{
+        const data = res.data || [];
+        // 主類別
+        const mainSet = new Set();
+        packageCategoryMap = {};
+        data.forEach(row => {
+            if (row.main_category) mainSet.add(row.main_category);
+            if (!packageCategoryMap[row.main_category]) packageCategoryMap[row.main_category] = [];
+            packageCategoryMap[row.main_category].push(row.sub_category);
+        });
+        const mainSelect = document.getElementById('editMainCategory');
+        if (mainSelect) {
+            mainSelect.innerHTML = Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+            if (mainValue && !mainSet.has(mainValue)) {
+                const opt = document.createElement('option');
+                opt.value = mainValue;
+                opt.text = mainValue;
+                mainSelect.appendChild(opt);
+            }
+            mainSelect.value = mainValue || '';
+            mainSelect.onchange = onEditMainCategoryChange;
+        }
+        // 次類別
+        const subSelect = document.getElementById('editSubCategory');
+        if (subSelect) {
+            const subs = packageCategoryMap[mainValue] || [];
+            subSelect.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
+            if (subValue && !subs.includes(subValue)) {
+                const opt = document.createElement('option');
+                opt.value = subValue;
+                opt.text = subValue;
+                subSelect.appendChild(opt);
+            }
+            subSelect.value = subValue || '';
+        }
+    });
+}
+function editPackageType(id) {
+    fetch('/api/package_types').then(res=>res.json()).then(res=>{
+        if(!res.success) return alert('載入失敗');
+        const pkg = res.packages.find(x=>x.id==id);
+        if(!pkg) return alert('找不到資料');
+        fillEditPackageCategoryDropdowns(pkg.main_category, pkg.sub_category);
+        document.getElementById('editPackageTypeId').value = pkg.id;
+        document.getElementById('editPackageTypeCode').value = pkg.package_id||'';
+        document.getElementById('editPackageTypeName').value = pkg.package_name||'';
+        document.getElementById('editPrice').value = pkg.price||'';
+        document.getElementById('editValue').value = pkg.value||'';
+        document.getElementById('editValidityDays').value = pkg.validity_days||'';
+        document.getElementById('editStatus').value = pkg.status||'';
+        new bootstrap.Modal(document.getElementById('editPackageTypeModal')).show();
+    });
+}
+function saveEditPackageType() {
+    const id = document.getElementById('editPackageTypeId').value;
+    const data = {
+        package_id: document.getElementById('editPackageTypeCode').value.trim(),
+        package_name: document.getElementById('editPackageTypeName').value.trim(),
+        main_category: document.getElementById('editMainCategory').value.trim(),
+        sub_category: document.getElementById('editSubCategory').value.trim(),
+        price: parseFloat(document.getElementById('editPrice').value)||0,
+        value: parseFloat(document.getElementById('editValue').value)||0,
+        validity_days: parseInt(document.getElementById('editValidityDays').value)||0,
+        status: document.getElementById('editStatus').value.trim()
+    };
+    if(!data.package_id || !data.package_name || !data.main_category) {
+        alert('請填寫必填欄位'); return;
+    }
+    fetch('/api/package_types/'+id, {
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+    }).then(res=>res.json()).then(res=>{
+        if(res.success) {
+            bootstrap.Modal.getInstance(document.getElementById('editPackageTypeModal')).hide();
+            loadPackageTypes(packageCurrentPage); // 編輯後保持在當前頁面
+        } else {
+            alert(res.error||'更新失敗');
+        }
+    });
+}
+function deletePackageType(id) {
+    if(!confirm('確定要刪除此套票？')) return;
+    fetch('/api/package_types/' + id, {method:'DELETE'    }).then(res=>res.json()).then(res=>{
+        if(res.success) {
+            // 如果當前頁面沒有資料了，回到上一頁
+            if (packageCurrentPage > 1 && (packageCurrentPage - 1) * packagePageSize >= packageTotalCount - 1) {
+                loadPackageTypes(packageCurrentPage - 1);
+            } else {
+                loadPackageTypes(packageCurrentPage);
+            }
+        } else {
+            alert(res.error||'刪除失敗');
+        }
+    });
+}
+// 下拉選單動態載入主類別/次類別（改為從 package_categories 取得）
+function fillPackageTypeCategoryDropdowns() {
+    fetch('/api/package_categories').then(res=>res.json()).then(res=>{
+        const data = res.data || [];
+        const mainSet = new Set();
+        const subSet = new Set();
+        data.forEach(row => {
+            if (row.main_category) mainSet.add(row.main_category);
+            if (row.sub_category) subSet.add(row.sub_category);
+        });
+        const mainSelect = document.getElementById('filterMainCategory');
+        const subSelect = document.getElementById('filterSubCategory');
+        if (mainSelect) mainSelect.innerHTML = '<option value="">全部</option>' + Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+        if (subSelect) subSelect.innerHTML = '<option value="">全部</option>' + Array.from(subSet).map(s => `<option value="${s}">${s}</option>`).join('');
+    });
+}
+// 套票類別分頁變數
+let categoryCurrentPage = 1;
+let categoryPageSize = 8;
+let categoryTotalPages = 1;
+let categoryTotalCount = 0;
+let categoryAllData = [];
+
+// 新增套票類別功能
+function loadPackageCategories(page = 1) {
+    categoryCurrentPage = page;
+    
+    fetch('/api/package_categories').then(res=>res.json()).then(res=>{
+        const allData = res.data || [];
+        categoryAllData = allData;
+        categoryTotalCount = allData.length;
+        categoryTotalPages = Math.ceil(categoryTotalCount / categoryPageSize);
+        
+        // 計算當前頁面的資料
+        const startIndex = (page - 1) * categoryPageSize;
+        const endIndex = startIndex + categoryPageSize;
+        const pageData = allData.slice(startIndex, endIndex);
+        
+        const tbody = document.getElementById('packageCategoryTableBody');
+        tbody.innerHTML = '';
+        
+        if (pageData.length > 0) {
+            pageData.forEach((row, idx) => {
+                const globalIndex = startIndex + idx;
+                tbody.innerHTML += `<tr>
+                    <td>${row.main_category}</td>
+                    <td>${row.sub_category}</td>
+                    <td><div class='d-flex gap-2'><button class='btn btn-outline-primary btn-edit-package_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;' onclick='editPackageCategory(${row.id},${globalIndex})' title='編輯'><i class='bi bi-pencil me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>編輯</span></button><button class='btn btn-outline-danger btn-delete-package_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;' onclick='deletePackageCategory(${row.id})' title='刪除'><i class='bi bi-trash me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>刪除</span></button></div></td>
+                </tr>`;
+            });
+        } else {
+            tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">暫無資料</td></tr>';
+        }
+        
+        // 更新分頁資訊
+        updateCategoryPagination();
+        
+        // 渲染完畢後呼叫權限過濾
+        applySectionCrudPermissions('package_category', 'package');
+    });
+}
+
+// 更新套票類別分頁控制
+function updateCategoryPagination() {
+    const start = (categoryCurrentPage - 1) * categoryPageSize + 1;
+    const end = Math.min(categoryCurrentPage * categoryPageSize, categoryTotalCount);
+    
+    document.getElementById('category-start').textContent = start;
+    document.getElementById('category-end').textContent = end;
+    document.getElementById('category-total').textContent = categoryTotalCount;
+    document.getElementById('category-current-page').textContent = categoryCurrentPage;
+    document.getElementById('category-total-pages').textContent = categoryTotalPages;
+    
+    // 更新按鈕狀態
+    document.getElementById('category-prev-btn').disabled = categoryCurrentPage <= 1;
+    document.getElementById('category-next-btn').disabled = categoryCurrentPage >= categoryTotalPages;
+}
+
+// 切換套票類別分頁
+function changeCategoryPage(delta) {
+    const newPage = categoryCurrentPage + delta;
+    if (newPage >= 1 && newPage <= categoryTotalPages) {
+        loadPackageCategories(newPage);
+    }
+}
+window.editPackageCategory = function(id, idx) {
+    const data = categoryAllData || [];
+    const row = data.find(x=>x.id==id);
+    if (!row) return;
+    document.getElementById('editPackageMainCategoryInput').value = row.main_category;
+    document.getElementById('editPackageSubCategoryInput').value = row.sub_category;
+    document.getElementById('saveEditPackageCategoryBtn').onclick = function() {
+        const main = document.getElementById('editPackageMainCategoryInput').value.trim();
+        const sub = document.getElementById('editPackageSubCategoryInput').value.trim();
+        if (!main || !sub) {
+            alert('主類別與次類別皆為必填');
+            return;
+        }
+        fetch(`/api/package_categories/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ main_category: main, sub_category: sub })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                bootstrap.Modal.getInstance(document.getElementById('editPackageCategoryModal')).hide();
+                loadPackageCategories(categoryCurrentPage);
+            } else {
+                alert('更新失敗: ' + (res.error || '未知錯誤'));
+            }
+        });
+    };
+    new bootstrap.Modal(document.getElementById('editPackageCategoryModal')).show();
+}
+window.deletePackageCategory = function(id) {
+    if (!confirm('確定要刪除此類別？')) return;
+    fetch(`/api/package_categories/${id}`, {method:'DELETE'})
+        .then(res=>res.json())
+        .then(res=>{
+            if (res.success) {
+                // 如果當前頁面沒有資料了，回到上一頁
+                if (categoryCurrentPage > 1 && (categoryCurrentPage - 1) * categoryPageSize >= categoryTotalCount - 1) {
+                    loadPackageCategories(categoryCurrentPage - 1);
+                } else {
+                    loadPackageCategories(categoryCurrentPage);
+                }
+            } else {
+                alert('刪除失敗: ' + (res.error || '未知錯誤'));
+            }
+        });
+}
+function clearNewPackageForm() {
+    const form = document.getElementById('newPackageForm');
+    form.reset();
+    // 主類別/次類別預設為空
+    const mainSelect = document.getElementById('newPackageMainCategory');
+    const subSelect = document.getElementById('newPackageSubCategory');
+    if (mainSelect) mainSelect.selectedIndex = -1;
+    if (subSelect) subSelect.selectedIndex = -1;
+}
+// 權限過濾函數
+function applySectionCrudPermissions(section, fallbackSection) {
+    fetch('/api/my_permissions')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const permissions = data.permissions;
+                let sectionPermissions = permissions[section];
+                if (!sectionPermissions || sectionPermissions.length === 0) {
+                    sectionPermissions = fallbackSection ? (permissions[fallbackSection] || []) : [];
+                }
+                // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+                const hasOnlyView = sectionPermissions.length === 1 && sectionPermissions.includes('view');
+                
+                // create
+                document.querySelectorAll(`.btn-create-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('create') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+                // update
+                document.querySelectorAll(`.btn-edit-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('update') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+                // delete
+                document.querySelectorAll(`.btn-delete-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('delete') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+            }
+        })
+        .catch(error => {
+            console.error('獲取權限失敗:', error);
+        });
+}
+document.addEventListener('DOMContentLoaded', function() {
+    buildPackageCategoryMap();
+    fillPackageTypeCategoryDropdowns();
+    loadPackageTypes();
+    loadPackageCategories();
+    var addBtn = document.getElementById('addPackageCategoryBtn');
+    if (addBtn) {
+        addBtn.onclick = function() {
+            const form = document.getElementById('newPackageCategoryForm');
+            const main = form.main_category.value.trim();
+            const sub = form.sub_category.value.trim();
+            if (!main || !sub) {
+                alert('主類別與次類別皆為必填');
+                return;
+            }
+            fetch('/api/package_categories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ main_category: main, sub_category: sub })
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('addPackageCategoryModal')).hide();
+                    form.reset();
+                    // 新增後回到第一頁
+                    loadPackageCategories(1);
+                } else {
+                    alert('新增失敗: ' + (res.error || '未知錯誤'));
+                }
+            });
+        };
+    }
+    document.getElementById('newPackageModal').addEventListener('show.bs.modal', function() {
+        fillNewPackageCategoryDropdowns();
+        clearNewPackageForm();
+    });
+    document.getElementById('editPackageTypeModal').addEventListener('show.bs.modal', function() {
+        // 這裡不傳event物件，直接不帶參數，讓editPackageType負責傳正確值
+    });
+    // 新增套票功能
+    var addPackageBtn = document.getElementById('addPackageBtn');
+    if (addPackageBtn) {
+        addPackageBtn.onclick = function() {
+            const form = document.getElementById('newPackageForm');
+            const data = {
+                package_id: form.package_id.value.trim(),
+                package_name: form.package_name.value.trim(),
+                main_category: form.main_category.value.trim(),
+                sub_category: form.sub_category.value.trim(),
+                price: parseFloat(form.price.value)||0,
+                value: parseFloat(form.value.value)||0,
+                validity_days: parseInt(form.validity_days.value)||0,
+                status: form.status.value.trim()
+            };
+            if (!data.package_id || !data.package_name || !data.main_category || !data.price || !data.value || !data.validity_days) {
+                alert('請填寫所有必填欄位');
+                return;
+            }
+            fetch('/api/package_types', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('newPackageModal')).hide();
+                    form.reset();
+                    loadPackageTypes(1); // 新增後回到第一頁
+                } else {
+                    alert('新增失敗: ' + (res.error || '未知錯誤'));
+                }
+            });
+        };
+    }
+    applySectionCrudPermissions('package_category', 'package');
+});
+
+// 匯入套票CSV
+function importPackageCSV() {
+    const fileInput = document.getElementById('packageCsvFile');
+    const file = fileInput.files[0];
+    
+    if (!file) {
+        alert('請先選擇CSV檔案');
+        return;
+    }
+    
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+        alert('請上傳CSV格式檔案');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('csvFile', file);
+    
+    // 顯示載入中
+    const resultDiv = document.getElementById('importPackageResult');
+    const messageDiv = document.getElementById('importPackageMessage');
+    resultDiv.style.display = 'block';
+    resultDiv.querySelector('.alert').className = 'alert alert-info';
+    messageDiv.innerHTML = '<i class="bi bi-hourglass-split"></i> 正在匯入，請稍候...';
+    
+    fetch('/api/package_types/import', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            resultDiv.querySelector('.alert').className = 'alert alert-success';
+            let msg = `<i class="bi bi-check-circle"></i> 匯入完成！<br>`;
+            msg += `成功：${data.success_count} 筆<br>`;
+            msg += `失敗：${data.error_count} 筆<br>`;
+            msg += `總計：${data.total_count} 筆`;
+            
+            if (data.errors && data.errors.length > 0) {
+                msg += '<hr><strong>錯誤詳情：</strong><ul class="small mb-0">';
+                data.errors.forEach(err => {
+                    msg += `<li>第 ${err.row} 行：${err.error}</li>`;
+                });
+                msg += '</ul>';
+            }
+            
+            messageDiv.innerHTML = msg;
+            
+            // 重新載入套票列表
+            loadPackageTypes();
+            
+            // 清空檔案選擇
+            fileInput.value = '';
+            
+            // 3秒後關閉模態框
+            setTimeout(() => {
+                const modal = bootstrap.Modal.getInstance(document.getElementById('importPackageModal'));
+                if (modal) {
+                    modal.hide();
+                }
+            }, 3000);
+        } else {
+            resultDiv.querySelector('.alert').className = 'alert alert-danger';
+            messageDiv.innerHTML = `<i class="bi bi-x-circle"></i> 匯入失敗：${data.error}`;
+        }
+    })
+    .catch(error => {
+        console.error('匯入錯誤:', error);
+        resultDiv.querySelector('.alert').className = 'alert alert-danger';
+        messageDiv.innerHTML = `<i class="bi bi-x-circle"></i> 匯入失敗：${error.message}`;
+    });
+}
+</script>
+{% endblock %} 

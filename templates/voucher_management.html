@@ -1,0 +1,980 @@
+{% extends "base.html" %}
+
+{% block title %}換領信管理 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- 頁面標題 -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-envelope"></i> 換領信管理</h2>
+                <div class="btn-group">
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addVoucherModal">
+                        <i class="bi bi-plus-circle"></i> 新增換領信
+                    </button>
+                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#scanQRModal">
+                        <i class="bi bi-upc-scan"></i> 掃描器驗證
+                    </button>
+                    <button class="btn btn-outline-primary">
+                        <i class="bi bi-file-earmark-excel"></i> 匯出報表
+                    </button>
+                </div>
+            </div>
+
+            <!-- 快速篩選 -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label for="search_member" class="form-label">會員搜索</label>
+                            <input type="text" class="form-control" id="search_member" name="search_member" 
+                                   placeholder="會員編號或姓名" value="{{ request.args.get('search_member', '') }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="voucher_type" class="form-label">換領信類型</label>
+                            <select class="form-select" id="voucher_type" name="voucher_type">
+                                <option value="">全部類型</option>
+                                <option value="服務券" {% if request.args.get('voucher_type') == '服務券' %}selected{% endif %}>服務券</option>
+                                <option value="產品券" {% if request.args.get('voucher_type') == '產品券' %}selected{% endif %}>產品券</option>
+                                <option value="優惠券" {% if request.args.get('voucher_type') == '優惠券' %}selected{% endif %}>優惠券</option>
+                                <option value="現金券" {% if request.args.get('voucher_type') == '現金券' %}selected{% endif %}>現金券</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="status" class="form-label">狀態</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="">全部狀態</option>
+                                <option value="未使用" {% if request.args.get('status') == '未使用' %}selected{% endif %}>未使用</option>
+                                <option value="已使用" {% if request.args.get('status') == '已使用' %}selected{% endif %}>已使用</option>
+                                <option value="已過期" {% if request.args.get('status') == '已過期' %}selected{% endif %}>已過期</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="date_range" class="form-label">發出日期</label>
+                            <input type="date" class="form-control" id="date_range" name="date_range" 
+                                   value="{{ request.args.get('date_range', '') }}">
+                        </div>
+                        <div class="col-md-12">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search"></i> 搜索
+                            </button>
+                            <a href="{{ url_for('voucher_management') }}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-clockwise"></i> 重置
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 換領信列表 -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">換領信列表</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>換領信編號</th>
+                                    <th>會員編號</th>
+                                    <th>會員姓名</th>
+                                    <th>換領信類型</th>
+                                    <th>面值</th>
+                                    <th>發出日期</th>
+                                    <th>有效期限</th>
+                                    <th>使用日期</th>
+                                    <th>狀態</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 示例數據 -->
+                                <tr>
+                                    <td>V001</td>
+                                    <td>C016993</td>
+                                    <td>王小明</td>
+                                    <td>服務券</td>
+                                    <td>$500</td>
+                                    <td>2024-12-01</td>
+                                    <td>2025-06-01</td>
+                                    <td>2024-12-15</td>
+                                    <td><span class="badge bg-success">已使用</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewVoucherModal">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editVoucherModal">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteVoucher('V001')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>V002</td>
+                                    <td>C018107</td>
+                                    <td>李小華</td>
+                                    <td>產品券</td>
+                                    <td>$300</td>
+                                    <td>2024-12-05</td>
+                                    <td>2025-06-05</td>
+                                    <td>-</td>
+                                    <td><span class="badge bg-warning text-dark">未使用</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewVoucherModal">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editVoucherModal">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success" onclick="useVoucher('V002')">
+                                            <i class="bi bi-check-circle"></i> 使用
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>V003</td>
+                                    <td>C007962</td>
+                                    <td>張小美</td>
+                                    <td>優惠券</td>
+                                    <td>$200</td>
+                                    <td>2024-10-01</td>
+                                    <td>2024-12-31</td>
+                                    <td>-</td>
+                                    <td><span class="badge bg-danger">已過期</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewVoucherModal">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editVoucherModal">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteVoucher('V003')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 分頁 -->
+                    <nav aria-label="分頁導航">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item disabled">
+                                <span class="page-link">上一頁</span>
+                            </li>
+                            <li class="page-item active">
+                                <span class="page-link">1</span>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">2</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">下一頁</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增換領信 Modal -->
+<div class="modal fade" id="addVoucherModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增換領信</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <form id="addVoucherForm">
+                            <!-- 自動序列號顯示 -->
+                            <div class="mb-3">
+                                <label for="voucher_serial" class="form-label">換領信序列號</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="voucher_serial" readonly>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="generateSerialNumber()">
+                                        <i class="bi bi-arrow-clockwise"></i> 重新生成
+                                    </button>
+                                </div>
+                                <small class="text-muted">系統將自動生成唯一序列號</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="member_id" class="form-label">會員編號 <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="member_id" required>
+                                    <button type="button" class="btn btn-outline-primary" onclick="searchMember()">
+                                        <i class="bi bi-search"></i> 搜索
+                                    </button>
+                                </div>
+                                <div id="member_info" class="mt-2 text-muted" style="display: none;">
+                                    <small>會員姓名: <span id="member_name_display"></span></small>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="voucher_type_add" class="form-label">換領信類型 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="voucher_type_add" required>
+                                    <option value="">請選擇類型</option>
+                                    <option value="服務券">服務券</option>
+                                    <option value="產品券">產品券</option>
+                                    <option value="優惠券">優惠券</option>
+                                    <option value="現金券">現金券</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="voucher_value" class="form-label">面值 <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="voucher_value" min="0" step="0.01" required>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="issue_date" class="form-label">發出日期 <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control" id="issue_date" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="expiry_date" class="form-label">有效期限 <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control" id="expiry_date" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="notes" class="form-label">備注</label>
+                                <textarea class="form-control" id="notes" rows="3" placeholder="請輸入換領信相關備注..."></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- 二維碼顯示區域 -->
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header text-center">
+                                <h6 class="mb-0"><i class="bi bi-qr-code"></i> 序列號二維碼</h6>
+                            </div>
+                            <div class="card-body text-center">
+                                <div id="qrcode" class="mb-3"></div>
+                                <small class="text-muted">掃描二維碼查看換領信詳情</small>
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="downloadQRCode()">
+                                        <i class="bi bi-download"></i> 下載二維碼
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 換領信預覽 -->
+                        <div class="card mt-3">
+                            <div class="card-header text-center">
+                                <h6 class="mb-0"><i class="bi bi-eye"></i> 換領信預覽</h6>
+                            </div>
+                            <div class="card-body p-2">
+                                <div class="voucher-preview border rounded p-2" style="font-size: 0.8em;">
+                                    <div class="text-center mb-2">
+                                        <strong>E-Plus 美容中心</strong><br>
+                                        <span class="badge bg-primary" id="preview_type">換領信</span>
+                                    </div>
+                                    <hr class="my-1">
+                                    <div class="row g-1">
+                                        <div class="col-6">序列號:</div>
+                                        <div class="col-6" id="preview_serial">-</div>
+                                        <div class="col-6">面值:</div>
+                                        <div class="col-6" id="preview_value">$0</div>
+                                        <div class="col-6">有效期:</div>
+                                        <div class="col-6" id="preview_expiry">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="addVoucher()" id="saveVoucherBtn">
+                    <i class="bi bi-plus-circle"></i> 新增換領信
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 掃描器驗證 Modal -->
+<div class="modal fade" id="scanQRModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-upc-scan"></i> 手持掃描器驗證
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <!-- 掃描器輸入區域 -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-upc-scan"></i> 掃描器輸入
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-info">
+                                    <i class="bi bi-info-circle"></i>
+                                    <strong>使用說明：</strong>
+                                    <ol class="mb-0 mt-2">
+                                        <li>點擊下方輸入框讓其獲得焦點</li>
+                                        <li>使用手持掃描器掃描換領信二維碼</li>
+                                        <li>掃描器會自動輸入數據到文本框</li>
+                                        <li>系統會自動驗證並顯示結果</li>
+                                    </ol>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="scannerInput" class="form-label">
+                                        <i class="bi bi-keyboard"></i> 掃描器輸入區
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control form-control-lg" 
+                                           id="scannerInput" 
+                                           placeholder="請點擊此處，然後使用掃描器掃描二維碼..."
+                                           autocomplete="off"
+                                           autofocus>
+                                    <div class="form-text">
+                                        掃描器會將二維碼數據直接輸入到此文本框中
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-primary" onclick="focusScannerInput()">
+                                        <i class="bi bi-cursor-text"></i> 準備掃描
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" onclick="clearScannerInput()">
+                                        <i class="bi bi-arrow-clockwise"></i> 清空輸入
+                                    </button>
+                                    <button type="button" class="btn btn-success" onclick="manualVerifyVoucher()">
+                                        <i class="bi bi-check-circle"></i> 手動驗證
+                                    </button>
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <small class="text-muted">
+                                        <i class="bi bi-lightbulb"></i> 
+                                        提示：大部分手持掃描器會在掃描後自動按下 Enter 鍵，系統會自動處理驗證
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <!-- 掃描結果顯示 -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-search"></i> 驗證結果
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="scan-status">
+                                    <div class="text-center text-muted">
+                                        <i class="bi bi-upc-scan display-4"></i>
+                                        <p class="mt-2">等待掃描器輸入...</p>
+                                    </div>
+                                </div>
+                                
+                                <div id="scan-result" style="display: none;">
+                                    <div class="alert alert-success">
+                                        <h6><i class="bi bi-check-circle"></i> 驗證成功</h6>
+                                        <hr>
+                                        <p><strong>序列號:</strong> <span id="scanned-serial"></span></p>
+                                        <p><strong>會員:</strong> <span id="scanned-member"></span></p>
+                                        <p><strong>類型:</strong> <span id="scanned-type"></span></p>
+                                        <p><strong>面值:</strong> <span id="scanned-value"></span></p>
+                                        <p><strong>狀態:</strong> <span id="scanned-status"></span></p>
+                                        <div class="mt-3">
+                                            <button type="button" class="btn btn-primary btn-sm" onclick="viewScannedVoucher()">
+                                                <i class="bi bi-eye"></i> 查看詳情
+                                            </button>
+                                            <button type="button" class="btn btn-success btn-sm" onclick="useScannedVoucher()" id="useVoucherBtn">
+                                                <i class="bi bi-check-circle"></i> 使用
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="scan-error" style="display: none;">
+                                    <div class="alert alert-danger">
+                                        <h6><i class="bi bi-exclamation-triangle"></i> 驗證錯誤</h6>
+                                        <p id="error-message"></p>
+                                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="clearScanResult()">
+                                            <i class="bi bi-arrow-clockwise"></i> 重新掃描
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 掃描記錄 -->
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-clock-history"></i> 最近掃描
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <ul id="scan-history" class="list-group list-group-flush">
+                                    <li class="list-group-item text-muted text-center">
+                                        <small>暫無掃描記錄</small>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">關閉</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- QR Code 生成庫 -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+<script>
+let currentQRCode = null;
+let lastScannedSerial = null;
+let scanHistory = [];
+let currentScannedVoucher = null;
+
+// === 手持掃描器功能 ===
+
+// 監聽掃描器輸入
+document.addEventListener('DOMContentLoaded', function() {
+    const scannerInput = document.getElementById('scannerInput');
+    
+    if (scannerInput) {
+        // 當輸入框獲得焦點時的樣式
+        scannerInput.addEventListener('focus', function() {
+            this.style.borderColor = '#0d6efd';
+            this.style.boxShadow = '0 0 0 0.25rem rgba(13, 110, 253, 0.25)';
+            updateScanStatus('準備接收掃描器輸入...', 'info');
+        });
+        
+        // 當輸入框失去焦點時的樣式
+        scannerInput.addEventListener('blur', function() {
+            this.style.borderColor = '';
+            this.style.boxShadow = '';
+        });
+        
+        // 監聽輸入變化（掃描器輸入）
+        scannerInput.addEventListener('input', function() {
+            const value = this.value.trim();
+            if (value.length > 10) { // 簡單判斷是否為完整掃描數據
+                // 延遲處理，等待掃描器完成輸入
+                setTimeout(() => {
+                    if (this.value.trim() === value) {
+                        processScannedData(value);
+                    }
+                }, 100);
+            }
+        });
+        
+        // 監聽 Enter 鍵（多數掃描器會自動按 Enter）
+        scannerInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const value = this.value.trim();
+                if (value) {
+                    processScannedData(value);
+                }
+            }
+        });
+    }
+    
+    // 當模態框打開時自動聚焦輸入框
+    const scanQRModal = document.getElementById('scanQRModal');
+    if (scanQRModal) {
+        scanQRModal.addEventListener('shown.bs.modal', function () {
+            focusScannerInput();
+            clearScanResult();
+        });
+        
+        // 當模態框關閉時清理
+        scanQRModal.addEventListener('hidden.bs.modal', function () {
+            clearScannerInput();
+            clearScanResult();
+        });
+    }
+});
+
+// 聚焦掃描器輸入框
+function focusScannerInput() {
+    const input = document.getElementById('scannerInput');
+    if (input) {
+        input.focus();
+        input.select();
+        updateScanStatus('輸入框已聚焦，請使用掃描器掃描二維碼', 'success');
+    }
+}
+
+// 清空掃描器輸入
+function clearScannerInput() {
+    const input = document.getElementById('scannerInput');
+    if (input) {
+        input.value = '';
+        input.focus();
+    }
+    clearScanResult();
+}
+
+// 手動驗證
+function manualVerifyVoucher() {
+    const input = document.getElementById('scannerInput');
+    if (input && input.value.trim()) {
+        processScannedData(input.value.trim());
+    } else {
+        showScanError('請先輸入或掃描換領信數據');
+    }
+}
+
+// 處理掃描到的數據
+async function processScannedData(scannedData) {
+    updateScanStatus('正在驗證掃描數據...', 'warning');
+    
+    try {
+        let voucherSerial = '';
+        
+        // 嘗試解析 JSON 格式的QR碼數據
+        try {
+            const qrData = JSON.parse(scannedData);
+            if (qrData.serial) {
+                voucherSerial = qrData.serial;
+            } else if (qrData.type === 'voucher' && qrData.url) {
+                // 從URL中提取序列號
+                const match = qrData.url.match(/\/voucher\/verify\/(.+)$/);
+                if (match) {
+                    voucherSerial = match[1];
+                }
+            }
+        } catch (e) {
+            // 如果不是JSON格式，可能是純文本序列號
+            if (scannedData.match(/^V\d+/)) {
+                voucherSerial = scannedData;
+            }
+        }
+        
+        if (!voucherSerial) {
+            showScanError('無法識別的二維碼格式。請確保掃描的是有效的換領信二維碼。');
+            return;
+        }
+        
+        // 防止重複掃描
+        if (voucherSerial === lastScannedSerial) {
+            updateScanStatus('已掃描過此換領信，請掃描其他換領信', 'warning');
+            return;
+        }
+        
+        // 調用API驗證換領信
+        const response = await fetch(`/api/voucher/${voucherSerial}`);
+        const result = await response.json();
+        
+        if (response.ok && result.success && result.voucher) {
+            showScanSuccess(result.voucher);
+            addToScanHistory(voucherSerial, 'success');
+            lastScannedSerial = voucherSerial;
+        } else {
+            showScanError(result.message || '換領信驗證失敗');
+            addToScanHistory(voucherSerial, 'error');
+        }
+        
+    } catch (error) {
+        console.error('驗證錯誤:', error);
+        showScanError('系統錯誤，請稍後重試');
+    }
+}
+
+// 顯示掃描成功結果
+function showScanSuccess(voucherData) {
+    currentScannedVoucher = voucherData;
+    
+    document.getElementById('scanned-serial').textContent = voucherData.serial_number;
+    document.getElementById('scanned-member').textContent = `${voucherData.member_name} (${voucherData.member_id})`;
+    document.getElementById('scanned-type').textContent = voucherData.voucher_type;
+    document.getElementById('scanned-value').textContent = `$${voucherData.value}`;
+    
+    // 狀態顯示
+    const statusElement = document.getElementById('scanned-status');
+    const useBtn = document.getElementById('useVoucherBtn');
+    
+    if (voucherData.status === '未使用') {
+        statusElement.innerHTML = '<span class="badge bg-success">未使用</span>';
+        useBtn.style.display = 'inline-block';
+        useBtn.disabled = false;
+    } else if (voucherData.status === '已使用') {
+        statusElement.innerHTML = '<span class="badge bg-secondary">已使用</span>';
+        useBtn.style.display = 'none';
+    } else if (voucherData.status === '已過期') {
+        statusElement.innerHTML = '<span class="badge bg-danger">已過期</span>';
+        useBtn.style.display = 'none';
+    }
+    
+    document.getElementById('scan-status').style.display = 'none';
+    document.getElementById('scan-error').style.display = 'none';
+    document.getElementById('scan-result').style.display = 'block';
+    
+    updateScanStatus('掃描成功！', 'success');
+}
+
+// 顯示掃描錯誤
+function showScanError(message) {
+    document.getElementById('error-message').textContent = message;
+    document.getElementById('scan-status').style.display = 'none';
+    document.getElementById('scan-result').style.display = 'none';
+    document.getElementById('scan-error').style.display = 'block';
+    
+    updateScanStatus('掃描失敗', 'danger');
+}
+
+// 更新掃描狀態
+function updateScanStatus(message, type = 'info') {
+    const statusDiv = document.getElementById('scan-status');
+    const icon = type === 'success' ? 'check-circle' : 
+                 type === 'warning' ? 'exclamation-triangle' : 
+                 type === 'danger' ? 'x-circle' : 'info-circle';
+    
+    statusDiv.innerHTML = `
+        <div class="text-center text-${type}">
+            <i class="bi bi-${icon} display-6"></i>
+            <p class="mt-2">${message}</p>
+        </div>
+    `;
+}
+
+// 清空掃描結果
+function clearScanResult() {
+    document.getElementById('scan-status').style.display = 'block';
+    document.getElementById('scan-result').style.display = 'none';
+    document.getElementById('scan-error').style.display = 'none';
+    currentScannedVoucher = null;
+    updateScanStatus('等待掃描器輸入...', 'info');
+}
+
+// 查看掃描到的換領信詳情
+function viewScannedVoucher() {
+    if (currentScannedVoucher) {
+        // 打開驗證頁面
+        window.open(`/voucher/verify/${currentScannedVoucher.serial_number}`, '_blank');
+    }
+}
+
+// 使用掃描到的換領信
+async function useScannedVoucher() {
+    if (!currentScannedVoucher) {
+        alert('沒有有效的換領信數據');
+        return;
+    }
+    
+    if (currentScannedVoucher.status !== '未使用') {
+        alert('此換領信已使用或已過期，無法使用');
+        return;
+    }
+    
+    if (confirm(`確定要使用換領信 ${currentScannedVoucher.serial_number} 嗎？`)) {
+        try {
+            const response = await fetch(`/api/voucher/${currentScannedVoucher.serial_number}/use`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok && result.status === 'success') {
+                alert('換領信使用成功！');
+                // 重新掃描以更新狀態
+                processScannedData(document.getElementById('scannerInput').value);
+            } else {
+                alert(`使用失敗：${result.message}`);
+            }
+        } catch (error) {
+            console.error('使用換領信錯誤:', error);
+            alert('系統錯誤，請稍後重試');
+        }
+    }
+}
+
+// 添加到掃描歷史
+function addToScanHistory(serial, status) {
+    const historyList = document.getElementById('scan-history');
+    const timestamp = new Date().toLocaleTimeString();
+    
+    const historyItem = document.createElement('li');
+    historyItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+    
+    const statusBadge = status === 'success' ? 
+        '<span class="badge bg-success">成功</span>' : 
+        '<span class="badge bg-danger">失敗</span>';
+    
+    historyItem.innerHTML = `
+        <div>
+            <small class="text-muted">${timestamp}</small><br>
+            <span class="font-monospace">${serial}</span>
+        </div>
+        ${statusBadge}
+    `;
+    
+    // 移除"暫無記錄"項目
+    const emptyItem = historyList.querySelector('.text-muted');
+    if (emptyItem && emptyItem.textContent.includes('暫無掃描記錄')) {
+        emptyItem.remove();
+    }
+    
+    // 添加到頂部
+    historyList.insertBefore(historyItem, historyList.firstChild);
+    
+    // 限制歷史記錄數量
+    const items = historyList.querySelectorAll('li');
+    if (items.length > 5) {
+        items[items.length - 1].remove();
+    }
+    
+    // 添加到內存數組
+    scanHistory.unshift({
+        serial: serial,
+        status: status,
+        timestamp: new Date()
+    });
+    
+    // 限制內存數組長度
+    if (scanHistory.length > 5) {
+        scanHistory.pop();
+    }
+}
+
+// === 換領信管理功能 (保持原有功能) ===
+
+// 生成序列號
+function generateSerialNumber() {
+    const now = new Date();
+    const year = now.getFullYear().toString().slice(-2);
+    const month = (now.getMonth() + 1).toString().padStart(2, '0');
+    const day = now.getDate().toString().padStart(2, '0');
+    const hour = now.getHours().toString().padStart(2, '0');
+    const minute = now.getMinutes().toString().padStart(2, '0');
+    const second = now.getSeconds().toString().padStart(2, '0');
+    const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+    
+    return `V${year}${month}${day}${hour}${minute}${second}${random}`;
+}
+
+// 生成QR碼
+function generateQRCode(data) {
+    const canvas = document.getElementById('qr-canvas');
+    if (canvas) {
+        QRCode.toCanvas(canvas, JSON.stringify(data), {
+            width: 200,
+            margin: 2,
+            color: {
+                dark: '#000000',
+                light: '#FFFFFF'
+            }
+        }, function (error) {
+            if (error) {
+                console.error('QR碼生成失敗:', error);
+            } else {
+                console.log('QR碼生成成功');
+            }
+        });
+    }
+}
+
+// 搜索會員
+async function searchMember() {
+    const memberId = document.getElementById('member_id').value.trim();
+    const memberResult = document.getElementById('member-result');
+    
+    if (!memberId) {
+        memberResult.innerHTML = '';
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/member/${memberId}`);
+        const result = await response.json();
+        
+        if (response.ok && result.status === 'success') {
+            memberResult.innerHTML = `
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle"></i> 找到會員：${result.data.member_name}
+                </div>
+            `;
+            document.getElementById('member_name').value = result.data.member_name;
+            updatePreview();
+        } else {
+            memberResult.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle"></i> ${result.message || '會員不存在'}
+                </div>
+            `;
+            document.getElementById('member_name').value = '';
+        }
+    } catch (error) {
+        memberResult.innerHTML = `
+            <div class="alert alert-danger">
+                <i class="bi bi-exclamation-triangle"></i> 查詢失敗，請稍後重試
+            </div>
+        `;
+    }
+}
+
+// 重新生成序列號
+function regenerateSerial() {
+    const newSerial = generateSerialNumber();
+    document.getElementById('serial_number').value = newSerial;
+    updatePreview();
+}
+
+// 更新預覽
+function updatePreview() {
+    const formData = {
+        serial: document.getElementById('serial_number').value,
+        member_id: document.getElementById('member_id').value,
+        member_name: document.getElementById('member_name').value,
+        voucher_type: document.getElementById('voucher_type').value,
+        value: document.getElementById('value').value,
+        issue_date: document.getElementById('issue_date').value,
+        expiry_date: document.getElementById('expiry_date').value,
+        notes: document.getElementById('notes').value
+    };
+    
+    // 更新預覽內容
+    document.getElementById('preview-serial').textContent = formData.serial || '-';
+    document.getElementById('preview-member').textContent = 
+        formData.member_name ? `${formData.member_name} (${formData.member_id})` : '-';
+    document.getElementById('preview-type').textContent = formData.voucher_type || '-';
+    document.getElementById('preview-value').textContent = 
+        formData.value ? `$${formData.value}` : '-';
+    document.getElementById('preview-dates').textContent = 
+        formData.issue_date && formData.expiry_date ? 
+        `${formData.issue_date} 至 ${formData.expiry_date}` : '-';
+    document.getElementById('preview-notes').textContent = formData.notes || '無備註';
+    
+    // 生成QR碼
+    if (formData.serial) {
+        const qrData = {
+            type: 'voucher',
+            serial: formData.serial,
+            issuer: 'E-Plus Beauty Center',
+            url: `${window.location.origin}/voucher/verify/${formData.serial}`,
+            timestamp: new Date().toISOString()
+        };
+        
+        generateQRCode(qrData);
+        currentQRCode = qrData;
+    }
+}
+
+// 下載QR碼
+function downloadQRCode() {
+    const canvas = document.getElementById('qr-canvas');
+    if (canvas && currentQRCode) {
+        const link = document.createElement('a');
+        link.download = `voucher_qr_${currentQRCode.serial}.png`;
+        link.href = canvas.toDataURL();
+        link.click();
+    } else {
+        alert('請先生成QR碼');
+    }
+}
+
+// 提交表單
+async function submitVoucherForm() {
+    const formData = {
+        serial_number: document.getElementById('serial_number').value,
+        member_id: document.getElementById('member_id').value,
+        voucher_type: document.getElementById('voucher_type').value,
+        value: parseFloat(document.getElementById('value').value),
+        issue_date: document.getElementById('issue_date').value,
+        expiry_date: document.getElementById('expiry_date').value,
+        notes: document.getElementById('notes').value,
+        qr_code_data: JSON.stringify(currentQRCode)
+    };
+    
+    try {
+        const response = await fetch('/api/voucher/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok && result.status === 'success') {
+            alert('換領信創建成功！');
+            // 關閉模態框並刷新頁面
+            bootstrap.Modal.getInstance(document.getElementById('addVoucherModal')).hide();
+            location.reload();
+        } else {
+            alert(`創建失敗：${result.message}`);
+        }
+    } catch (error) {
+        console.error('提交錯誤:', error);
+        alert('系統錯誤，請稍後重試');
+    }
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 生成初始序列號
+    document.getElementById('serial_number').value = generateSerialNumber();
+    
+    // 設置默認日期
+    const today = new Date().toISOString().split('T')[0];
+    const sixMonthsLater = new Date();
+    sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+    const expiryDate = sixMonthsLater.toISOString().split('T')[0];
+    
+    document.getElementById('issue_date').value = today;
+    document.getElementById('expiry_date').value = expiryDate;
+    
+    // 初始化預覽
+    updatePreview();
+    
+    // 綁定輸入事件
+    const formInputs = ['member_id', 'voucher_type', 'value', 'issue_date', 'expiry_date', 'notes'];
+    formInputs.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.addEventListener('input', updatePreview);
+        }
+    });
+});
+
+</script>
+{% endblock %} 

@@ -1,0 +1,4209 @@
+{% extends 'base.html' %} {% block title %}打印標籤{% endblock %} {% block
+content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-12">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-printer"></i> 打印標籤</h2>
+        <div></div>
+      </div>
+      <form class="mb-3">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label">分店</label>
+            <select class="form-select" id="storeSelect" name="store_id">
+              <option value="">請選擇分店</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">現有會員</label>
+            <div class="d-flex gap-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  name="is_member"
+                  id="isMemberYes"
+                  value="是"
+                />
+                <label class="form-check-label" for="isMemberYes">是</label>
+              </div>
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  name="is_member"
+                  id="isMemberNo"
+                  value="否"
+                />
+                <label class="form-check-label" for="isMemberNo">否</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row g-3 align-items-end mt-1">
+          <div class="col-md-3">
+            <label class="form-label">會員編號</label>
+            <input
+              type="text"
+              class="form-control"
+              name="member_id"
+              id="memberIdField"
+            />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">臨時會員編號</label>
+            <input
+              type="text"
+              class="form-control"
+              name="temp_member_id"
+              id="tempMemberIdField"
+            />
+          </div>
+        </div>
+        <div class="row g-3 align-items-end mt-1">
+          <div class="col-md-3">
+            <label class="form-label">證件類別</label>
+            <div class="d-flex align-items-center">
+              <select class="form-select" name="id_type" id="id_type_select">
+                <option value="">請選擇</option>
+                <option value="香港身份證">香港身份證</option>
+                <option value="澳門身份證">澳門身份證</option>
+                <option value="中國身份證">中國身份證</option>
+                <option value="護照">護照</option>
+              </select>
+              <i
+                class="bi bi-camera-fill ms-2 camera-icon"
+                id="cameraIcon"
+                style="
+                  display: none;
+                  color: white;
+                  background-color: #007bff;
+                  border-radius: 50%;
+                  width: 32px;
+                  height: 32px;
+                  font-size: 1.2rem;
+                  cursor: pointer;
+                  text-align: center;
+                  line-height: 32px;
+                "
+                title="掃描香港身份證"
+              ></i>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">證件號碼</label>
+            <input type="text" class="form-control" name="id_number" />
+          </div>
+        </div>
+        <div class="row g-3 align-items-end mt-1">
+          <div class="col-md-3">
+            <label class="form-label">姓名(中文)</label>
+            <input type="text" class="form-control" name="name_zh" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">姓名(英文)</label>
+            <input type="text" class="form-control" name="name_en" />
+          </div>
+        </div>
+        <div class="row g-3 align-items-end mt-1">
+          <div class="col-md-3">
+            <label class="form-label">出生日期</label>
+            <input
+              type="date"
+              class="form-control"
+              name="birthday"
+              id="birthdayInput"
+              min="1000-01-01"
+              max="9999-12-31"
+              oninput="validateBirthdayYear(this)"
+            />
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">年齡</label>
+            <input
+              type="number"
+              class="form-control"
+              name="age"
+              id="ageInput"
+              min="0"
+            />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">性別</label>
+            <div>
+              <div class="form-check form-check-inline ms-2">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  name="gender"
+                  id="genderF"
+                  value="F"
+                />
+                <label class="form-check-label" for="genderF">F</label>
+              </div>
+              <div class="form-check form-check-inline">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  name="gender"
+                  id="genderM"
+                  value="M"
+                />
+                <label class="form-check-label" for="genderM">M</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row g-3 align-items-end mt-1">
+          <div class="col-md-6">
+            <label class="form-label">選擇服務</label>
+            <div class="input-group" style="max-width: 350px">
+              <input
+                type="text"
+                class="form-control"
+                id="serviceSearchInput"
+                placeholder="輸入服務名稱搜尋..."
+                style="min-width: 120px; max-width: 180px"
+              />
+              <button
+                class="btn btn-outline-secondary"
+                type="button"
+                id="serviceSearchBtn"
+                style="min-width: 60px"
+              >
+                <i class="bi bi-search"></i> 搜尋
+              </button>
+            </div>
+            <div
+              id="serviceDropdown"
+              class="dropdown-menu w-100"
+              style="
+                max-width: 500px;
+                max-height: 200px;
+                overflow-y: auto;
+                display: none;
+              "
+            >
+              <!-- 搜尋結果將在這裡顯示 -->
+            </div>
+            <div id="selectedServicesList" class="mt-2"></div>
+          </div>
+        </div>
+        <div class="row mt-2">
+          <div class="col-md-8 d-flex justify-content-end">
+            <button type="button" class="btn btn-secondary me-2" id="resetBtn">
+              重置
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary me-2 btn-create-print_labels"
+              id="printLabelBtn"
+            >
+              打印標籤
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 打印記錄 Section -->
+<div class="card mt-4">
+  <div
+    class="card-header bg-light d-flex justify-content-between align-items-center"
+  >
+    <h5 class="mb-0"><i class="bi bi-journal-text"></i> 打印記錄</h5>
+    <button
+      id="togglePrintRecordSection"
+      class="btn btn-link p-0 border-0"
+      style="font-size: 1.5rem"
+      type="button"
+      aria-label="Expand/Collapse"
+    >
+      <i class="bi bi-chevron-down" id="printRecordChevron"></i>
+    </button>
+  </div>
+  <div class="card-body" id="printRecordCardBody">
+    <form class="row g-2 mb-2" id="printRecordFilterForm" autocomplete="off">
+      <div class="col-md-3">
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          id="filterIdNumber"
+          placeholder="搜尋 證件號碼"
+        />
+      </div>
+      <div class="col-md-3">
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          id="filterNameEn"
+          placeholder="搜尋 姓名(英文)"
+        />
+      </div>
+      <div class="col-md-3">
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          id="filterNameZh"
+          placeholder="搜尋 姓名(中文)"
+        />
+      </div>
+    </form>
+    <div class="table-responsive">
+      <table
+        class="table table-bordered align-middle mb-0"
+        style="font-size: 0.9rem"
+        id="printRecordTable"
+      >
+        <thead class="table-light">
+          <tr>
+            <th style="min-width: 120px">列印時間</th>
+            <th style="min-width: 80px">記錄ID</th>
+            <th style="min-width: 120px">證件號碼</th>
+            <th style="min-width: 120px">姓名 (英文)</th>
+            <th style="min-width: 120px">出生日期</th>
+            <th style="min-width: 60px">性別</th>
+            <th style="min-width: 120px">已選服務</th>
+            <th style="width: 80px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="printRecordTableBody">
+          <!-- 由 JS 動態渲染 -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Print Preview Modal -->
+<div
+  class="modal fade"
+  id="printPreviewModal"
+  tabindex="-1"
+  aria-labelledby="printPreviewModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="printPreviewModalLabel">打印標籤預覽</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body" id="printPreviewContent">
+        <!-- 動態填充內容 -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="doPrintBtn">
+          列印
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          關閉
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 掃描證件樣本 Modal -->
+<div
+  class="modal fade"
+  id="scanIdModal"
+  tabindex="-1"
+  aria-labelledby="scanIdModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="scanIdModalLabel">掃瞄證件樣本</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <div class="camera-container mb-3" style="text-align: center">
+          <video
+            id="cameraVideo"
+            autoplay
+            playsinline
+            style="
+              width: 100%;
+              max-width: 360px;
+              border: 2px solid #ddd;
+              border-radius: 8px;
+            "
+          ></video>
+          <canvas id="cameraCanvas" style="display: none"></canvas>
+          <img
+            id="capturedImage"
+            style="
+              display: none;
+              width: 100%;
+              max-width: 360px;
+              border: 2px solid #ddd;
+              border-radius: 8px;
+            "
+          />
+        </div>
+        <div id="idInfoContainer" style="display: none; margin-top: 20px">
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label small">中文電碼</label>
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                id="chineseCode"
+                placeholder="中文電碼"
+              />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">姓名(中文)</label>
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                id="nameZh"
+                placeholder="姓名(中文)"
+              />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">姓名(英文)</label>
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                id="nameEn"
+                placeholder="姓名(英文)"
+              />
+            </div>
+          </div>
+          <div class="row g-2 mt-2">
+            <div class="col-md-4">
+              <label class="form-label small">出生日期</label>
+              <input
+                type="date"
+                class="form-control form-control-sm"
+                id="dobField"
+              />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">性別</label>
+              <select class="form-select form-select-sm" id="gender">
+                <option value="">請選擇</option>
+                <option value="M">M</option>
+                <option value="F">F</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">證件號碼</label>
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                id="idNumber"
+                placeholder="證件號碼"
+              />
+            </div>
+          </div>
+        </div>
+        <div id="ocrResultContainer" style="display: none; margin-top: 20px">
+          <h6 class="mb-2">OCR識別結果：</h6>
+          <div
+            id="ocrResultText"
+            style="
+              font-size: 0.9rem;
+              white-space: pre-wrap;
+              border: 1px solid #ddd;
+              padding: 10px;
+              border-radius: 4px;
+              background-color: #f8f9fa;
+              max-height: 120px;
+              overflow-y: auto;
+            "
+          ></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success" id="captureBtn">
+          <i class="bi bi-camera"></i> 拍攝
+        </button>
+        <button
+          type="button"
+          class="btn btn-warning"
+          id="retakeBtn"
+          style="display: none"
+        >
+          <i class="bi bi-arrow-clockwise"></i> 重新拍攝
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="confirmBtn"
+          style="display: none"
+        >
+          <i class="bi bi-check-circle"></i> 確認
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary ms-auto"
+          data-bs-dismiss="modal"
+        >
+          關閉
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .service-dropdown-item {
+    cursor: pointer;
+    padding: 8px 12px;
+    border-bottom: 1px solid #eee;
+  }
+
+  .service-dropdown-item:hover {
+    background-color: #f8f9fa;
+  }
+
+  .service-dropdown-item:last-child {
+    border-bottom: none;
+  }
+
+  .selected-service-badge {
+    display: inline-block;
+    margin: 2px;
+    padding: 4px 8px;
+    background-color: #007bff;
+    color: white;
+    border-radius: 4px;
+    font-size: 0.875rem;
+  }
+
+  .selected-service-badge .remove-service {
+    margin-left: 5px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .camera-container {
+    text-align: center;
+  }
+  .camera-container video,
+  .camera-container img {
+    display: block;
+    margin: 0 auto;
+  }
+</style>
+
+<script>
+  // 全域變數
+  let currentPage = 1;
+  let pageSize = 20;
+  let totalRecords = 0;
+  let allPrintRecords = [];
+  let filteredPrintRecords = [];
+  let selectedServices = [];
+
+  // 載入預約資料並填充表單
+  function loadAppointmentData(appointmentId) {
+    console.log(
+      "loadAppointmentData called with appointment ID:",
+      appointmentId
+    );
+
+    fetch(`/api/appointments/${appointmentId}`)
+      .then((response) => {
+        console.log("API Response status:", response.status);
+        return response.json();
+      })
+      .then((data) => {
+        console.log("API Response data:", data);
+
+        if (data.success && data.data) {
+          const appointment = data.data;
+          console.log("Appointment data:", appointment);
+
+          // 1. 分店 field value from 預約記錄table to 分店 field value in 打印標籤section
+          if (appointment.store_id) {
+            console.log("Setting store ID:", appointment.store_id);
+            const storeSelect = document.getElementById("storeSelect");
+            if (storeSelect) {
+              // 等待分店選項載入完成
+              ensureStoresLoaded(() => {
+                storeSelect.value = appointment.store_id;
+                console.log("Store selected:", appointment.store_id);
+              });
+            }
+          }
+
+          // 2. 會員編號 field value from 預約記錄table to 臨時會員編號 field value in 打印標籤section
+          if (appointment.member_id) {
+            const tempMemberField =
+              document.getElementById("tempMemberIdField");
+            if (tempMemberField) {
+              tempMemberField.value = appointment.member_id;
+              console.log("Temp Member ID set to:", appointment.member_id);
+            }
+          } else {
+            const tempMemberField =
+              document.getElementById("tempMemberIdField");
+            if (tempMemberField) {
+              tempMemberField.value = "";
+            }
+          }
+
+          // 3. 客戶姓名 field value from 預約記錄table to 姓名(中文) field value in 打印標籤section
+          if (appointment.customer_name) {
+            console.log("Setting customer name:", appointment.customer_name);
+            const nameZhField = document.querySelector('input[name="name_zh"]');
+            if (nameZhField) {
+              nameZhField.value = appointment.customer_name;
+              console.log("Name ZH field set to:", appointment.customer_name);
+            }
+          }
+
+          // 4. 性別 field value from 預約記錄table to 性別 field value in 打印標籤section
+          if (appointment.gender) {
+            console.log("Setting gender:", appointment.gender);
+            // 轉換性別格式：男 -> M, 女 -> F
+            if (appointment.gender === "男") {
+              const genderM = document.getElementById("genderM");
+              const genderF = document.getElementById("genderF");
+              if (genderM) {
+                genderM.checked = true;
+                console.log("Gender M radio checked");
+              }
+              if (genderF) {
+                genderF.checked = false;
+              }
+            } else if (appointment.gender === "女") {
+              const genderF = document.getElementById("genderF");
+              const genderM = document.getElementById("genderM");
+              if (genderF) {
+                genderF.checked = true;
+                console.log("Gender F radio checked");
+              }
+              if (genderM) {
+                genderM.checked = false;
+              }
+            }
+          }
+
+          // 額外填充其他相關資料
+          if (appointment.id_type) {
+            console.log("Setting ID type:", appointment.id_type);
+            const idTypeSelect = document.getElementById("id_type_select");
+            if (idTypeSelect) {
+              idTypeSelect.value = appointment.id_type;
+              console.log("ID type set to:", appointment.id_type);
+            }
+          }
+
+          if (appointment.id_number) {
+            console.log("Setting ID number:", appointment.id_number);
+            const idNumberField = document.querySelector(
+              'input[name="id_number"]'
+            );
+            if (idNumberField) {
+              idNumberField.value = appointment.id_number;
+              console.log("ID number set to:", appointment.id_number);
+            }
+          }
+
+          if (appointment.service_name) {
+            console.log("Adding service:", appointment.service_name);
+            // 添加服務到已選服務列表
+            addServiceToList(
+              appointment.service_name,
+              appointment.service_id || "",
+              appointment.service_price || "",
+              appointment.service_code || ""
+            );
+          }
+
+          console.log("Appointment data populated successfully");
+        } else {
+          console.error("Failed to load appointment data:", data.error);
+        }
+      })
+      .catch((error) => {
+        console.error("Error loading appointment data:", error);
+      });
+  }
+
+  // 確保分店選項已載入
+  function ensureStoresLoaded(callback) {
+    const storeSelect = document.getElementById("storeSelect");
+    if (storeSelect && storeSelect.options.length > 1) {
+      // 分店已載入
+      callback();
+    } else {
+      // 等待分店載入
+      setTimeout(() => ensureStoresLoaded(callback), 500);
+    }
+  }
+
+  // 載入分店資料
+  function loadStores() {
+    // 先獲取用戶權限，然後根據權限過濾分店
+    Promise.all([
+      fetch("/api/stores").then((response) => response.json()),
+      fetch("/api/my_permissions").then((response) => response.json()),
+    ])
+      .then(([storesData, permissionsData]) => {
+        console.log("Stores data:", storesData);
+        console.log("Permissions data:", permissionsData);
+
+        if (storesData.success) {
+          const storeSelect = document.getElementById("storeSelect");
+          if (storeSelect) {
+            // 清空現有選項
+            storeSelect.innerHTML = '<option value="">請選擇分店</option>';
+
+            let availableStores = storesData.data;
+
+            // 如果權限資料成功獲取，根據用戶分店權限過濾
+            if (permissionsData.success && permissionsData.user_info) {
+              const userStoreId = permissionsData.user_info.store_id;
+              console.log("User store ID:", userStoreId);
+
+              if (userStoreId) {
+                // 只顯示用戶所屬分店的資料
+                availableStores = storesData.data.filter(
+                  (store) => store.id == userStoreId
+                );
+                console.log("Filtered stores for user:", availableStores);
+
+                // 如果用戶有特定分店權限，禁用分店選擇
+                storeSelect.disabled = true;
+              }
+            }
+
+            // 添加分店選項
+            availableStores.forEach((store) => {
+              const option = document.createElement("option");
+              option.value = store.id;
+              option.textContent = store.store_name;
+              storeSelect.appendChild(option);
+            });
+
+            // 如果只有一個分店，自動選中
+            if (availableStores.length === 1) {
+              storeSelect.value = availableStores[0].id;
+            }
+
+            console.log("Stores loaded successfully");
+          }
+        } else {
+          console.error("Failed to load stores:", storesData.error);
+        }
+      })
+      .catch((error) => {
+        console.error("Error loading stores:", error);
+        // 如果權限檢查失敗，仍然載入所有分店
+        fetch("/api/stores")
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              const storeSelect = document.getElementById("storeSelect");
+              if (storeSelect) {
+                storeSelect.innerHTML = '<option value="">請選擇分店</option>';
+                data.data.forEach((store) => {
+                  const option = document.createElement("option");
+                  option.value = store.id;
+                  option.textContent = store.store_name;
+                  storeSelect.appendChild(option);
+                });
+              }
+            }
+          })
+          .catch((err) => console.error("Fallback 載入分店資料失敗:", err));
+      });
+  }
+
+  // 搜尋服務
+  function searchServices(keyword) {
+    if (!keyword || keyword.trim() === "") {
+      hideServiceDropdown();
+      return;
+    }
+    fetch(`/api/services?search=${encodeURIComponent(keyword.trim())}`)
+      .then((response) => response.json())
+      .then((data) => {
+        console.log("API回應:", data);
+        if (data.success && Array.isArray(data.data)) {
+          showServiceDropdown(data.data);
+        } else {
+          showServiceDropdown([]); // 傳空陣列避免報錯
+        }
+      })
+      .catch((error) => {
+        console.error("Error searching services:", error);
+        showServiceDropdown([]); // 傳空陣列避免報錯
+      });
+  }
+
+  // 顯示服務下拉選單
+  function showServiceDropdown(services) {
+    const dropdown = document.getElementById("serviceDropdown");
+    dropdown.innerHTML = "";
+
+    if (services.length === 0) {
+      dropdown.innerHTML =
+        '<div class="dropdown-item text-muted">沒有找到相關服務</div>';
+    } else {
+      services.forEach((service) => {
+        const item = document.createElement("div");
+        item.className = "dropdown-item service-dropdown-item";
+        item.textContent = `${service.service_id} - ${service.service_name} - $${service.price}`;
+        item.dataset.serviceId = service.id;
+        item.dataset.serviceName = service.service_name;
+        item.dataset.servicePrice = service.price;
+
+        item.addEventListener("click", () => {
+          addServiceToList(
+            service.service_name,
+            service.id,
+            service.price,
+            service.service_id
+          );
+          hideServiceDropdown();
+          document.getElementById("serviceSearchInput").value = "";
+        });
+
+        dropdown.appendChild(item);
+      });
+    }
+
+    dropdown.style.display = "block";
+  }
+
+  // 隱藏服務下拉選單
+  function hideServiceDropdown() {
+    const dropdown = document.getElementById("serviceDropdown");
+    dropdown.style.display = "none";
+  }
+
+  // 添加服務到已選列表
+  function addServiceToList(serviceName, serviceId, servicePrice, serviceCode) {
+    // 檢查是否已經選擇了這個服務
+    const existingService = selectedServices.find((s) => s.id === serviceId);
+    if (existingService) {
+      // 靜默忽略重複服務，不再 alert
+      return;
+    }
+    const service = {
+      id: serviceId,
+      name: serviceName,
+      price: servicePrice,
+      code: serviceCode,
+    };
+    selectedServices.push(service);
+    updateSelectedServicesDisplay();
+  }
+
+  // 從已選列表中移除服務
+  function removeServiceFromList(serviceId) {
+    selectedServices = selectedServices.filter((s) => s.id !== serviceId);
+    updateSelectedServicesDisplay();
+  }
+
+  // 更新已選服務顯示
+  function updateSelectedServicesDisplay() {
+    const container = document.getElementById("selectedServicesList");
+    container.innerHTML = "";
+    selectedServices.forEach((service) => {
+      const badge = document.createElement("span");
+      badge.className = "selected-service-badge";
+      badge.innerHTML = `${service.code || service.id} - ${service.name} - $${
+        service.price
+      } <span class="remove-service" style="cursor:pointer;">&times;</span>`;
+      badge
+        .querySelector(".remove-service")
+        .addEventListener("click", function (e) {
+          e.stopPropagation();
+          removeServiceFromList(service.id);
+        });
+      container.appendChild(badge);
+    });
+  }
+
+  // 頁面載入完成後執行
+  document.addEventListener("DOMContentLoaded", function () {
+    console.log("DOM Content Loaded - Print Labels Page");
+
+    // 清空所有欄位值
+    clearAllFields();
+
+    // 載入分店資料
+    loadStores();
+
+    // 載入打印記錄
+    loadPrintRecords();
+
+    // 從URL參數載入預約資料
+    const urlParams = new URLSearchParams(window.location.search);
+    const appointmentId = urlParams.get("appointment_id");
+    const memberId = urlParams.get("member_id");
+
+    console.log(
+      "URL Parameters - appointment_id:",
+      appointmentId,
+      "member_id:",
+      memberId
+    );
+
+    if (appointmentId) {
+      console.log("Loading appointment data for ID:", appointmentId);
+      loadAppointmentData(appointmentId);
+    }
+
+    // 綁定事件監聽器
+    bindEventListeners();
+
+    // 初始化相機功能
+    initCamera();
+
+    bindMemberCheckEvents(); // 新增自動會員查詢事件綁定
+  });
+
+  // 頁面載入時檢查URL參數並重置表單
+  document.addEventListener("DOMContentLoaded", function () {
+    console.log("Print labels page loaded");
+
+    // 檢查URL參數
+    const urlParams = new URLSearchParams(window.location.search);
+    const hasAppointmentId = urlParams.has("appointment_id");
+    const hasMemberId = urlParams.has("member_id");
+
+    console.log("URL parameters:", {
+      appointment_id: urlParams.get("appointment_id"),
+      member_id: urlParams.get("member_id"),
+      hasAppointmentId: hasAppointmentId,
+      hasMemberId: hasMemberId,
+    });
+
+    // 如果沒有appointment_id和member_id參數，重置所有表單
+    if (!hasAppointmentId && !hasMemberId) {
+      console.log("No appointment or member parameters found, resetting form");
+      // 延遲執行重置，確保所有元素都已加載
+      setTimeout(() => {
+        resetForm();
+      }, 100);
+    }
+  });
+
+  // 清空所有欄位值
+  function clearAllFields() {
+    console.log("Clearing all fields...");
+
+    // 清空所有輸入欄位
+    const inputs = document.querySelectorAll(
+      'input[type="text"], input[type="date"], input[type="number"]'
+    );
+    inputs.forEach((input) => {
+      input.value = "";
+    });
+
+    // 清空下拉選單
+    const selects = document.querySelectorAll("select");
+    selects.forEach((select) => {
+      select.value = "";
+    });
+
+    // 重置單選按鈕 - 確保現有會員字段為null（未選中）
+    const radios = document.querySelectorAll('input[type="radio"]');
+    radios.forEach((radio) => {
+      radio.checked = false;
+    });
+
+    // 重置現有會員選項
+    const isMemberYes = document.getElementById("isMemberYes");
+    const isMemberNo = document.getElementById("isMemberNo");
+    if (isMemberYes && isMemberNo) {
+      isMemberYes.checked = false;
+      isMemberNo.checked = false;
+    }
+
+    // 清空已選服務列表
+    selectedServices = [];
+    updateSelectedServicesDisplay();
+
+    // 隱藏服務下拉選單
+    hideServiceDropdown();
+
+    console.log("All fields cleared");
+  }
+
+  // 計算年齡
+  function calculateAge() {
+    const birthdayInput = document.getElementById("birthdayInput");
+    const ageInput = document.getElementById("ageInput");
+
+    if (!birthdayInput || !ageInput) return;
+
+    const birth = birthdayInput.value;
+    if (birth) {
+      const today = new Date();
+      const birthDate = new Date(birth);
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      ageInput.value = age >= 0 ? age : 0;
+    } else {
+      ageInput.value = "";
+    }
+  }
+
+  // 綁定事件監聽器
+  function bindEventListeners() {
+    // 先聲明需要用到的元素
+    const idNumberField = document.querySelector('input[name="id_number"]');
+
+    // 服務搜尋按鈕
+    const searchBtn = document.getElementById("serviceSearchBtn");
+    if (searchBtn) {
+      searchBtn.addEventListener("click", function () {
+        const keyword = document.getElementById("serviceSearchInput").value;
+        searchServices(keyword);
+      });
+    }
+
+    // 服務搜尋輸入框
+    const searchInput = document.getElementById("serviceSearchInput");
+    if (searchInput) {
+      searchInput.addEventListener("keypress", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          searchServices(this.value);
+        }
+      });
+    }
+
+    // 出生日期自動計算年齡
+    const birthdayInput = document.getElementById("birthdayInput");
+    const ageInput = document.getElementById("ageInput");
+
+    if (birthdayInput && ageInput) {
+      // 監聽多種事件以確保年齡計算觸發
+      birthdayInput.addEventListener("change", calculateAge);
+      birthdayInput.addEventListener("input", calculateAge);
+      birthdayInput.addEventListener("blur", calculateAge);
+
+      // 監聽鍵盤事件
+      birthdayInput.addEventListener("keyup", calculateAge);
+      birthdayInput.addEventListener("keydown", calculateAge);
+
+      // 使用 MutationObserver 監聽屬性變化
+      const observer = new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+          if (
+            mutation.type === "attributes" &&
+            mutation.attributeName === "value"
+          ) {
+            calculateAge();
+          }
+        });
+      });
+
+      observer.observe(birthdayInput, {
+        attributes: true,
+        attributeFilter: ["value"],
+      });
+
+      // 定期檢查值變化（作為備用方案）
+      let lastValue = birthdayInput.value;
+      setInterval(function () {
+        if (birthdayInput.value !== lastValue) {
+          lastValue = birthdayInput.value;
+          calculateAge();
+        }
+      }, 100);
+    }
+
+    // 證件類別下拉選單控制相機圖標
+    const idTypeSelect = document.getElementById("id_type_select");
+    if (idTypeSelect) {
+      console.log("🎥 設置證件類別監聽器");
+      idTypeSelect.addEventListener("change", function () {
+        console.log("🎥 證件類別改變:", this.value);
+        const cameraIcon = document.getElementById("cameraIcon");
+        console.log("🎥 找到相機圖標:", !!cameraIcon);
+        if (cameraIcon) {
+          if (this.value === "香港身份證") {
+            cameraIcon.style.display = "inline-block";
+            console.log("✅ 顯示相機圖標 (香港身份證)");
+          } else {
+            cameraIcon.style.display = "none";
+            console.log("❌ 隱藏相機圖標 (非香港身份證)");
+          }
+        }
+      });
+
+      // 頁面載入時檢查初始值
+      setTimeout(() => {
+        const currentValue = idTypeSelect.value;
+        console.log("🎥 初始證件類別值:", currentValue);
+        if (currentValue === "香港身份證") {
+          const cameraIcon = document.getElementById("cameraIcon");
+          if (cameraIcon) {
+            cameraIcon.style.display = "inline-block";
+            console.log("✅ 初始顯示相機圖標");
+          }
+        }
+      }, 500);
+    } else {
+      console.log("❌ 找不到證件類別下拉選單");
+    }
+
+    // cameraIcon點擊事件
+    const cameraIcon = document.getElementById("cameraIcon");
+    if (cameraIcon) {
+      cameraIcon.addEventListener("click", function () {
+        // 1. 重置OCR结果
+        const ocrResultContainer =
+          document.getElementById("ocrResultContainer");
+        if (ocrResultContainer) {
+          ocrResultContainer.style.display = "none";
+          const ocrResultText = document.getElementById("ocrResultText");
+          if (ocrResultText) ocrResultText.textContent = "";
+        }
+        // 2. 隐藏证件信息栏
+        const idInfoContainer = document.getElementById("idInfoContainer");
+        if (idInfoContainer) idInfoContainer.style.display = "none";
+        // 3. 隐藏确认按钮和重拍按钮
+        let confirmBtnHide2 = document.getElementById("confirmBtn");
+        if (confirmBtnHide2) confirmBtnHide2.style.display = "none";
+        let retakeBtnHide = document.getElementById("retakeBtn");
+        if (retakeBtnHide) retakeBtnHide.style.display = "none";
+        // 4. 显示拍摄按钮
+        const captureBtn = document.getElementById("captureBtn");
+        if (captureBtn) captureBtn.style.display = "inline-block";
+        // 5. 显示摄像头窗口
+        const video = document.getElementById("cameraVideo");
+        if (video) video.style.display = "block";
+        // 6. 不显示拍摄图片
+        const capturedImage = document.getElementById("capturedImage");
+        if (capturedImage) capturedImage.style.display = "none";
+
+        // 初始化相机并弹窗
+        initCamera();
+        const scanModalEl = document.getElementById("scanIdModal");
+        const scanModal = new bootstrap.Modal(scanModalEl);
+
+        // 移除 aria-hidden 以避免可訪問性問題
+        scanModalEl.removeAttribute("aria-hidden");
+        scanModal.show();
+      });
+    }
+
+    // 點擊外部時隱藏下拉選單
+    document.addEventListener("click", function (e) {
+      const dropdown = document.getElementById("serviceDropdown");
+      const searchInput = document.getElementById("serviceSearchInput");
+      const searchBtn = document.getElementById("serviceSearchBtn");
+
+      if (dropdown && dropdown.style.display === "block") {
+        // 如果點擊的不是搜尋相關元素，則隱藏下拉選單
+        if (
+          !dropdown.contains(e.target) &&
+          !searchInput.contains(e.target) &&
+          !searchBtn.contains(e.target)
+        ) {
+          hideServiceDropdown();
+        }
+      }
+    });
+
+    // 重置按鈕事件
+    const resetBtn = document.getElementById("resetBtn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", resetForm);
+    }
+
+    // 打印標籤按鈕事件
+    const printLabelBtn = document.getElementById("printLabelBtn");
+    if (printLabelBtn) {
+      printLabelBtn.addEventListener("click", printLabel);
+    }
+
+    // 打印預覽模態框中的列印按鈕事件
+    const doPrintBtn = document.getElementById("doPrintBtn");
+    if (doPrintBtn) {
+      doPrintBtn.addEventListener("click", executePrint);
+    }
+
+    // 證件類別和證件號碼字段監聽器 - 自動檢查會員信息
+    if (idTypeSelect) {
+      console.log("Setting up event listener for idTypeSelect");
+      idTypeSelect.addEventListener("change", function () {
+        console.log("idTypeSelect changed:", this.value);
+        checkMemberInfo();
+      });
+    } else {
+      console.log("idTypeSelect not found");
+    }
+
+    if (idNumberField) {
+      console.log("Setting up event listener for idNumberField");
+      idNumberField.addEventListener("input", function () {
+        console.log("idNumberField input:", this.value);
+        debounce(checkMemberInfo, 500)();
+      });
+      idNumberField.addEventListener("change", function () {
+        console.log("idNumberField changed:", this.value);
+        checkMemberInfo();
+      });
+      idNumberField.addEventListener("blur", function () {
+        console.log("idNumberField blur:", this.value);
+        checkMemberInfo();
+      });
+    } else {
+      console.log("idNumberField not found");
+    }
+
+    // 打印記錄筛选功能
+    const filterIdNumber = document.getElementById("filterIdNumber");
+    const filterNameEn = document.getElementById("filterNameEn");
+    const filterNameZh = document.getElementById("filterNameZh");
+
+    if (filterIdNumber) {
+      filterIdNumber.addEventListener(
+        "input",
+        debounce(loadPrintRecordsWithFilter, 500)
+      );
+    }
+
+    if (filterNameEn) {
+      filterNameEn.addEventListener(
+        "input",
+        debounce(loadPrintRecordsWithFilter, 500)
+      );
+    }
+
+    if (filterNameZh) {
+      filterNameZh.addEventListener(
+        "input",
+        debounce(loadPrintRecordsWithFilter, 500)
+      );
+    }
+
+    // 打印記錄區塊展開/收縮功能
+    const togglePrintRecordSection = document.getElementById(
+      "togglePrintRecordSection"
+    );
+    const printRecordCardBody = document.getElementById("printRecordCardBody");
+    const printRecordChevron = document.getElementById("printRecordChevron");
+
+    if (togglePrintRecordSection && printRecordCardBody) {
+      togglePrintRecordSection.addEventListener("click", function () {
+        const isCollapsed = printRecordCardBody.style.display === "none";
+        printRecordCardBody.style.display = isCollapsed ? "block" : "none";
+        printRecordChevron.className = isCollapsed
+          ? "bi bi-chevron-up"
+          : "bi bi-chevron-down";
+      });
+    }
+
+    console.log("Event listeners bound");
+
+    // 手動顯示相機圖標功能（調試用）
+    window.showCameraIcon = function () {
+      const cameraIcon = document.getElementById("cameraIcon");
+      if (cameraIcon) {
+        cameraIcon.style.display = "inline-block";
+        console.log("🎥 手動顯示相機圖標");
+      } else {
+        console.log("❌ 找不到相機圖標");
+      }
+    };
+
+    window.hideCameraIcon = function () {
+      const cameraIcon = document.getElementById("cameraIcon");
+      if (cameraIcon) {
+        cameraIcon.style.display = "none";
+        console.log("🎥 手動隱藏相機圖標");
+      }
+    };
+
+    // 測試相機圖標功能
+    window.testCameraIcon = function () {
+      console.log("=== 測試相機圖標功能 ===");
+      const idTypeSelect = document.getElementById("id_type_select");
+      const cameraIcon = document.getElementById("cameraIcon");
+
+      console.log("證件類別選單存在:", !!idTypeSelect);
+      console.log("相機圖標存在:", !!cameraIcon);
+
+      if (idTypeSelect) {
+        console.log("當前選擇值:", idTypeSelect.value);
+        console.log(
+          "選項列表:",
+          Array.from(idTypeSelect.options).map((opt) => opt.value)
+        );
+      }
+
+      if (cameraIcon) {
+        console.log("相機圖標當前樣式 display:", cameraIcon.style.display);
+        console.log(
+          "相機圖標計算樣式 display:",
+          window.getComputedStyle(cameraIcon).display
+        );
+        console.log(
+          "相機圖標可見性:",
+          cameraIcon.offsetWidth > 0 && cameraIcon.offsetHeight > 0
+        );
+      }
+
+      return { idTypeSelect: !!idTypeSelect, cameraIcon: !!cameraIcon };
+    };
+
+    // 強制觸發相機圖標顯示
+    window.forceShowCamera = function () {
+      console.log("🔧 強制觸發相機圖標顯示...");
+      const idTypeSelect = document.getElementById("id_type_select");
+      const cameraIcon = document.getElementById("cameraIcon");
+
+      if (idTypeSelect) {
+        idTypeSelect.value = "香港身份證";
+        console.log("✅ 設置證件類別為香港身份證");
+
+        // 手動觸發 change 事件
+        const event = new Event("change", { bubbles: true });
+        idTypeSelect.dispatchEvent(event);
+        console.log("✅ 觸發 change 事件");
+      }
+
+      if (cameraIcon) {
+        cameraIcon.style.display = "inline-block";
+        console.log("✅ 強制顯示相機圖標");
+      }
+
+      return "完成";
+    };
+
+    // 全域測試函數
+    window.testModalFields = testModalFields;
+
+    // 手動測試確認按鈕轉移過程
+    window.testConfirmTransfer = function () {
+      console.log("=== 手動測試確認按鈕轉移過程 ===");
+
+      // 1. 先測試Modal字段
+      const modalFields = testModalFields();
+
+      // 2. 模擬確認按鈕點擊的邏輯
+      const nameZh = document.getElementById("nameZh")?.value || "";
+      const nameEn = document.getElementById("nameEn")?.value || "";
+      const birthDate = document.getElementById("dobField")?.value || "";
+      const gender = document.getElementById("gender")?.value || "";
+      const idNumber = document.getElementById("idNumber")?.value || "";
+
+      console.log("📋 從Modal讀取的數據:");
+      console.log("- 中文姓名:", nameZh);
+      console.log("- 英文姓名:", nameEn);
+      console.log("- 出生日期:", birthDate);
+      console.log("- 性別:", gender);
+      console.log("- 證件號碼:", idNumber);
+
+      // 3. 檢查主表單字段
+      const mainNameZhField = document.querySelector('input[name="name_zh"]');
+      const mainNameEnField = document.querySelector('input[name="name_en"]');
+      const mainBirthdayField = document.getElementById("birthdayInput");
+      const mainGenderF = document.getElementById("genderF");
+      const mainGenderM = document.getElementById("genderM");
+      const mainIdNumberField = document.querySelector(
+        'input[name="id_number"]'
+      );
+
+      console.log("🔍 主表單字段檢查:");
+      console.log("- 中文姓名字段:", !!mainNameZhField);
+      console.log("- 英文姓名字段:", !!mainNameEnField);
+      console.log("- 出生日期字段:", !!mainBirthdayField);
+      console.log("- 性別F字段:", !!mainGenderF);
+      console.log("- 性別M字段:", !!mainGenderM);
+      console.log("- 證件號碼字段:", !!mainIdNumberField);
+
+      // 4. 嘗試填充
+      let transferResults = [];
+
+      if (nameZh && mainNameZhField) {
+        mainNameZhField.value = nameZh;
+        transferResults.push("✅ 中文姓名");
+      } else {
+        transferResults.push("❌ 中文姓名");
+      }
+
+      if (nameEn && mainNameEnField) {
+        mainNameEnField.value = nameEn;
+        transferResults.push("✅ 英文姓名");
+      } else {
+        transferResults.push("❌ 英文姓名");
+      }
+
+      if (birthDate && mainBirthdayField) {
+        mainBirthdayField.value = birthDate;
+        transferResults.push("✅ 出生日期");
+      } else {
+        transferResults.push("❌ 出生日期");
+      }
+
+      if (gender && (mainGenderF || mainGenderM)) {
+        if (gender.toUpperCase() === "F" && mainGenderF) {
+          mainGenderF.checked = true;
+          if (mainGenderM) mainGenderM.checked = false;
+          transferResults.push("✅ 性別F");
+        } else if (gender.toUpperCase() === "M" && mainGenderM) {
+          mainGenderM.checked = true;
+          if (mainGenderF) mainGenderF.checked = false;
+          transferResults.push("✅ 性別M");
+        } else {
+          transferResults.push("❌ 性別");
+        }
+      } else {
+        transferResults.push("❌ 性別");
+      }
+
+      if (idNumber && mainIdNumberField) {
+        mainIdNumberField.value = idNumber;
+        transferResults.push("✅ 證件號碼");
+      } else {
+        transferResults.push("❌ 證件號碼");
+      }
+
+      console.log("🎯 轉移結果:", transferResults);
+
+      return {
+        modalData: { nameZh, nameEn, birthDate, gender, idNumber },
+        transferResults: transferResults,
+      };
+    };
+
+    // 初始化時檢查並計算年齡
+    setTimeout(function () {
+      if (birthdayInput && birthdayInput.value) {
+        calculateAge();
+      }
+    }, 500);
+
+    // 添加手動測試按鈕（僅用於調試）
+    const debugContainer = document.createElement("div");
+    debugContainer.innerHTML = `
+        <button type="button" class="btn btn-warning btn-sm mt-2" onclick="manualTestMemberCheck()">
+            手動測試會員檢查
+        </button>
+    `;
+    const containerElement = document.querySelector(".container");
+    if (containerElement) {
+      containerElement.appendChild(debugContainer);
+    }
+  }
+
+  // 手動測試會員檢查功能（僅用於調試）
+  function manualTestMemberCheck() {
+    console.log("Manual test triggered");
+    checkMemberInfo();
+  }
+
+  // 防抖函數
+  function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+      const later = () => {
+        clearTimeout(timeout);
+        func(...args);
+      };
+      clearTimeout(timeout);
+      timeout = setTimeout(later, wait);
+    };
+  }
+
+  // 帶篩選條件的載入打印記錄
+  async function loadPrintRecordsWithFilter() {
+    const idNumber = document.getElementById("filterIdNumber")?.value || "";
+    const nameEn = document.getElementById("filterNameEn")?.value || "";
+    const nameZh = document.getElementById("filterNameZh")?.value || "";
+
+    try {
+      const params = new URLSearchParams();
+      if (idNumber) params.append("id_number", idNumber);
+      if (nameEn) params.append("name_en", nameEn);
+      if (nameZh) params.append("name_zh", nameZh);
+
+      const response = await fetch(`/api/print_records?${params.toString()}`);
+      const result = await response.json();
+
+      if (result.success) {
+        renderPrintRecords(result.data);
+      } else {
+        console.error("載入打印記錄失敗:", result.error);
+      }
+    } catch (error) {
+      console.error("載入打印記錄API調用失敗:", error);
+    }
+  }
+
+  // 相機功能變數
+  let stream = null;
+  let capturedImageData = null;
+
+  // 相機功能
+  async function initCamera() {
+    const video = document.getElementById("cameraVideo");
+    const captureBtn = document.getElementById("captureBtn");
+    const canvas = document.getElementById("cameraCanvas");
+    const retakeBtn = document.getElementById("retakeBtn");
+    const capturedImage = document.getElementById("capturedImage");
+    let capturedImageData = null;
+
+    if (!video) return;
+
+    // 初始化时隐藏重新拍攝按钮
+    if (retakeBtn) retakeBtn.style.display = "none";
+
+    try {
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+      }
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "environment",
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+      });
+      video.srcObject = stream;
+      video.style.display = "block";
+      if (capturedImage) capturedImage.style.display = "none";
+      if (captureBtn) captureBtn.style.display = "inline-block";
+    } catch (error) {
+      alert("無法開啟相機，請檢查相機權限設置");
+    }
+
+    // 重新绑定拍攝按钮事件，避免多次绑定
+    if (captureBtn && captureBtn.parentNode) {
+      const newCaptureBtn = captureBtn.cloneNode(true);
+      captureBtn.parentNode.replaceChild(newCaptureBtn, captureBtn);
+      newCaptureBtn.addEventListener("click", async function () {
+        if (!canvas) return;
+        const context = canvas.getContext("2d");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        capturedImageData = canvas.toDataURL("image/jpeg");
+
+        // 显示拍摄图片，彻底隐藏摄像头
+        if (capturedImage) {
+          capturedImage.src = capturedImageData;
+          capturedImage.style.display = "block";
+        }
+        if (video) video.style.display = "none";
+        // 隐藏拍攝按钮
+        newCaptureBtn.style.display = "none";
+
+        // 关闭摄像头流
+        if (stream) {
+          stream.getTracks().forEach((track) => track.stop());
+          stream = null;
+        }
+
+        // OCR识别
+        try {
+          const response = await fetch("/api/ocr", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image_base64: capturedImageData }),
+          });
+          const result = await response.json();
+          console.log("🔍 完整的OCR API響應:", result);
+
+          // 顯示OCR系統信息
+          if (result.ocr_info) {
+            console.log("🤖 OCR系統信息:");
+            console.log(`- 引擎: ${result.ocr_info.engine || "未知"}`);
+            const languages = result.ocr_info.available_languages;
+            console.log(
+              `- 可用語言: ${
+                Array.isArray(languages) ? languages.join(", ") : "未知"
+              }`
+            );
+            console.log(
+              `- 中文支持: ${result.ocr_info.chinese_support ? "是" : "否"}`
+            );
+            console.log(
+              `- 可用方法數: ${result.ocr_info.methods_available || "未知"}`
+            );
+          }
+
+          if (result.success) {
+            console.log("✅ OCR成功，開始填充字段...");
+            console.log("🔍 提取的字段:", result.extracted_fields);
+
+            try {
+              // 填充 Modal 字段（使用正確的 ID）
+              const fields = result.extracted_fields || {};
+              let filledCount = 0;
+
+              console.log("🔍 開始填充 Modal 字段...");
+              console.log("🔍 提取的字段:", fields);
+
+              // 1. 中文電碼 → id="chineseCode"
+              if (fields.chinese_commercial_code) {
+                const chineseCodeField = document.getElementById("chineseCode");
+                if (chineseCodeField) {
+                  chineseCodeField.value = fields.chinese_commercial_code;
+                  console.log(
+                    "✅ 填充中文電碼:",
+                    fields.chinese_commercial_code
+                  );
+                  filledCount++;
+                }
+              }
+
+              // 2. 證件號碼 → id="idNumber"
+              if (fields.id_number) {
+                const idField = document.getElementById("idNumber");
+                if (idField) {
+                  idField.value = fields.id_number;
+                  console.log("✅ 填充證件號碼:", fields.id_number);
+                  filledCount++;
+                }
+              }
+
+              // 3. 姓名(中文) → id="nameZh"
+              if (fields.name_zh) {
+                const nameZhField = document.getElementById("nameZh");
+                if (nameZhField) {
+                  nameZhField.value = fields.name_zh;
+                  console.log("✅ 填充中文姓名:", fields.name_zh);
+                  filledCount++;
+                }
+              }
+
+              // 4. 姓名(英文) → id="nameEn"
+              if (fields.name_en) {
+                const nameEnField = document.getElementById("nameEn");
+                if (nameEnField) {
+                  nameEnField.value = fields.name_en;
+                  console.log("✅ 填充英文姓名:", fields.name_en);
+                  filledCount++;
+                }
+              }
+
+              // 5. 出生日期 → id="dobField"
+              if (fields.birth_date) {
+                const dobField = document.getElementById("dobField");
+                if (dobField) {
+                  let formattedDate = fields.birth_date;
+                  // 轉換日期格式 DD-MM-YYYY → YYYY-MM-DD
+                  if (formattedDate.match(/^\d{2}-\d{2}-\d{4}$/)) {
+                    const parts = formattedDate.split("-");
+                    formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                  }
+                  dobField.value = formattedDate;
+                  console.log("✅ 填充出生日期:", formattedDate);
+                  filledCount++;
+                }
+              }
+
+              // 6. 性別 → id="gender" (下拉選單)
+              if (fields.gender) {
+                const genderSelect = document.getElementById("gender");
+                if (genderSelect) {
+                  const genderValue = fields.gender.toUpperCase();
+                  if (genderValue === "M" || genderValue === "男") {
+                    genderSelect.value = "M";
+                    console.log("✅ 填充性別: M (男)");
+                    filledCount++;
+                  } else if (genderValue === "F" || genderValue === "女") {
+                    genderSelect.value = "F";
+                    console.log("✅ 填充性別: F (女)");
+                    filledCount++;
+                  }
+                }
+              }
+
+              console.log(
+                `🎯 Modal 字段填充完成，成功填充 ${filledCount} 個字段`
+              );
+
+              // 顯示證件信息容器
+              const idInfoContainer =
+                document.getElementById("idInfoContainer");
+              if (idInfoContainer) {
+                idInfoContainer.style.display = "block";
+                console.log("✅ 顯示證件信息容器");
+              }
+
+              // 顯示確認和重拍按鈕
+              const confirmBtnElement = document.getElementById("confirmBtn");
+              const retakeBtnElement = document.getElementById("retakeBtn");
+              if (confirmBtnElement) {
+                confirmBtnElement.style.display = "inline-block";
+                console.log("✅ 顯示確認按鈕");
+              }
+              if (retakeBtnElement) {
+                retakeBtnElement.style.display = "inline-block";
+                console.log("✅ 顯示重拍按鈕");
+              }
+
+              // 顯示OCR結果 (不觸發錯誤檢測)
+              const ocrResultContainer =
+                document.getElementById("ocrResultContainer");
+              const ocrResultText = document.getElementById("ocrResultText");
+              if (ocrResultContainer && ocrResultText) {
+                ocrResultText.textContent = result.text || "OCR識別成功";
+                ocrResultContainer.style.display = "block";
+              }
+            } catch (modalError) {
+              console.error("❌ Modal字段填充錯誤:", modalError);
+              // 即使Modal填充失敗，也要顯示基本信息
+              const idInfoContainer =
+                document.getElementById("idInfoContainer");
+              if (idInfoContainer) {
+                idInfoContainer.style.display = "block";
+              }
+            }
+          } else {
+            console.error("❌ OCR失敗:", result.error);
+            alert("OCR識別失敗: " + (result.error || "未知錯誤"));
+          }
+        } catch (error) {
+          console.error("❌ OCR處理錯誤:", error);
+          alert("OCR處理失敗，請稍後重試");
+        }
+      });
+    }
+
+    // 重新绑定重新拍攝按钮事件
+    if (retakeBtn && retakeBtn.parentNode) {
+      const newRetakeBtn = retakeBtn.cloneNode(true);
+      retakeBtn.parentNode.replaceChild(newRetakeBtn, retakeBtn);
+      newRetakeBtn.addEventListener("click", function () {
+        // 重新激活摄像头
+        initCamera();
+        // 隐藏OCR结果、确认按钮等
+        let confirmBtnHide = document.getElementById("confirmBtn");
+        if (confirmBtnHide) confirmBtnHide.style.display = "none";
+        const ocrResultContainer =
+          document.getElementById("ocrResultContainer");
+        if (ocrResultContainer) ocrResultContainer.style.display = "none";
+        const idInfoContainer = document.getElementById("idInfoContainer");
+        if (idInfoContainer) idInfoContainer.style.display = "none";
+        // 隐藏重新拍攝按钮本身
+        newRetakeBtn.style.display = "none";
+        // 只显示video，彻底隐藏图片和拍摄结果
+        if (video) video.style.display = "block";
+        if (capturedImage) capturedImage.style.display = "none";
+        if (captureBtn) captureBtn.style.display = "inline-block";
+      });
+    }
+  }
+
+  // Modal關閉時釋放攝像頭
+  const scanModal = document.getElementById("scanIdModal");
+  if (scanModal) {
+    scanModal.addEventListener("hidden.bs.modal", function () {
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+      }
+    });
+  }
+
+  // 重置表單
+  function resetForm() {
+    console.log("Resetting form...");
+
+    // 重置所有輸入字段
+    const form = document.querySelector("form");
+    if (form) {
+      form.reset();
+    }
+
+    // 重置分店選擇
+    const storeSelect = document.getElementById("storeSelect");
+    if (storeSelect) {
+      storeSelect.value = "";
+    }
+
+    // 重置現有會員選項
+    const isMemberYes = document.getElementById("isMemberYes");
+    const isMemberNo = document.getElementById("isMemberNo");
+    if (isMemberYes && isMemberNo) {
+      isMemberYes.checked = false;
+      isMemberNo.checked = false;
+    }
+
+    // 清空已選服務列表
+    selectedServices = [];
+    updateSelectedServicesDisplay();
+
+    // 清空服務搜尋輸入框
+    const searchInput = document.getElementById("serviceSearchInput");
+    if (searchInput) {
+      searchInput.value = "";
+    }
+
+    // 隱藏服務下拉選單
+    hideServiceDropdown();
+
+    // 重置性別選擇
+    const genderF = document.getElementById("genderF");
+    const genderM = document.getElementById("genderM");
+    if (genderF && genderM) {
+      genderF.checked = false;
+      genderM.checked = false;
+    }
+
+    console.log("Form reset completed");
+  }
+
+  // 打印標籤
+  function printLabel() {
+    console.log("Printing label...");
+
+    // 收集表單數據
+    const formData = collectFormData();
+
+    // 驗證必填字段
+    if (!validateFormData(formData)) {
+      return;
+    }
+
+    // 先創建打印記錄，然後顯示打印預覽
+    createPrintRecord(formData)
+      .then((result) => {
+        // 新增：會員資料更新提示
+        if (result.member_updated && result.member_id) {
+          alert(`會員編號：${result.member_id}\n系統已更新會員記錄`);
+        }
+        // 新增：會員記錄刪除提示
+        if (result.member_deleted && result.deleted_member_id) {
+          alert(
+            `會員編號：${result.deleted_member_id}\n系統已刪除臨時會員記錄`
+          );
+        }
+        // 使用真實的記錄ID更新表單數據
+        formData.record_id = result.record_id;
+        
+        // 保存記錄ID和服務列表到全局變量，供打印時使用
+        window.currentPrintRecordId = result.record_id;
+        window.currentPrintServices = formData.services || [];
+
+        // 顯示打印預覽（會從數據庫讀取保存的標籤內容）
+        showPrintPreview(formData);
+      })
+      .catch((error) => {
+        console.error("創建打印記錄失敗:", error);
+        alert("創建打印記錄失敗，請稍後重試");
+      });
+  }
+
+  // 收集表單數據
+  function collectFormData() {
+    console.log("Collecting form data...");
+
+    const storeSelect = document.getElementById("storeSelect");
+    const memberIdField = document.getElementById("memberIdField");
+    const tempMemberIdField = document.getElementById("tempMemberIdField");
+    const idTypeSelect = document.getElementById("id_type_select");
+    const idNumberField = document.querySelector('input[name="id_number"]');
+    const nameZhField = document.querySelector('input[name="name_zh"]');
+    const nameEnField = document.querySelector('input[name="name_en"]');
+    const birthdayInput = document.getElementById("birthdayInput");
+    const ageInput = document.getElementById("ageInput");
+    const genderChecked = document.querySelector(
+      'input[name="gender"]:checked'
+    );
+    const isMemberChecked = document.querySelector(
+      'input[name="is_member"]:checked'
+    );
+
+    const formData = {
+      store_id: storeSelect ? storeSelect.value : "",
+      is_member: isMemberChecked ? isMemberChecked.value : "否",
+      member_id: memberIdField ? memberIdField.value : "",
+      temp_member_id: tempMemberIdField ? tempMemberIdField.value : "",
+      id_type: idTypeSelect ? idTypeSelect.value : "",
+      id_number: idNumberField ? idNumberField.value : "",
+      name_zh: nameZhField ? nameZhField.value : "",
+      name_en: nameEnField ? nameEnField.value : "",
+      birthday: birthdayInput ? birthdayInput.value : "",
+      age: ageInput ? ageInput.value : "",
+      gender: genderChecked ? genderChecked.value : "",
+      services: selectedServices,
+    };
+
+    console.log("Form data collected:", formData);
+    return formData;
+  }
+
+  // 驗證表單數據
+  function validateFormData(formData) {
+    console.log("Validating form data:", formData);
+
+    // 必填欄位驗證
+    const requiredFields = [
+      { field: "store_id", name: "分店" },
+      { field: "id_number", name: "證件號碼" },
+      { field: "name_zh", name: "姓名(中文)" },
+      { field: "name_en", name: "姓名(英文)" },
+      { field: "birthday", name: "出生日期" },
+      { field: "gender", name: "性別" },
+    ];
+
+    const missingFields = [];
+
+    requiredFields.forEach(({ field, name }) => {
+      const value = formData[field];
+      console.log(`Checking field ${field}:`, value);
+      if (!value || value.trim() === "") {
+        missingFields.push(name);
+      }
+    });
+
+    if (missingFields.length > 0) {
+      alert("請填寫必填欄位：" + missingFields.join(", "));
+      return false;
+    }
+
+    console.log("Form validation passed");
+    return true;
+  }
+
+  // 顯示打印預覽
+  async function showPrintPreview(formData) {
+    console.log("Showing print preview...");
+
+    const previewContent = document.getElementById("printPreviewContent");
+    if (previewContent) {
+      // 使用真實的記錄ID
+      const recordId = formData.record_id || "N/A";
+      
+      // 從數據庫獲取保存的標籤內容（基於服務名稱和證件號碼）
+      let savedLabelData = null;
+      const idNumber = formData.id_number || "";
+      
+      // 獲取第一個服務名稱
+      let serviceName = "";
+      if (formData.services && formData.services.length > 0) {
+        serviceName = formData.services[0].name || formData.services[0].service_name || "";
+      }
+      
+      if (idNumber && idNumber !== "N/A") {
+        savedLabelData = await getSavedLabelDataFromDatabase(idNumber, serviceName);
+      }
+      
+      // 如果數據庫沒有，嘗試從localStorage獲取（基於證件號碼+服務名稱）
+      if (!savedLabelData) {
+        const storageKey = serviceName ? `${idNumber}_${serviceName}` : idNumber;
+        savedLabelData = getSavedLabelData(storageKey);
+      }
+      
+      const previewHTML = generatePreviewHTML(formData, recordId, savedLabelData);
+      previewContent.innerHTML = previewHTML;
+
+      // 顯示模態框
+      const modal = new bootstrap.Modal(
+        document.getElementById("printPreviewModal")
+      );
+      modal.show();
+    }
+  }
+
+  // 生成預覽HTML
+  function generatePreviewHTML(formData, recordId, savedLabelData = null) {
+    const genderText =
+      formData.gender === "M" ? "M" : formData.gender === "F" ? "F" : "";
+    const ageText = formData.age ? formData.age : "";
+    const genderAgeText =
+      genderText && ageText ? `${genderText}/${ageText}` : genderText || ageText || "";
+
+    // 格式化參考號碼：從 "Ref. JD-202511-00046" 轉換為 "工號-2025年11月-00046號"
+    let formattedRefNumber = "";
+    if (recordId && recordId.startsWith("Ref. ")) {
+      const refMatch = recordId.match(/Ref\.\s*(\w+)-(\d{6})-(\d+)/);
+      if (refMatch) {
+        const storeCode = refMatch[1];
+        const yearMonth = refMatch[2]; // 202511
+        const number = refMatch[3]; // 00046
+        const year = yearMonth.substring(0, 4);
+        const month = parseInt(yearMonth.substring(4, 6));
+        formattedRefNumber = `${storeCode}-${year}年${month}月-${number}號`;
+      }
+    }
+
+    // 格式化服務碼：從服務數據中提取服務碼，並用空格分隔
+    let serviceCodes = "";
+    if (formData.services && Array.isArray(formData.services) && formData.services.length > 0) {
+      const codes = formData.services
+        .map((service) => {
+          // 優先使用 service_code 字段（從數據庫中讀取）
+          // 如果沒有，則使用 code 字段
+          return service.service_code || service.code || "";
+        })
+        .filter((code) => code);
+      
+      // 將所有服務碼用空格連接
+      serviceCodes = codes.join(" ");
+    }
+
+    // 格式化今日日期：DD-MMM-YYYY (如 03-NOV-2025)
+    const today = new Date();
+    const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    const day = String(today.getDate()).padStart(2, "0");
+    const month = months[today.getMonth()];
+    const year = today.getFullYear();
+    const formattedToday = `${day}-${month}-${year}`;
+
+    // 格式化姓名
+    const nameZh = formData.name_zh || "";
+    const nameEn = formData.name_en || "";
+    const fullName = [nameZh, nameEn].filter(Boolean).join(" ") || "N/A";
+
+    // 使用從數據庫或localStorage獲取保存的標籤內容（優先使用數據庫）
+    const savedIdNumber = savedLabelData?.id_number || formData.id_number || "N/A";
+    const savedFullName = savedLabelData?.full_name || fullName;
+    const savedGenderAge = savedLabelData?.gender_age || genderAgeText || "N/A";
+    const savedRefNumber = savedLabelData?.ref_number || (formattedRefNumber ? `參考號碼 ${formattedRefNumber}` : "");
+    const savedServiceCodes = savedLabelData?.service_codes || (serviceCodes ? `${serviceCodes} 服務碼對應表` : "");
+    const savedDate = savedLabelData?.date || `${formattedToday} 今日日期`;
+
+    return `
+        <div class="print-preview" style="font-family: Arial, sans-serif; max-width: 400px; margin: 0 auto; padding: 15px;">
+            <div style="font-size: 14px; line-height: 1.6; text-align: left;">
+                <!-- 1. 香港身份證號碼 -->
+                <div class="editable-label-field" data-field="id_number" contenteditable="true" style="margin-bottom: 4px; border: 1px dashed transparent; padding: 2px; min-height: 18px; outline: none;" onfocus="this.style.borderColor='#007bff'; this.style.backgroundColor='#f0f8ff';" onblur="this.style.borderColor='transparent'; this.style.backgroundColor='transparent';">
+                    ${savedIdNumber}
+                </div>
+
+                <!-- 2. 姓名 -->
+                <div class="editable-label-field" data-field="full_name" contenteditable="true" style="margin-bottom: 4px; border: 1px dashed transparent; padding: 2px; min-height: 18px; outline: none;" onfocus="this.style.borderColor='#007bff'; this.style.backgroundColor='#f0f8ff';" onblur="this.style.borderColor='transparent'; this.style.backgroundColor='transparent';">
+                    ${savedFullName}
+                </div>
+
+                <!-- 3. 性別/歲數 -->
+                <div class="editable-label-field" data-field="gender_age" contenteditable="true" style="margin-bottom: 4px; border: 1px dashed transparent; padding: 2px; min-height: 18px; outline: none;" onfocus="this.style.borderColor='#007bff'; this.style.backgroundColor='#f0f8ff';" onblur="this.style.borderColor='transparent'; this.style.backgroundColor='transparent';">
+                    ${savedGenderAge}
+                </div>
+
+                <!-- 4. 參考號碼 工號-2025年11月-00046號 -->
+                ${formattedRefNumber ? `
+                <div class="editable-label-field" data-field="ref_number" contenteditable="true" style="margin-bottom: 4px; border: 1px dashed transparent; padding: 2px; min-height: 18px; outline: none;" onfocus="this.style.borderColor='#007bff'; this.style.backgroundColor='#f0f8ff';" onblur="this.style.borderColor='transparent'; this.style.backgroundColor='transparent';">
+                    ${savedRefNumber}
+                </div>` : ""}
+
+                <!-- 5. 服務碼對應表 -->
+                ${serviceCodes ? `
+                <div class="editable-label-field" data-field="service_codes" contenteditable="true" style="margin-bottom: 4px; border: 1px dashed transparent; padding: 2px; min-height: 18px; outline: none;" onfocus="this.style.borderColor='#007bff'; this.style.backgroundColor='#f0f8ff';" onblur="this.style.borderColor='transparent'; this.style.backgroundColor='transparent';">
+                    ${savedServiceCodes}
+                </div>` : ""}
+
+                <!-- 6. 今日日期 -->
+                <div class="editable-label-field" data-field="date" contenteditable="true" style="margin-bottom: 4px; border: 1px dashed transparent; padding: 2px; min-height: 18px; outline: none;" onfocus="this.style.borderColor='#007bff'; this.style.backgroundColor='#f0f8ff';" onblur="this.style.borderColor='transparent'; this.style.backgroundColor='transparent';">
+                    ${savedDate}
+                </div>
+            </div>
+            <div style="font-size: 11px; color: #666; margin-top: 10px; text-align: center;">
+                💡 提示：點擊上方內容可修改，修改後會自動保存
+            </div>
+        </div>
+    `;
+  }
+
+  // 獲取分店名稱
+  function getStoreName(storeId) {
+    const storeSelect = document.getElementById("storeSelect");
+    if (storeSelect) {
+      const option = storeSelect.querySelector(`option[value="${storeId}"]`);
+      return option ? option.textContent : "";
+    }
+    return "";
+  }
+
+  // 保存標籤修改到localStorage（基於證件號碼）
+  function saveLabelData(idNumber, labelData) {
+    if (!idNumber || idNumber.trim() === "" || idNumber === "N/A") {
+      console.log("證件號碼為空，不保存標籤數據");
+      return;
+    }
+    try {
+      const key = `label_data_${idNumber.trim()}`;
+      localStorage.setItem(key, JSON.stringify({
+        ...labelData,
+        saved_at: new Date().toISOString()
+      }));
+      console.log("標籤數據已保存:", key, labelData);
+    } catch (error) {
+      console.error("保存標籤數據失敗:", error);
+    }
+  }
+
+  // 從localStorage獲取保存的標籤數據（基於證件號碼）
+  function getSavedLabelData(idNumber) {
+    if (!idNumber || idNumber.trim() === "" || idNumber === "N/A") {
+      return null;
+    }
+    try {
+      const key = `label_data_${idNumber.trim()}`;
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const data = JSON.parse(saved);
+        console.log("獲取保存的標籤數據:", key, data);
+        return data;
+      }
+    } catch (error) {
+      console.error("獲取標籤數據失敗:", error);
+    }
+    return null;
+  }
+
+  // 保存標籤內容到數據庫
+  async function saveLabelDataToDatabase(recordId, labelData) {
+    if (!recordId || !labelData || Object.keys(labelData).length === 0) {
+      console.log("⚠️ 缺少記錄ID或標籤數據，不保存到數據庫", { recordId, labelData });
+      return;
+    }
+    
+    console.log("💾 開始保存標籤內容到數據庫:", { recordId, labelData });
+    
+    try {
+      const response = await fetch(`/api/print_records/${recordId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          modified_label_content: labelData
+        }),
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        console.log("✅ 標籤內容已保存到數據庫:", recordId, labelData);
+        return true;
+      } else {
+        console.error("❌ 保存標籤內容到數據庫失敗:", result.error);
+        return false;
+      }
+    } catch (error) {
+      console.error("❌ 保存標籤內容到數據庫時發生錯誤:", error);
+      return false;
+    }
+  }
+
+  // 從數據庫獲取保存的標籤內容（基於服務名稱和證件號碼）
+  async function getSavedLabelDataFromDatabase(idNumber, serviceName) {
+    if (!idNumber || idNumber.trim() === "" || idNumber === "N/A") {
+      return null;
+    }
+    
+    try {
+      const params = new URLSearchParams({
+        id_number: idNumber.trim()
+      });
+      
+      if (serviceName && serviceName.trim() !== "") {
+        params.append("service_name", serviceName.trim());
+      }
+      
+      const response = await fetch(`/api/print_records/label_content?${params.toString()}`);
+      const result = await response.json();
+      
+      if (result.success && result.data) {
+        console.log("從數據庫獲取保存的標籤內容:", result.data);
+        return result.data;
+      }
+    } catch (error) {
+      console.error("從數據庫獲取標籤內容時發生錯誤:", error);
+    }
+    
+    return null;
+  }
+
+  // 執行打印
+  async function executePrint() {
+    console.log("Executing print...");
+
+    // 保存修改後的標籤內容到數據庫
+    const previewContent = document.getElementById("printPreviewContent");
+    if (previewContent) {
+      const editableFields = previewContent.querySelectorAll(".editable-label-field");
+      const labelData = {};
+      
+      editableFields.forEach(field => {
+        const fieldName = field.getAttribute("data-field");
+        // 使用 textContent 獲取純文本內容，去除HTML標籤
+        const fieldValue = field.textContent.trim();
+        if (fieldName && fieldValue) {
+          labelData[fieldName] = fieldValue;
+        }
+      });
+
+      // 獲取證件號碼和記錄ID
+      const idNumberField = document.querySelector('input[name="id_number"]');
+      const idNumber = idNumberField ? idNumberField.value.trim() : "";
+      
+      // 從隱藏字段或全局變量獲取當前的記錄ID
+      const currentRecordId = window.currentPrintRecordId || "";
+      
+      // 等待保存到數據庫完成
+      if (currentRecordId && Object.keys(labelData).length > 0) {
+        try {
+          await saveLabelDataToDatabase(currentRecordId, labelData);
+          console.log("✅ 標籤內容已保存到數據庫:", currentRecordId, labelData);
+        } catch (error) {
+          console.error("❌ 保存標籤內容到數據庫失敗:", error);
+        }
+      }
+      
+      // 同時保存到localStorage作為備份（基於證件號碼+服務名稱）
+      if (idNumber && Object.keys(labelData).length > 0) {
+        // 獲取服務名稱，用於localStorage的key
+        let serviceName = "";
+        if (window.currentPrintServices && window.currentPrintServices.length > 0) {
+          serviceName = window.currentPrintServices[0].name || window.currentPrintServices[0].service_name || "";
+        }
+        const storageKey = serviceName ? `${idNumber}_${serviceName}` : idNumber;
+        saveLabelData(storageKey, labelData);
+        console.log("已保存標籤修改到localStorage:", storageKey, labelData);
+      }
+    }
+
+    // 獲取預覽內容（用於打印）- 使用修改後的內容
+    // 創建一個臨時容器來處理修改後的內容
+    const tempContainer = document.createElement('div');
+    tempContainer.innerHTML = previewContent.innerHTML;
+    
+    // 移除編輯相關的樣式和提示文字
+    const editableFields = tempContainer.querySelectorAll(".editable-label-field");
+    editableFields.forEach(field => {
+      // 移除編輯相關的樣式屬性
+      field.removeAttribute("contenteditable");
+      field.removeAttribute("data-field");
+      field.removeAttribute("onfocus");
+      field.removeAttribute("onblur");
+      field.style.border = "none";
+      field.style.padding = "0";
+      field.style.backgroundColor = "transparent";
+    });
+    
+    // 移除提示文字
+    const hintDiv = tempContainer.querySelector('div[style*="提示"]');
+    if (hintDiv) {
+      hintDiv.remove();
+    }
+    
+    const printContent = tempContainer.innerHTML;
+
+    // 創建臨時打印頁面
+    const printPage = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>E-PLUS 客戶標籤</title>
+            <style>
+                @page {
+                    size: A4;
+                    margin: 10mm;
+                }
+
+                body {
+                    font-family: Arial, sans-serif;
+                    margin: 0;
+                    padding: 20px;
+                    background: white;
+                }
+
+                .print-preview {
+                    max-width: 400px;
+                    margin: 0 auto;
+                    transform: rotate(-90deg);
+                    transform-origin: center center;
+                }
+
+                @media print {
+                    body {
+                        margin: 0;
+                        padding: 0;
+                    }
+                    
+                    .print-preview {
+                        transform: rotate(-90deg);
+                        transform-origin: center center;
+                    }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="print-preview">
+                ${printContent}
+            </div>
+        </body>
+        </html>
+    `;
+
+    // 創建臨時打印窗口
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(printPage);
+    printWindow.document.close();
+
+    // 等待頁面加載完成後自動打開打印對話框
+    printWindow.onload = function () {
+      printWindow.print();
+      // 打印完成後關閉窗口
+      printWindow.onafterprint = function () {
+        printWindow.close();
+      };
+    };
+
+    // 關閉預覽模態框
+    const modal = bootstrap.Modal.getInstance(
+      document.getElementById("printPreviewModal")
+    );
+    modal.hide();
+
+    console.log("Print dialog opened");
+  }
+
+  // 創建打印記錄
+  async function createPrintRecord(formData) {
+    try {
+      const response = await fetch("/api/print_records", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        console.log("打印記錄創建成功:", result.record_id);
+        // 創建成功後刷新打印記錄列表
+        loadPrintRecords();
+        return result;
+      } else {
+        throw new Error(result.error || "創建打印記錄失敗");
+      }
+    } catch (error) {
+      console.error("API調用失敗:", error);
+      throw error;
+    }
+  }
+
+  // 顯示OCR結果
+  async function showOCRResult(resultText) {
+    const ocrResultContainer = document.getElementById("ocrResultContainer");
+    const ocrResultText = document.getElementById("ocrResultText");
+
+    ocrResultText.textContent = resultText;
+    ocrResultContainer.style.display = "block";
+
+    // 總是顯示證件信息欄位 (讓用戶可以手動輸入)
+    const idInfoContainer = document.getElementById("idInfoContainer");
+    if (idInfoContainer) {
+      idInfoContainer.style.display = "block";
+    }
+
+    // 檢查是否為錯誤訊息
+    const isErrorMessage =
+      resultText.includes("識別失敗") ||
+      resultText.includes("OCR") ||
+      resultText.includes("錯誤") ||
+      resultText.includes("Unknown exception");
+
+    if (isErrorMessage) {
+      console.log("⚠️ 檢測到錯誤訊息，跳過自動字段提取:", resultText);
+      return; // 不進行自動字段提取，但保持輸入框顯示
+    }
+
+    // 確保相机窗口保持居中
+    const cameraContainer = document.querySelector(".camera-container");
+    if (cameraContainer) {
+      cameraContainer.style.display = "flex";
+      cameraContainer.style.justifyContent = "center";
+      cameraContainer.style.alignItems = "center";
+    }
+
+    // 自動提取證件號碼和中文電碼（只有在非錯誤訊息時）
+    try {
+      await extractIdInfo(resultText);
+    } catch (error) {
+      console.error("❌ extractIdInfo 錯誤:", error);
+    }
+  }
+
+  // 提取證件信息
+  async function extractIdInfo(ocrText) {
+    const lines = ocrText.split("\n");
+
+    // 提取第一行包含兩個-字符和一個F/f/M/m的內容到DOB欄位
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (line) {
+        // 計算-字符的數量
+        const dashCount = (line.match(/-/g) || []).length;
+        // 計算F/f/M/m字符的數量
+        const genderCount = (line.match(/[FfMm]/g) || []).length;
+
+        // 檢查是否恰好有兩個-字符和一個性別字符
+        if (dashCount === 2 && genderCount === 1) {
+          // 提取日期部分：匹配 DD-MM-YYYY 或 DD/MM/YYYY 格式
+          const datePattern = /\d{1,2}[-/]\d{1,2}[-/]\d{4}/;
+          const dateMatch = line.match(datePattern);
+          if (dateMatch) {
+            const extractedDate = dateMatch[0];
+            // 轉換 DD-MM-YYYY 或 DD/MM/YYYY 為 YYYY-MM-DD 格式
+            const parts = extractedDate.split(/[-/]/);
+            if (parts.length === 3) {
+              const day = parts[0].padStart(2, "0");
+              const month = parts[1].padStart(2, "0");
+              const year = parts[2];
+              const formattedDate = `${year}-${month}-${day}`;
+              const birthdayField = document.getElementById("birthdayInput");
+              if (birthdayField) {
+                birthdayField.value = formattedDate;
+              }
+            } else {
+              const birthdayField = document.getElementById("birthdayInput");
+              if (birthdayField) {
+                birthdayField.value = extractedDate;
+              }
+            }
+          } else {
+            // 如果沒有找到標準格式，使用整行
+            const birthdayField = document.getElementById("birthdayInput");
+            if (birthdayField) {
+              birthdayField.value = line;
+            }
+          }
+
+          // 提取性別：同一行中的最後一個F/f/M/m字符
+          const genderMatches = line.match(/[FfMm]/g);
+          if (genderMatches && genderMatches.length > 0) {
+            const lastGender =
+              genderMatches[genderMatches.length - 1].toUpperCase();
+            console.log(`找到性別: ${lastGender}`);
+
+            // 設置性別單選按鈕
+            if (lastGender === "F") {
+              const genderF = document.getElementById("genderF");
+              const genderM = document.getElementById("genderM");
+              if (genderF) genderF.checked = true;
+              if (genderM) genderM.checked = false;
+            } else if (lastGender === "M") {
+              const genderF = document.getElementById("genderF");
+              const genderM = document.getElementById("genderM");
+              if (genderM) genderM.checked = true;
+              if (genderF) genderF.checked = false;
+            }
+          }
+          break;
+        }
+      }
+    }
+
+    // 提取證件號碼：最後一行包含括號的組件
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const line = lines[i].trim();
+      if (line.includes("(") && line.includes(")")) {
+        const parts = line.split(" ");
+        const lastPart = parts[parts.length - 1];
+        if (lastPart.includes("(") && lastPart.includes(")")) {
+          const idNumberField = document.querySelector(
+            'input[name="id_number"]'
+          );
+          if (idNumberField) {
+            idNumberField.value = lastPart;
+          }
+          break;
+        }
+      }
+    }
+
+    // 提取中文電碼和姓名(中文)
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      // 檢查是否包含12個數字且格式為 XXXX XXXX XXXX
+      const numberPattern = /\d{4}\s+\d{4}\s+\d{4}/;
+      if (numberPattern.test(line)) {
+        const match = line.match(numberPattern);
+        if (match) {
+          const chineseCodeField = document.getElementById("chineseCode");
+          if (chineseCodeField) {
+            chineseCodeField.value = match[0];
+          }
+
+          // 根據中文電碼查找繁體中文姓名
+          const chineseName = await lookupChineseNameFromCode(match[0]);
+          if (chineseName) {
+            const nameZhField = document.querySelector('input[name="name_zh"]');
+            if (nameZhField) {
+              nameZhField.value = chineseName;
+            }
+          }
+
+          // 提取姓名(英文)：中文電碼行之前的最後一行包含逗號的行
+          for (let j = i - 1; j >= 0; j--) {
+            const prevLine = lines[j].trim();
+            if (prevLine.includes(",")) {
+              const nameEnField = document.querySelector(
+                'input[name="name_en"]'
+              );
+              if (nameEnField) {
+                nameEnField.value = prevLine;
+              }
+              break;
+            }
+          }
+          break;
+        }
+      }
+    }
+
+    // 提取出生日期：第一個包含連字符和性別字符的行
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      console.log(`檢查行 ${i}: "${line}"`);
+
+      // 檢查是否包含連字符和性別字符（不要求兩個連字符）
+      if (line.includes("-") && /[FfMm]/.test(line)) {
+        console.log(`找到包含連字符和性別的行: "${line}"`);
+
+        // 提取出生日期：支持多種格式
+        const datePatterns = [
+          /\d{2}-\d{2}-\d{4}/, // DD-MM-YYYY
+          /\d{2}\/\d{2}\/\d{4}/, // DD/MM/YYYY
+          /\d{4}-\d{2}-\d{2}/, // YYYY-MM-DD
+          /\d{4}\/\d{2}\/\d{2}/, // YYYY/MM/DD
+          /\d{1,2}-\d{1,2}-\d{4}/, // D-M-YYYY 或 DD-MM-YYYY
+          /\d{1,2}\/\d{1,2}\/\d{4}/, // D/M/YYYY 或 DD/MM/YYYY
+        ];
+
+        let dateFound = false;
+        for (const pattern of datePatterns) {
+          const dateMatch = line.match(pattern);
+          if (dateMatch) {
+            console.log(`找到日期: ${dateMatch[0]}`);
+            const birthdayField = document.getElementById("birthdayInput");
+            if (birthdayField) {
+              birthdayField.value = dateMatch[0];
+            }
+            dateFound = true;
+            break;
+          }
+        }
+
+        // 如果沒有找到標準格式，嘗試提取任何看起來像日期的部分
+        if (!dateFound) {
+          console.log("嘗試提取非標準格式日期");
+          // 查找包含數字和連字符的部分
+          const datePart = line.match(/\d+[-/]\d+[-/]\d+/);
+          if (datePart) {
+            console.log(`找到非標準日期: ${datePart[0]}`);
+            const birthdayField = document.getElementById("birthdayInput");
+            if (birthdayField) {
+              birthdayField.value = datePart[0];
+            }
+          } else {
+            // 最後嘗試：提取所有數字和連字符的組合
+            const allDateParts = line.match(/\d+[-/]\d+[-/]\d+/g);
+            if (allDateParts && allDateParts.length > 0) {
+              console.log(`找到日期組合: ${allDateParts[0]}`);
+              const birthdayField = document.getElementById("birthdayInput");
+              if (birthdayField) {
+                birthdayField.value = allDateParts[0];
+              }
+            }
+          }
+        }
+
+        // 提取性別：同一行中的F/f/M/m字符
+        const genderMatch = line.match(/[FfMm]/);
+        if (genderMatch) {
+          const gender = genderMatch[0].toUpperCase();
+          console.log(`找到性別: ${gender}`);
+
+          // 設置性別單選按鈕
+          if (gender === "F") {
+            const genderF = document.getElementById("genderF");
+            const genderM = document.getElementById("genderM");
+            if (genderF) genderF.checked = true;
+            if (genderM) genderM.checked = false;
+          } else if (gender === "M") {
+            const genderF = document.getElementById("genderF");
+            const genderM = document.getElementById("genderM");
+            if (genderM) genderM.checked = true;
+            if (genderF) genderF.checked = false;
+          }
+        }
+        break; // 找到第一個匹配的行就停止
+      }
+    }
+
+    // 如果上面的邏輯沒有找到，嘗試更寬鬆的匹配
+    if (!document.getElementById("birthDate").value) {
+      console.log("嘗試更寬鬆的日期匹配");
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        // 查找任何包含日期格式的行
+        const dateMatch = line.match(/\d{1,2}-\d{1,2}-\d{4}/);
+        if (dateMatch && /[FfMm]/.test(line)) {
+          console.log(`寬鬆匹配找到日期: ${dateMatch[0]} 在行: "${line}"`);
+          document.getElementById("birthDate").value = dateMatch[0];
+
+          // 提取性別
+          const genderMatch = line.match(/[FfMm]/);
+          if (genderMatch) {
+            const gender = genderMatch[0].toUpperCase();
+            console.log(`寬鬆匹配找到性別: ${gender}`);
+            document.getElementById("gender").value = gender;
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  // 根據中文電碼查找繁體中文姓名
+  async function lookupChineseNameFromCode(chineseCode) {
+    try {
+      // 載入ccc.json文件
+      const response = await fetch("/static/ccc.json");
+      const cccData = await response.json();
+
+      // 將中文電碼分割成4位數字組
+      const codeGroups = chineseCode
+        .split(" ")
+        .filter((group) => group.length === 4);
+      let chineseName = "";
+
+      // 為每個4位數字組查找對應的繁體中文
+      for (const codeGroup of codeGroups) {
+        const codeNumber = parseInt(codeGroup);
+        const found = cccData.find(
+          (item) => item["SWIFT渠道中文电报码\nCCC code"] === codeNumber
+        );
+        if (found && found["繁体\nTraditional Chinese"]) {
+          chineseName += found["繁体\nTraditional Chinese"];
+        }
+      }
+
+      return chineseName;
+    } catch (error) {
+      console.error("載入ccc.json失敗:", error);
+      return "";
+    }
+  }
+
+  // 直接填充主表單字段的函數（精確匹配HTML結構）
+  function populateMainFormFields(extractedFields) {
+    console.log("🚀 populateMainFormFields 被調用");
+    console.log("📋 要填充的字段:", extractedFields);
+
+    // 等待DOM完全準備好
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        try {
+          let successCount = 0;
+          let totalAttempts = 0;
+
+          // 1. 填充證件號碼 → input[name="id_number"]
+          if (extractedFields.id_number) {
+            totalAttempts++;
+            const idField = document.querySelector('input[name="id_number"]');
+            console.log(
+              "🔍 證件號碼字段 input[name='id_number'] 查找結果:",
+              !!idField
+            );
+            if (idField) {
+              idField.value = extractedFields.id_number;
+              // 觸發change事件以確保任何監聽器都能響應
+              idField.dispatchEvent(new Event("input", { bubbles: true }));
+              idField.dispatchEvent(new Event("change", { bubbles: true }));
+              console.log("✅ 證件號碼已填充:", extractedFields.id_number);
+              successCount++;
+            } else {
+              console.log("❌ 找不到證件號碼字段 input[name='id_number']");
+            }
+          }
+
+          // 2. 填充中文姓名 → input[name="name_zh"]
+          if (extractedFields.name_zh) {
+            totalAttempts++;
+            const nameZhField = document.querySelector('input[name="name_zh"]');
+            console.log(
+              "🔍 中文姓名字段 input[name='name_zh'] 查找結果:",
+              !!nameZhField
+            );
+            if (nameZhField) {
+              nameZhField.value = extractedFields.name_zh;
+              nameZhField.dispatchEvent(new Event("input", { bubbles: true }));
+              nameZhField.dispatchEvent(new Event("change", { bubbles: true }));
+              console.log("✅ 中文姓名已填充:", extractedFields.name_zh);
+              successCount++;
+            } else {
+              console.log("❌ 找不到中文姓名字段 input[name='name_zh']");
+            }
+          }
+
+          // 3. 填充英文姓名 → input[name="name_en"]
+          if (extractedFields.name_en) {
+            totalAttempts++;
+            const nameEnField = document.querySelector('input[name="name_en"]');
+            console.log(
+              "🔍 英文姓名字段 input[name='name_en'] 查找結果:",
+              !!nameEnField
+            );
+            if (nameEnField) {
+              nameEnField.value = extractedFields.name_en;
+              nameEnField.dispatchEvent(new Event("input", { bubbles: true }));
+              nameEnField.dispatchEvent(new Event("change", { bubbles: true }));
+              console.log("✅ 英文姓名已填充:", extractedFields.name_en);
+              successCount++;
+            } else {
+              console.log("❌ 找不到英文姓名字段 input[name='name_en']");
+            }
+          }
+
+          // 4. 填充出生日期 → input#birthdayInput[name="birthday"]
+          if (extractedFields.birth_date) {
+            totalAttempts++;
+            const birthdayField = document.getElementById("birthdayInput");
+            console.log(
+              "🔍 出生日期字段 #birthdayInput 查找結果:",
+              !!birthdayField
+            );
+            if (birthdayField) {
+              // 轉換日期格式 DD-MM-YYYY → YYYY-MM-DD
+              let formattedDate = extractedFields.birth_date;
+              if (formattedDate.match(/^\d{2}-\d{2}-\d{4}$/)) {
+                const parts = formattedDate.split("-");
+                formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+              }
+              birthdayField.value = formattedDate;
+              birthdayField.dispatchEvent(
+                new Event("input", { bubbles: true })
+              );
+              birthdayField.dispatchEvent(
+                new Event("change", { bubbles: true })
+              );
+              console.log("✅ 出生日期已填充:", formattedDate);
+              successCount++;
+
+              // 觸發年齡計算
+              setTimeout(() => calculateAge(), 100);
+            } else {
+              console.log("❌ 找不到出生日期字段 #birthdayInput");
+            }
+          }
+
+          // 5. 填充性別 → radio buttons #genderF, #genderM
+          if (extractedFields.gender) {
+            totalAttempts++;
+            const genderF = document.getElementById("genderF");
+            const genderM = document.getElementById("genderM");
+            console.log(
+              "🔍 性別字段查找結果 - genderF:",
+              !!genderF,
+              "genderM:",
+              !!genderM
+            );
+
+            if (genderF && genderM) {
+              if (extractedFields.gender.toUpperCase() === "F") {
+                genderF.checked = true;
+                genderM.checked = false;
+                console.log("✅ 性別已設為: F (女)");
+                successCount++;
+              } else if (extractedFields.gender.toUpperCase() === "M") {
+                genderM.checked = true;
+                genderF.checked = false;
+                console.log("✅ 性別已設為: M (男)");
+                successCount++;
+              } else {
+                console.log("❌ 無法識別的性別值:", extractedFields.gender);
+              }
+            } else {
+              console.log("❌ 找不到性別字段 #genderF 或 #genderM");
+            }
+          }
+
+          // 6. 中文電碼（主表單中不存在，僅記錄）
+          if (extractedFields.chinese_commercial_code) {
+            console.log(
+              "ℹ️ 中文電碼值:",
+              extractedFields.chinese_commercial_code,
+              "（主表單中無對應字段）"
+            );
+          }
+
+          // 總結填充結果
+          console.log(
+            `🎉 主表單填充完成！成功填充 ${successCount}/${totalAttempts} 個字段`
+          );
+
+          if (successCount === totalAttempts && totalAttempts > 0) {
+            console.log("🎯 所有檢測到的字段都已成功自動填充！");
+          } else if (totalAttempts === 0) {
+            console.log("⚠️ 沒有檢測到任何可填充的字段");
+          }
+
+          // 觸發會員查詢
+          setTimeout(() => {
+            console.log("🔍 觸發會員查詢...");
+            checkMemberInfo();
+          }, 200);
+
+          resolve({ successCount, totalAttempts });
+        } catch (error) {
+          console.error("❌ populateMainFormFields 錯誤:", error);
+          console.error("錯誤堆棧:", error.stack);
+          resolve({ successCount: 0, totalAttempts: 0, error });
+        }
+      }, 300); // 等待300ms確保DOM穩定
+    });
+  }
+
+  // 新增：使用結構化字段填充表單的OCR結果顯示功能
+  async function showOCRResultWithFields(resultText, extractedFields) {
+    console.log("🚀 showOCRResultWithFields 函數被調用");
+    console.log("=== OCR結果調試 ===");
+    console.log("原始OCR文字:", resultText);
+    console.log("OCR文字長度:", resultText ? resultText.length : 0);
+    console.log("OCR文字分行顯示:");
+    if (resultText) {
+      const lines = resultText.split("\n");
+      lines.forEach((line, index) => {
+        console.log(`  行 ${index + 1}: "${line}"`);
+      });
+    }
+    console.log("提取的字段:", extractedFields);
+    console.log("字段詳情:");
+    console.log("- 中文姓名:", extractedFields.name_zh || "未找到");
+    console.log("- 英文姓名:", extractedFields.name_en || "未找到");
+    console.log("- 出生日期:", extractedFields.birth_date || "未找到");
+    console.log("- 性別:", extractedFields.gender || "未找到");
+    console.log("- 證件號碼:", extractedFields.id_number || "未找到");
+    console.log(
+      "- 中文電碼:",
+      extractedFields.chinese_commercial_code || "未找到"
+    );
+    console.log("=================");
+
+    // 檢查當前頁面環境
+    console.log("🌍 當前頁面環境檢查:");
+    console.log("- 頁面URL:", window.location.href);
+    console.log("- 是否在Modal中:", !!document.querySelector(".modal.show"));
+    console.log(
+      "- Modal內容可見:",
+      !!document.querySelector("#scanIdModal.show")
+    );
+
+    // 顯示OCR原始結果
+    const ocrResultContainer = document.getElementById("ocrResultContainer");
+    const ocrResultText = document.getElementById("ocrResultText");
+
+    ocrResultText.textContent = resultText;
+    ocrResultContainer.style.display = "block";
+
+    // 顯示證件信息欄位
+    const idInfoContainer = document.getElementById("idInfoContainer");
+    if (idInfoContainer) {
+      idInfoContainer.style.display = "block";
+    }
+
+    // 確保相机窗口保持居中
+    const cameraContainer = document.querySelector(".camera-container");
+    if (cameraContainer) {
+      cameraContainer.style.display = "flex";
+      cameraContainer.style.justifyContent = "center";
+      cameraContainer.style.alignItems = "center";
+    }
+
+    // 直接使用提取的字段填充Modal中的表單字段
+    try {
+      console.log("🎯 開始填充Modal字段...");
+
+      // 1. 填充中文電碼 (使用快速OCR識別結果)
+      const chineseCodeField = document.getElementById("chineseCode");
+      if (chineseCodeField && extractedFields.chinese_commercial_code) {
+        chineseCodeField.value = extractedFields.chinese_commercial_code;
+        console.log(
+          "✅ 已填充中文電碼:",
+          extractedFields.chinese_commercial_code
+        );
+      } else {
+        if (chineseCodeField) chineseCodeField.value = "";
+        console.log("⚠️ 中文電碼未識別到，需手動輸入");
+      }
+
+      // 2. 填充姓名(中文) - 使用Modal字段ID
+      console.log("🔍 填充中文姓名...");
+      const nameZhField = document.getElementById("nameZh");
+      console.log("中文姓名字段元素:", nameZhField);
+      console.log("中文姓名數據:", extractedFields.name_zh);
+
+      if (nameZhField && extractedFields.name_zh) {
+        nameZhField.value = extractedFields.name_zh;
+        console.log("✅ 已填充中文姓名:", extractedFields.name_zh);
+      } else {
+        console.log(
+          "❌ 中文姓名填充失敗 - 字段存在:",
+          !!nameZhField,
+          "數據存在:",
+          !!extractedFields.name_zh
+        );
+      }
+
+      // 3. 填充姓名(英文) - 使用Modal字段ID
+      console.log("🔍 填充英文姓名...");
+      const nameEnField = document.getElementById("nameEn");
+      console.log("英文姓名字段元素:", nameEnField);
+      console.log("英文姓名數據:", extractedFields.name_en);
+
+      if (nameEnField && extractedFields.name_en) {
+        nameEnField.value = extractedFields.name_en;
+        console.log("✅ 已填充英文姓名:", extractedFields.name_en);
+      } else {
+        console.log(
+          "❌ 英文姓名填充失敗 - 字段存在:",
+          !!nameEnField,
+          "數據存在:",
+          !!extractedFields.name_en
+        );
+      }
+
+      // 4. 填充出生日期 - 使用Modal字段ID
+      console.log("🔍 填充出生日期...");
+      const dobField = document.getElementById("dobField");
+      console.log("出生日期字段元素:", dobField);
+      console.log("出生日期數據:", extractedFields.birth_date);
+
+      if (dobField && extractedFields.birth_date) {
+        let formattedDate = extractedFields.birth_date;
+
+        // 嘗試將日期轉換為標準格式 YYYY-MM-DD
+        try {
+          // 處理不同的日期格式
+          if (formattedDate.includes("年") && formattedDate.includes("月")) {
+            // 處理 1990年1月1日 格式
+            const match = formattedDate.match(/(\d{4})年(\d{1,2})月(\d{1,2})/);
+            if (match) {
+              const year = match[1];
+              const month = match[2].padStart(2, "0");
+              const day = match[3].padStart(2, "0");
+              formattedDate = `${year}-${month}-${day}`;
+            }
+          } else if (formattedDate.includes("/")) {
+            // 處理 DD/MM/YYYY 或 MM/DD/YYYY 格式 - 假設是 DD/MM/YYYY
+            const parts = formattedDate.split("/");
+            if (parts.length === 3) {
+              const day = parts[0].padStart(2, "0");
+              const month = parts[1].padStart(2, "0");
+              const year = parts[2];
+              if (year.length === 4) {
+                formattedDate = `${year}-${month}-${day}`;
+              }
+            }
+          } else if (formattedDate.includes("-")) {
+            // 處理 YY-MM-DD 格式 (如 03-07-25)
+            const parts = formattedDate.split("-");
+            if (parts.length === 3 && parts[0].length === 2) {
+              const year = "20" + parts[0]; // 假設是21世紀
+              const month = parts[1].padStart(2, "0");
+              const day = parts[2].padStart(2, "0");
+              formattedDate = `${year}-${month}-${day}`;
+            }
+          }
+        } catch (dateError) {
+          console.log("日期格式轉換失敗，使用原始值:", dateError);
+        }
+
+        dobField.value = formattedDate;
+        console.log("✅ 已填充出生日期:", formattedDate);
+      } else {
+        console.log(
+          "❌ 出生日期填充失敗 - 字段存在:",
+          !!dobField,
+          "數據存在:",
+          !!extractedFields.birth_date
+        );
+      }
+
+      // 5. 填充性別 - 使用Modal的下拉選單
+      console.log("🔍 填充性別...");
+      const genderSelect = document.getElementById("gender");
+      console.log("性別選擇字段元素:", genderSelect);
+      console.log("性別數據:", extractedFields.gender);
+
+      if (genderSelect && extractedFields.gender) {
+        const genderValue = extractedFields.gender.toUpperCase();
+
+        if (genderValue === "M" || genderValue === "男") {
+          genderSelect.value = "M";
+          console.log("✅ 已填充性別: M");
+        } else if (genderValue === "F" || genderValue === "女") {
+          genderSelect.value = "F";
+          console.log("✅ 已填充性別: F");
+        } else {
+          console.log("❌ 性別填充失敗 - 無法識別的性別值:", genderValue);
+        }
+      } else {
+        console.log(
+          "❌ 性別填充失敗 - 字段存在:",
+          !!genderSelect,
+          "數據存在:",
+          !!extractedFields.gender
+        );
+      }
+
+      // 6. 填充證件號碼 - 使用Modal字段ID
+      console.log("🔍 填充證件號碼...");
+      const idNumberField = document.getElementById("idNumber");
+      console.log("證件號碼字段元素:", idNumberField);
+      console.log("證件號碼數據:", extractedFields.id_number);
+
+      if (idNumberField && extractedFields.id_number) {
+        idNumberField.value = extractedFields.id_number;
+        console.log("✅ 已填充證件號碼:", extractedFields.id_number);
+      } else {
+        console.log(
+          "❌ 證件號碼填充失敗 - 字段存在:",
+          !!idNumberField,
+          "數據存在:",
+          !!extractedFields.id_number
+        );
+      }
+
+      // 檢查字段填充情況
+      const filledFields = [];
+      if (extractedFields.chinese_name) filledFields.push("中文姓名");
+      if (extractedFields.english_name) filledFields.push("英文姓名");
+      if (extractedFields.birth_date) filledFields.push("出生日期");
+      if (extractedFields.gender) filledFields.push("性別");
+      if (extractedFields.id_number) filledFields.push("證件號碼");
+
+      if (filledFields.length > 0) {
+        console.log(`成功填充字段: ${filledFields.join(", ")}`);
+      } else {
+        console.log("未能自動填充任何字段，回退到手動提取");
+        // 如果結構化提取失敗，回退到原來的手動提取方法
+        await extractIdInfo(resultText);
+      }
+    } catch (error) {
+      console.error("❌ 字段填充過程中發生錯誤:", error);
+      console.error("錯誤堆棧:", error.stack);
+      // 出錯時回退到原來的方法
+      await extractIdInfo(resultText);
+    }
+
+    // 最終測試：手動檢查Modal字段是否真的被填充了
+    console.log("🔍 最終驗證 - 檢查Modal字段當前值:");
+    setTimeout(() => {
+      const finalChineseCode = document.getElementById("chineseCode");
+      const finalNameZh = document.getElementById("nameZh");
+      const finalNameEn = document.getElementById("nameEn");
+      const finalDobField = document.getElementById("dobField");
+      const finalGender = document.getElementById("gender");
+      const finalIdNumber = document.getElementById("idNumber");
+
+      console.log("=== 最終Modal字段值檢查 ===");
+      console.log(
+        "- 中文電碼字段值:",
+        finalChineseCode ? finalChineseCode.value : "字段不存在"
+      );
+      console.log(
+        "- 中文姓名字段值:",
+        finalNameZh ? finalNameZh.value : "字段不存在"
+      );
+      console.log(
+        "- 英文姓名字段值:",
+        finalNameEn ? finalNameEn.value : "字段不存在"
+      );
+      console.log(
+        "- 出生日期字段值:",
+        finalDobField ? finalDobField.value : "字段不存在"
+      );
+      console.log(
+        "- 性別字段值:",
+        finalGender ? finalGender.value : "字段不存在"
+      );
+      console.log(
+        "- 證件號碼字段值:",
+        finalIdNumber ? finalIdNumber.value : "字段不存在"
+      );
+      console.log("========================");
+    }, 1000); // 1秒後檢查
+
+    // 🎯 重要：同時填充主表單字段 (不是Modal字段)
+    console.log("🚀 開始填充主表單字段...");
+    console.log("📋 可用字段:", extractedFields);
+
+    // 檢查主表單元素是否存在
+    console.log("🔍 檢查主表單元素:");
+    console.log(
+      "- 證件號碼字段:",
+      !!document.querySelector('input[name="id_number"]')
+    );
+    console.log(
+      "- 中文姓名字段:",
+      !!document.querySelector('input[name="name_zh"]')
+    );
+    console.log(
+      "- 英文姓名字段:",
+      !!document.querySelector('input[name="name_en"]')
+    );
+    console.log("- 出生日期字段:", !!document.getElementById("birthdayInput"));
+    console.log("- 性別F字段:", !!document.getElementById("genderF"));
+    console.log("- 性別M字段:", !!document.getElementById("genderM"));
+
+    try {
+      // 1. 填充證件號碼到主表單
+      const mainIdField = document.querySelector('input[name="id_number"]');
+      if (mainIdField && extractedFields.id_number) {
+        mainIdField.value = extractedFields.id_number;
+        console.log("✅ 主表單證件號碼已填充:", extractedFields.id_number);
+      }
+
+      // 2. 填充中文姓名到主表單
+      const mainNameZhField = document.querySelector('input[name="name_zh"]');
+      if (mainNameZhField && extractedFields.name_zh) {
+        mainNameZhField.value = extractedFields.name_zh;
+        console.log("✅ 主表單中文姓名已填充:", extractedFields.name_zh);
+      }
+
+      // 3. 填充英文姓名到主表單
+      const mainNameEnField = document.querySelector('input[name="name_en"]');
+      if (mainNameEnField && extractedFields.name_en) {
+        mainNameEnField.value = extractedFields.name_en;
+        console.log("✅ 主表單英文姓名已填充:", extractedFields.name_en);
+      }
+
+      // 4. 填充出生日期到主表單
+      const mainBirthdayField = document.getElementById("birthdayInput");
+      if (mainBirthdayField && extractedFields.birth_date) {
+        // 轉換日期格式為 YYYY-MM-DD
+        let formattedDate = extractedFields.birth_date;
+        if (formattedDate.match(/^\d{2}-\d{2}-\d{4}$/)) {
+          // DD-MM-YYYY 轉換為 YYYY-MM-DD
+          const parts = formattedDate.split("-");
+          formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+        mainBirthdayField.value = formattedDate;
+        console.log("✅ 主表單出生日期已填充:", formattedDate);
+
+        // 觸發年齡計算
+        mainBirthdayField.dispatchEvent(new Event("change"));
+      }
+
+      // 5. 填充性別到主表單 (單選按鈕)
+      if (extractedFields.gender) {
+        const genderF = document.getElementById("genderF");
+        const genderM = document.getElementById("genderM");
+
+        if (extractedFields.gender.toUpperCase() === "F" && genderF) {
+          genderF.checked = true;
+          if (genderM) genderM.checked = false;
+          console.log("✅ 主表單性別已設為: F (女)");
+        } else if (extractedFields.gender.toUpperCase() === "M" && genderM) {
+          genderM.checked = true;
+          if (genderF) genderF.checked = false;
+          console.log("✅ 主表單性別已設為: M (男)");
+        }
+      }
+
+      // 6. 填充中文電碼到主表單 (隱藏字段，如果存在)
+      if (extractedFields.chinese_commercial_code) {
+        // 嘗試找到任何中文電碼字段
+        const cccField =
+          document.querySelector('input[name="chinese_commercial_code"]') ||
+          document.querySelector("#chinese_commercial_code") ||
+          document.querySelector("#chineseCode");
+        if (cccField) {
+          cccField.value = extractedFields.chinese_commercial_code;
+          console.log(
+            "✅ 中文電碼已填充:",
+            extractedFields.chinese_commercial_code
+          );
+        }
+      }
+
+      console.log("🎉 主表單字段填充完成！");
+    } catch (error) {
+      console.error("❌ 填充主表單字段時發生錯誤:", error);
+    }
+  }
+
+  // 載入打印記錄
+  async function loadPrintRecords() {
+    try {
+      // 直接呼叫 API，讓後端根據用戶權限自動過濾
+      const response = await fetch("/api/print_records");
+      const result = await response.json();
+
+      if (result.success) {
+        renderPrintRecords(result.data);
+      } else {
+        console.error("載入打印記錄失敗:", result.error);
+      }
+    } catch (error) {
+      console.error("載入打印記錄API調用失敗:", error);
+    }
+  }
+
+  // 渲染打印記錄表格
+  function renderPrintRecords(records) {
+    const tbody = document.getElementById("printRecordTableBody");
+    if (!tbody) return;
+
+    tbody.innerHTML = "";
+
+    if (records.length === 0) {
+      tbody.innerHTML =
+        '<tr><td colspan="8" class="text-center text-muted">暫無打印記錄</td></tr>';
+      return;
+    }
+
+    records.forEach((record) => {
+      const row = document.createElement("tr");
+
+      // 格式化打印時間 - 使用香港時區
+      const printDate = new Date(record.print_date);
+      const formattedDate = printDate.toLocaleString("zh-TW", {
+        timeZone: "Asia/Hong_Kong",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+
+      // 解析已選服務
+      let servicesText = "";
+      try {
+        const services = JSON.parse(record.selected_services || "[]");
+        servicesText = services.map((s) => s.code || s.id || s.name).join(", ");
+      } catch (e) {
+        servicesText = record.selected_services || "";
+      }
+
+      row.innerHTML = `
+            <td>${formattedDate}</td>
+            <td>${record.record_id}</td>
+            <td>${record.id_number || "-"}</td>
+            <td>${record.name_en || "-"}</td>
+            <td>${record.birthday || "-"}</td>
+            <td>${record.gender || "-"}</td>
+            <td>${servicesText}</td>
+            <td>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-outline-primary d-flex align-items-center justify-content-center flex-row btn-edit-print_labels" style="min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;" onclick="viewPrintRecord('${
+                      record.record_id
+                    }')" title="檢視">
+                        <i class="bi bi-eye me-1" style="font-size:1.2em;"></i><span style="line-height:1;">檢視</span>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger d-flex align-items-center justify-content-center flex-row btn-delete-print_labels" style="min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;" onclick="deletePrintRecord('${
+                      record.record_id
+                    }')" title="刪除">
+                        <i class="bi bi-trash me-1" style="font-size:1.2em;"></i><span style="line-height:1;">刪除</span>
+                    </button>
+                </div>
+            </td>
+        `;
+
+      tbody.appendChild(row);
+    });
+    applySectionCrudPermissions && applySectionCrudPermissions("print_labels");
+  }
+
+  // 檢視打印記錄
+  function viewPrintRecord(recordId) {
+    console.log("檢視打印記錄:", recordId);
+
+    // 從API獲取完整的記錄數據
+    fetch(`/api/print_records/${recordId}`)
+      .then((response) => response.json())
+      .then((result) => {
+        if (result.success && result.data) {
+          fillFormWithRecordData(result.data);
+        } else {
+          alert("找不到該打印記錄");
+        }
+      })
+      .catch((error) => {
+        console.error("獲取打印記錄失敗:", error);
+        alert("獲取打印記錄失敗");
+      });
+  }
+
+  // 將打印記錄數據填充回表單字段
+  function fillFormWithRecordData(recordData) {
+    console.log("填充表單數據:", recordData);
+
+    // 填充分店
+    const storeSelect = document.getElementById("storeSelect");
+    if (storeSelect && recordData.store_id) {
+      storeSelect.value = recordData.store_id;
+    }
+
+    // 填充會員編號
+    const memberIdField = document.getElementById("memberIdField");
+    if (memberIdField && recordData.member_id) {
+      memberIdField.value = recordData.member_id;
+    }
+
+    // 填充現有會員
+    if (recordData.is_member !== undefined && recordData.is_member !== null) {
+      const isMemberYes = document.getElementById("isMemberYes");
+      const isMemberNo = document.getElementById("isMemberNo");
+      if (
+        recordData.is_member === "是" ||
+        recordData.is_member === true ||
+        recordData.is_member === 1
+      ) {
+        if (isMemberYes) isMemberYes.checked = true;
+      } else {
+        if (isMemberNo) isMemberNo.checked = true;
+      }
+    }
+
+    // 填充臨時會員編號
+    const tempMemberIdField = document.getElementById("tempMemberIdField");
+    if (tempMemberIdField && recordData.temp_member_id) {
+      tempMemberIdField.value = recordData.temp_member_id;
+    }
+
+    // 填充證件類別
+    const idTypeSelect = document.getElementById("id_type_select");
+    if (idTypeSelect && recordData.id_type) {
+      idTypeSelect.value = recordData.id_type;
+    }
+
+    // 填充證件號碼
+    const idNumberField = document.querySelector('input[name="id_number"]');
+    if (idNumberField && recordData.id_number) {
+      idNumberField.value = recordData.id_number;
+    }
+
+    // 填充姓名(中文)
+    const nameZhField = document.querySelector('input[name="name_zh"]');
+    if (nameZhField && recordData.name_zh) {
+      nameZhField.value = recordData.name_zh;
+    }
+
+    // 填充姓名(英文) - 注意資料表中可能沒有 name_en 欄位
+    const nameEnField = document.querySelector('input[name="name_en"]');
+    if (nameEnField && recordData.name_en) {
+      nameEnField.value = recordData.name_en;
+    }
+
+    // 填充出生日期 - 注意資料表中可能沒有 birthday 欄位
+    const birthDateField = document.querySelector('input[name="birthday"]');
+    if (birthDateField && recordData.birthday) {
+      birthDateField.value = recordData.birthday;
+    }
+
+    // 填充年齡 - 注意資料表中可能沒有 age 欄位
+    const ageField = document.querySelector('input[name="age"]');
+    if (ageField && recordData.age) {
+      ageField.value = recordData.age;
+    }
+
+    // 填充性別 - 注意資料表中可能沒有 gender 欄位
+    if (recordData.gender) {
+      const genderF = document.getElementById("genderF");
+      const genderM = document.getElementById("genderM");
+      if (recordData.gender === "F" && genderF) {
+        genderF.checked = true;
+      } else if (recordData.gender === "M" && genderM) {
+        genderM.checked = true;
+      }
+    }
+
+    // 填充已選服務
+    if (recordData.selected_services) {
+      // 清空現有服務
+      selectedServices = [];
+      updateSelectedServicesDisplay();
+
+      try {
+        const services = JSON.parse(recordData.selected_services);
+        if (Array.isArray(services)) {
+          services.forEach((service) => {
+            selectedServices.push({
+              id: service.id || "",
+              name: service.name || "",
+              price: service.price || "",
+              code: service.code || service.id || "",
+            });
+          });
+          updateSelectedServicesDisplay();
+        }
+      } catch (e) {
+        console.error("解析服務數據失敗:", e);
+      }
+    }
+
+    // 滾動到表單頂部
+    const formSection = document.querySelector(".form-section");
+    if (formSection) {
+      formSection.scrollIntoView({ behavior: "smooth" });
+    }
+
+    console.log("表單數據填充完成");
+  }
+
+  // 重新打印記錄
+  function reprintRecord(recordId) {
+    // 這裡可以實現重新打印功能
+    console.log("重新打印記錄:", recordId);
+    alert("重新打印功能開發中...");
+  }
+
+  // 全域變數用於防抖動
+  let memberCheckTimeout = null;
+  let lastMemberCheckParams = null;
+
+  // 檢查會員信息並自動填充
+  async function checkMemberInfo() {
+    console.log("checkMemberInfo function called");
+
+    const idTypeSelect = document.getElementById("id_type_select");
+    const idNumberField = document.querySelector('input[name="id_number"]');
+    const memberIdField = document.getElementById("memberIdField");
+    const isMemberYes = document.getElementById("isMemberYes");
+    const isMemberNo = document.getElementById("isMemberNo");
+
+    console.log("Elements found:", {
+      idTypeSelect: !!idTypeSelect,
+      idNumberField: !!idNumberField,
+      memberIdField: !!memberIdField,
+      isMemberYes: !!isMemberYes,
+      isMemberNo: !!isMemberNo,
+    });
+
+    if (!idTypeSelect || !idNumberField) {
+      console.log("Required elements not found, returning");
+      return;
+    }
+
+    const idType = idTypeSelect.value.trim();
+    const idNumber = idNumberField.value.trim();
+
+    console.log("Field values:", { idType, idNumber });
+
+    // 如果證件類別或證件號碼為空，不進行檢查
+    if (!idType || !idNumber) {
+      console.log("Empty fields, not checking");
+      return;
+    }
+
+    // 防抖動：檢查參數是否與上次相同
+    const currentParams = `${idType}|${idNumber}`;
+    if (lastMemberCheckParams === currentParams) {
+      console.log("Same parameters as last check, skipping");
+      return;
+    }
+
+    // 清除之前的timeout
+    if (memberCheckTimeout) {
+      clearTimeout(memberCheckTimeout);
+    }
+
+    // 設置新的timeout（300ms防抖）
+    memberCheckTimeout = setTimeout(async () => {
+      try {
+        lastMemberCheckParams = currentParams;
+        console.log("Making API call to check member info:", {
+          idType,
+          idNumber,
+        });
+
+        // 使用新的API端點，通過證件類別和證件號碼進行精確匹配
+        const response = await fetch(
+          `/api/members/search?id_type=${encodeURIComponent(
+            idType
+          )}&id_number=${encodeURIComponent(idNumber)}`
+        );
+        const result = await response.json();
+
+        console.log("API response:", result);
+
+        if (result.success && result.members && result.members.length > 0) {
+          // 找到匹配的會員
+          const member = result.members[0];
+          console.log("Found matching member:", member);
+
+          // 自動填充會員編號
+          if (memberIdField && member.member_id) {
+            memberIdField.value = member.member_id;
+            console.log("Set member ID to:", member.member_id);
+          }
+
+          // 設置現有會員為"是"
+          if (isMemberYes) {
+            isMemberYes.checked = true;
+            if (isMemberNo) isMemberNo.checked = false;
+            console.log("Set existing member to YES");
+          }
+
+          // 可選：自動填充其他字段
+          const nameZhField = document.querySelector('input[name="name_zh"]');
+          const nameEnField = document.querySelector('input[name="name_en"]');
+          const birthdayInput = document.getElementById("birthdayInput");
+          const ageInput = document.getElementById("ageInput");
+          const genderF = document.getElementById("genderF");
+          const genderM = document.getElementById("genderM");
+
+          if (nameZhField && member.name_zh) {
+            nameZhField.value = member.name_zh;
+          }
+          if (nameEnField && member.name_en) {
+            nameEnField.value = member.name_en;
+          }
+          if (birthdayInput && member.birthday) {
+            birthdayInput.value = member.birthday;
+            // 觸發年齡計算
+            calculateAge();
+          }
+          if (ageInput && member.age) {
+            ageInput.value = member.age;
+          }
+          if (member.gender) {
+            // 支援資料庫性別為「女」/「男」或 F/M
+            if ((member.gender === "F" || member.gender === "女") && genderF) {
+              genderF.checked = true;
+              if (genderM) genderM.checked = false;
+            } else if (
+              (member.gender === "M" || member.gender === "男") &&
+              genderM
+            ) {
+              genderM.checked = true;
+              if (genderF) genderF.checked = false;
+            }
+          }
+        } else {
+          // 未找到匹配的會員
+          console.log("No matching member found");
+
+          // 清空會員編號
+          if (memberIdField) {
+            memberIdField.value = "";
+            console.log("Cleared member ID field");
+          }
+          // 設置現有會員為"否"
+          if (isMemberNo) {
+            isMemberNo.checked = true;
+            if (isMemberYes) isMemberYes.checked = false;
+            console.log("Set existing member to NO");
+          }
+          // 清空姓名(中文)、姓名(英文)、出生日期、年齡、性別
+          const nameZhField = document.querySelector('input[name="name_zh"]');
+          const nameEnField = document.querySelector('input[name="name_en"]');
+          const birthdayInput = document.getElementById("birthdayInput");
+          const ageInput = document.getElementById("ageInput");
+          const genderF = document.getElementById("genderF");
+          const genderM = document.getElementById("genderM");
+          if (nameZhField) nameZhField.value = "";
+          if (nameEnField) nameEnField.value = "";
+          if (birthdayInput) birthdayInput.value = "";
+          if (ageInput) ageInput.value = "";
+          if (genderF) genderF.checked = false;
+          if (genderM) genderM.checked = false;
+        }
+      } catch (error) {
+        console.error("檢查會員信息失敗:", error);
+        // 發生錯誤時，設置為非會員
+        if (isMemberNo) {
+          isMemberNo.checked = true;
+          if (isMemberYes) isMemberYes.checked = false;
+        }
+      }
+    }, 300); // 300ms 防抖延遲
+  }
+
+  const confirmBtn = document.getElementById("confirmBtn");
+  if (confirmBtn) {
+    confirmBtn.addEventListener("click", function () {
+      console.log("🎯 確認按鈕被點擊，開始將Modal數據轉移到主表單...");
+
+      // 1. 获取弹窗中的字段值 - 加強調試
+      console.log("🔍 檢查Modal字段是否存在:");
+      console.log("- nameZh element:", document.getElementById("nameZh"));
+      console.log("- nameEn element:", document.getElementById("nameEn"));
+      console.log("- dobField element:", document.getElementById("dobField"));
+      console.log("- gender element:", document.getElementById("gender"));
+      console.log("- idNumber element:", document.getElementById("idNumber"));
+
+      const nameZh = document.getElementById("nameZh")?.value || "";
+      const nameEn = document.getElementById("nameEn")?.value || "";
+      const birthDate = document.getElementById("dobField")?.value || "";
+      const gender = document.getElementById("gender")?.value || "";
+      const idNumber = document.getElementById("idNumber")?.value || "";
+
+      console.log("📋 從Modal獲取的數據:");
+      console.log("- 中文姓名:", nameZh);
+      console.log("- 英文姓名:", nameEn);
+      console.log("- 出生日期:", birthDate);
+      console.log("- 性別:", gender);
+      console.log("- 證件號碼:", idNumber);
+
+      // 檢查主表單字段是否存在
+      console.log("🔍 檢查主表單字段是否存在:");
+      const mainNameZhField = document.querySelector('input[name="name_zh"]');
+      const mainNameEnField = document.querySelector('input[name="name_en"]');
+      const mainBirthdayField = document.getElementById("birthdayInput");
+      const mainGenderF = document.getElementById("genderF");
+      const mainGenderM = document.getElementById("genderM");
+      const mainIdNumberField = document.querySelector(
+        'input[name="id_number"]'
+      );
+
+      console.log("- 主表單中文姓名字段:", mainNameZhField);
+      console.log("- 主表單英文姓名字段:", mainNameEnField);
+      console.log("- 主表單出生日期字段:", mainBirthdayField);
+      console.log("- 主表單性別F字段:", mainGenderF);
+      console.log("- 主表單性別M字段:", mainGenderM);
+      console.log("- 主表單證件號碼字段:", mainIdNumberField);
+
+      // 2. 回填到主表单 - 加強版本，包含更多調試信息
+      console.log("📝 開始填充主表單字段...");
+
+      // 中文姓名
+      const nameZhField = document.querySelector('input[name="name_zh"]');
+      console.log("🔍 中文姓名字段查找結果:", !!nameZhField);
+      if (nameZhField && nameZh) {
+        nameZhField.value = nameZh;
+        nameZhField.dispatchEvent(new Event("input", { bubbles: true }));
+        nameZhField.dispatchEvent(new Event("change", { bubbles: true }));
+        console.log("✅ 主表單中文姓名已填充:", nameZh);
+      } else {
+        console.log(
+          "❌ 中文姓名填充失敗 - 字段存在:",
+          !!nameZhField,
+          "數據存在:",
+          !!nameZh
+        );
+      }
+
+      // 英文姓名
+      const nameEnField = document.querySelector('input[name="name_en"]');
+      console.log("🔍 英文姓名字段查找結果:", !!nameEnField);
+      if (nameEnField && nameEn) {
+        nameEnField.value = nameEn;
+        nameEnField.dispatchEvent(new Event("input", { bubbles: true }));
+        nameEnField.dispatchEvent(new Event("change", { bubbles: true }));
+        console.log("✅ 主表單英文姓名已填充:", nameEn);
+      } else {
+        console.log(
+          "❌ 英文姓名填充失敗 - 字段存在:",
+          !!nameEnField,
+          "數據存在:",
+          !!nameEn
+        );
+      }
+
+      // 出生日期
+      const birthdayField = document.getElementById("birthdayInput");
+      console.log("🔍 出生日期字段查找結果:", !!birthdayField);
+      if (birthdayField && birthDate) {
+        // 轉換日期格式如果需要
+        let formattedDate = birthDate;
+        if (formattedDate.match(/^\d{2}-\d{2}-\d{4}$/)) {
+          const parts = formattedDate.split("-");
+          formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+        birthdayField.value = formattedDate;
+        birthdayField.dispatchEvent(new Event("input", { bubbles: true }));
+        birthdayField.dispatchEvent(new Event("change", { bubbles: true }));
+        console.log("✅ 主表單出生日期已填充:", formattedDate);
+        // 觸發年齡計算
+        setTimeout(() => calculateAge(), 100);
+      } else {
+        console.log(
+          "❌ 出生日期填充失敗 - 字段存在:",
+          !!birthdayField,
+          "數據存在:",
+          !!birthDate
+        );
+      }
+
+      // 性別
+      const genderF = document.getElementById("genderF");
+      const genderM = document.getElementById("genderM");
+      console.log(
+        "🔍 性別字段查找結果 - F:",
+        !!genderF,
+        "M:",
+        !!genderM,
+        "選擇值:",
+        gender
+      );
+
+      if (gender === "F" && genderF) {
+        genderF.checked = true;
+        if (genderM) genderM.checked = false;
+        console.log("✅ 主表單性別已填充: F");
+      } else if (gender === "M" && genderM) {
+        genderM.checked = true;
+        if (genderF) genderF.checked = false;
+        console.log("✅ 主表單性別已填充: M");
+      } else {
+        console.log(
+          "❌ 性別填充失敗 - 字段存在 F:",
+          !!genderF,
+          "M:",
+          !!genderM,
+          "數據:",
+          gender
+        );
+      }
+
+      // 證件號碼
+      const idNumberField = document.querySelector('input[name="id_number"]');
+      console.log("🔍 證件號碼字段查找結果:", !!idNumberField);
+      if (idNumberField && idNumber) {
+        idNumberField.value = idNumber;
+        idNumberField.dispatchEvent(new Event("input", { bubbles: true }));
+        idNumberField.dispatchEvent(new Event("change", { bubbles: true }));
+        console.log("✅ 主表單證件號碼已填充:", idNumber);
+      } else {
+        console.log(
+          "❌ 證件號碼填充失敗 - 字段存在:",
+          !!idNumberField,
+          "數據存在:",
+          !!idNumber
+        );
+      }
+
+      // 3. 正確關閉 modal 並移除 backdrop
+      const scanIdModalEl = document.getElementById("scanIdModal");
+      const scanIdModal =
+        bootstrap.Modal.getInstance(scanIdModalEl) ||
+        new bootstrap.Modal(scanIdModalEl);
+
+      // 設置 aria-hidden 在關閉之前
+      scanIdModalEl.setAttribute("aria-hidden", "true");
+      scanIdModal.hide();
+
+      // 確保完全清理 modal 狀態
+      setTimeout(() => {
+        document.body.classList.remove("modal-open");
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+        const backdrops = document.querySelectorAll(".modal-backdrop");
+        backdrops.forEach((bd) => bd.parentNode.removeChild(bd));
+      }, 150);
+
+      // 4. 直接填充主表單字段（立即執行，不等待Modal）
+      console.log("🔄 直接填充主表單字段...");
+      console.log("📋 要填充的數據:", {
+        idNumber,
+        nameZh,
+        nameEn,
+        birthDate,
+        gender,
+      });
+
+      let successfullyFilled = 0;
+      let totalFields = 0;
+
+      // 直接逐個字段填充，確保立即執行
+      if (idNumber) {
+        totalFields++;
+        const idField = document.querySelector('input[name="id_number"]');
+        console.log("🔍 證件號碼字段查找:", !!idField);
+        if (idField) {
+          idField.value = idNumber;
+          idField.dispatchEvent(new Event("input", { bubbles: true }));
+          idField.dispatchEvent(new Event("change", { bubbles: true }));
+          console.log("✅ 證件號碼已填充:", idNumber);
+          successfullyFilled++;
+        } else {
+          console.log("❌ 證件號碼字段未找到");
+        }
+      } else {
+        console.log("⚠️ 證件號碼數據為空");
+      }
+
+      if (nameZh) {
+        totalFields++;
+        const nameZhField = document.querySelector('input[name="name_zh"]');
+        console.log("🔍 中文姓名字段查找:", !!nameZhField);
+        if (nameZhField) {
+          nameZhField.value = nameZh;
+          nameZhField.dispatchEvent(new Event("input", { bubbles: true }));
+          nameZhField.dispatchEvent(new Event("change", { bubbles: true }));
+          console.log("✅ 中文姓名已填充:", nameZh);
+          successfullyFilled++;
+        } else {
+          console.log("❌ 中文姓名字段未找到");
+        }
+      } else {
+        console.log("⚠️ 中文姓名數據為空");
+      }
+
+      if (nameEn) {
+        totalFields++;
+        const nameEnField = document.querySelector('input[name="name_en"]');
+        console.log("🔍 英文姓名字段查找:", !!nameEnField);
+        if (nameEnField) {
+          nameEnField.value = nameEn;
+          nameEnField.dispatchEvent(new Event("input", { bubbles: true }));
+          nameEnField.dispatchEvent(new Event("change", { bubbles: true }));
+          console.log("✅ 英文姓名已填充:", nameEn);
+          successfullyFilled++;
+        } else {
+          console.log("❌ 英文姓名字段未找到");
+        }
+      } else {
+        console.log("⚠️ 英文姓名數據為空");
+      }
+
+      if (birthDate) {
+        totalFields++;
+        const birthdayField = document.getElementById("birthdayInput");
+        console.log("🔍 出生日期字段查找:", !!birthdayField);
+        if (birthdayField) {
+          // 轉換日期格式
+          let formattedDate = birthDate;
+          if (formattedDate.match(/^\d{2}-\d{2}-\d{4}$/)) {
+            const parts = formattedDate.split("-");
+            formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+          }
+          birthdayField.value = formattedDate;
+          birthdayField.dispatchEvent(new Event("input", { bubbles: true }));
+          birthdayField.dispatchEvent(new Event("change", { bubbles: true }));
+          setTimeout(() => calculateAge(), 100);
+          console.log("✅ 出生日期已填充:", formattedDate);
+          successfullyFilled++;
+        } else {
+          console.log("❌ 出生日期字段未找到");
+        }
+      } else {
+        console.log("⚠️ 出生日期數據為空");
+      }
+
+      if (gender) {
+        totalFields++;
+        const genderF = document.getElementById("genderF");
+        const genderM = document.getElementById("genderM");
+        console.log("🔍 性別字段查找 - F:", !!genderF, "M:", !!genderM);
+        if (gender.toUpperCase() === "F" && genderF) {
+          genderF.checked = true;
+          if (genderM) genderM.checked = false;
+          console.log("✅ 性別已設為: F (女)");
+          successfullyFilled++;
+        } else if (gender.toUpperCase() === "M" && genderM) {
+          genderM.checked = true;
+          if (genderF) genderF.checked = false;
+          console.log("✅ 性別已設為: M (男)");
+          successfullyFilled++;
+        } else {
+          console.log(
+            "❌ 性別設置失敗 - 值:",
+            gender,
+            "字段存在:",
+            !!genderF,
+            !!genderM
+          );
+        }
+      } else {
+        console.log("⚠️ 性別數據為空");
+      }
+
+      console.log(
+        `🎯 填充結果: ${successfullyFilled}/${totalFields} 個字段成功填充`
+      );
+
+      if (successfullyFilled === 0) {
+        console.log("❌ 沒有任何字段被成功填充！請檢查Modal字段是否正確識別");
+        alert("警告：沒有任何字段被成功填充，請檢查OCR識別結果");
+      } else if (successfullyFilled < totalFields) {
+        console.log(
+          `⚠️ 部分字段填充失敗：${
+            totalFields - successfullyFilled
+          } 個字段未能填充`
+        );
+      }
+
+      // 5. 延遲觸發會員查詢
+      setTimeout(() => {
+        console.log("🔍 觸發會員查詢 - 掃描回填後");
+        checkMemberInfo();
+      }, 500);
+
+      // 6. 自動滾動到主表單區塊
+      setTimeout(() => {
+        const mainForm = document.querySelector("form.mb-3");
+        if (mainForm) {
+          mainForm.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 200);
+    });
+  }
+
+  // 年齡計算函數（全局可訪問）
+  function calculateAge() {
+    const birthdayInput = document.getElementById("birthdayInput");
+    const ageInput = document.getElementById("ageInput");
+
+    if (!birthdayInput || !ageInput) return;
+
+    const birth = birthdayInput.value;
+    if (birth) {
+      const today = new Date();
+      const birthDate = new Date(birth);
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      ageInput.value = age >= 0 ? age : 0;
+    } else {
+      ageInput.value = "";
+    }
+  }
+
+  // 當 DOM 加載完成後執行
+  document.addEventListener("DOMContentLoaded", function () {
+    console.log("DOM Content Loaded - Print Labels Page");
+
+    // 清空所有欄位值
+    clearAllFields();
+
+    // 載入分店資料
+    loadStores();
+
+    // 載入打印記錄
+    loadPrintRecords();
+
+    // 從URL參數載入預約資料
+    const urlParams = new URLSearchParams(window.location.search);
+    const appointmentId = urlParams.get("appointment_id");
+    const memberId = urlParams.get("member_id");
+
+    console.log(
+      "URL Parameters - appointment_id:",
+      appointmentId,
+      "member_id:",
+      memberId
+    );
+
+    if (appointmentId) {
+      console.log("Loading appointment data for ID:", appointmentId);
+      loadAppointmentData(appointmentId);
+    }
+
+    // 綁定事件監聽器
+    bindEventListeners();
+
+    // 初始化相機功能
+    initCamera();
+  });
+
+  // 頁面載入時檢查URL參數並重置表單
+  document.addEventListener("DOMContentLoaded", function () {
+    console.log("Print labels page loaded");
+
+    // 檢查URL參數
+    const urlParams = new URLSearchParams(window.location.search);
+    const hasAppointmentId = urlParams.has("appointment_id");
+    const hasMemberId = urlParams.has("member_id");
+
+    console.log("URL parameters:", {
+      appointment_id: urlParams.get("appointment_id"),
+      member_id: urlParams.get("member_id"),
+      hasAppointmentId: hasAppointmentId,
+      hasMemberId: hasMemberId,
+    });
+
+    // 如果沒有appointment_id和member_id參數，重置所有表單
+    if (!hasAppointmentId && !hasMemberId) {
+      console.log("No appointment or member parameters found, resetting form");
+      // 延遲執行重置，確保所有元素都已加載
+      setTimeout(() => {
+        resetForm();
+      }, 100);
+    }
+  });
+
+  // 測試Modal字段值的函數
+  function testModalFields() {
+    console.log("=== 測試Modal字段值 ===");
+
+    const modalFields = {
+      chineseCode: document.getElementById("chineseCode"),
+      nameZh: document.getElementById("nameZh"),
+      nameEn: document.getElementById("nameEn"),
+      dobField: document.getElementById("dobField"),
+      gender: document.getElementById("gender"),
+      idNumber: document.getElementById("idNumber"),
+    };
+
+    console.log("Modal字段存在性檢查:");
+    Object.keys(modalFields).forEach((key) => {
+      const field = modalFields[key];
+      console.log(`- ${key}:`, {
+        exists: !!field,
+        value: field ? field.value : "N/A",
+        type: field ? field.type || field.tagName : "N/A",
+      });
+    });
+
+    // 測試設置值
+    console.log("測試設置Modal字段值:");
+    if (modalFields.nameZh) {
+      modalFields.nameZh.value = "測試中文姓名";
+      console.log("✅ 設置中文姓名成功");
+    }
+    if (modalFields.nameEn) {
+      modalFields.nameEn.value = "TEST ENGLISH NAME";
+      console.log("✅ 設置英文姓名成功");
+    }
+    if (modalFields.dobField) {
+      modalFields.dobField.value = "1990-01-01";
+      console.log("✅ 設置出生日期成功");
+    }
+    if (modalFields.gender) {
+      modalFields.gender.value = "M";
+      console.log("✅ 設置性別成功");
+    }
+    if (modalFields.idNumber) {
+      modalFields.idNumber.value = "A123456(7)";
+      console.log("✅ 設置證件號碼成功");
+    }
+
+    // 再次檢查值
+    console.log("設置後的Modal字段值:");
+    Object.keys(modalFields).forEach((key) => {
+      const field = modalFields[key];
+      if (field) {
+        console.log(`- ${key}: "${field.value}"`);
+      }
+    });
+
+    return modalFields;
+  }
+
+  // 測試會員搜尋功能
+  function testMemberSearch() {
+    console.log("=== 開始測試會員搜尋 ===");
+
+    // 測試特定記錄
+    const testIdType = "香港身份證";
+    const testIdNumber = "A6543(3)";
+
+    console.log(
+      `測試搜尋: 證件類別="${testIdType}", 證件號碼="${testIdNumber}"`
+    );
+
+    // 調用測試API
+    fetch(`/api/test_member_search`)
+      .then((response) => response.json())
+      .then((data) => {
+        console.log("測試API回應:", data);
+
+        if (data.success) {
+          console.log("測試參數:", data.test_params);
+          console.log("所有會員記錄 (前50筆):", data.all_members);
+          console.log("精確匹配結果:", data.exact_matches);
+          console.log("部分匹配結果:", data.partial_matches);
+
+          // 顯示結果在頁面上
+          alert(
+            `測試結果:\n` +
+              `精確匹配: ${data.exact_matches.length} 筆\n` +
+              `部分匹配: ${data.partial_matches.length} 筆\n` +
+              `請查看瀏覽器控制台獲取詳細信息`
+          );
+        } else {
+          console.error("測試API失敗:", data.error);
+          alert("測試API失敗: " + data.error);
+        }
+      })
+      .catch((error) => {
+        console.error("測試API錯誤:", error);
+        alert("測試API錯誤: " + error.message);
+      });
+  }
+
+  // 綁定測試按鈕事件
+  document.addEventListener("DOMContentLoaded", function () {
+    const testBtn = document.getElementById("testMemberSearchBtn");
+    if (testBtn) {
+      testBtn.addEventListener("click", testMemberSearch);
+    }
+  });
+
+  // 綁定證件類別和證件號碼欄位的所有事件，自動查詢會員
+  function bindMemberCheckEvents() {
+    const idTypeSelect = document.querySelector('select[name="id_type"]');
+    const idNumberField = document.querySelector('input[name="id_number"]');
+    const events = [
+      "input",
+      "change",
+      "blur",
+      "paste",
+      "keyup",
+      "keydown",
+      "propertychange",
+    ];
+    if (idTypeSelect) {
+      events.forEach((evt) => {
+        idTypeSelect.addEventListener(evt, checkMemberInfo);
+      });
+    }
+    if (idNumberField) {
+      events.forEach((evt) => {
+        idNumberField.addEventListener(evt, checkMemberInfo);
+      });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    // ...原有代碼...
+    bindMemberCheckEvents(); // 新增自動會員查詢事件綁定
+    setTimeout(bindMemberCheckEvents, 200); // 再次延遲綁定，確保元素已載入
+  });
+
+  // 監聽 modal 事件，管理 aria-hidden 和 backdrop
+  document.addEventListener("DOMContentLoaded", function () {
+    const scanIdModalEl = document.getElementById("scanIdModal");
+    if (scanIdModalEl) {
+      // 當 modal 顯示時，移除 aria-hidden
+      scanIdModalEl.addEventListener("show.bs.modal", function () {
+        console.log("📱 Modal 正在顯示，移除 aria-hidden");
+        this.removeAttribute("aria-hidden");
+      });
+
+      // 當 modal 顯示完成後，確保 aria-hidden 已移除
+      scanIdModalEl.addEventListener("shown.bs.modal", function () {
+        console.log("📱 Modal 已顯示完成");
+        this.removeAttribute("aria-hidden");
+      });
+
+      // 當 modal 開始隱藏時，設置 aria-hidden
+      scanIdModalEl.addEventListener("hide.bs.modal", function () {
+        console.log("📱 Modal 正在隱藏，設置 aria-hidden");
+        this.setAttribute("aria-hidden", "true");
+      });
+
+      // 當 modal 完全隱藏後，清理 backdrop
+      scanIdModalEl.addEventListener("hidden.bs.modal", function () {
+        console.log("📱 Modal 已完全隱藏，清理 backdrop");
+        this.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("modal-open");
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+        const backdrops = document.querySelectorAll(".modal-backdrop");
+        backdrops.forEach((bd) => bd.parentNode.removeChild(bd));
+      });
+    }
+  });
+
+  const idNumberField = document.querySelector('input[name="id_number"]');
+  if (idNumberField) {
+    idNumberField.value = idNumber;
+    setTimeout(() => {
+      checkMemberInfo();
+      console.log("checkMemberInfo called after setTimeout");
+    }, 0);
+  }
+
+  // 回填popup的證件類別與證件號碼到主表單，然後延遲呼叫 checkMemberInfo
+
+  function applySectionCrudPermissions(section) {
+    fetch("/api/my_permissions")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          const perms = data.permissions;
+          const sectionPermissions = perms[section] || [];
+
+          // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+          const hasOnlyView =
+            sectionPermissions.length === 1 &&
+            sectionPermissions.includes("view");
+
+          if (!sectionPermissions.includes("create") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-create-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!sectionPermissions.includes("update") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-edit-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!sectionPermissions.includes("delete") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-delete-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+        }
+      });
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    applySectionCrudPermissions("print_labels");
+  });
+
+  // 頁面載入時自動設置分店下拉選單
+  window.addEventListener("DOMContentLoaded", function () {
+    fetch("/api/my_permissions")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.user_info && data.user_info.store_id) {
+          const storeId = data.user_info.store_id;
+          const filterStore = document.getElementById("filterStore");
+          if (filterStore) {
+            filterStore.value = storeId;
+            filterStore.disabled = true; // 禁用選擇
+          }
+        }
+      });
+  });
+
+  // 验证出生日期年份必须是4位数
+  function validateBirthdayYear(input) {
+    if (!input.value) return;
+    
+    const dateValue = input.value;
+    const year = parseInt(dateValue.split('-')[0]);
+    
+    // 检查年份是否是4位数（1000-9999）
+    if (isNaN(year) || year < 1000 || year > 9999) {
+      input.setCustomValidity('年份必须是4位数（1000-9999）');
+      input.reportValidity();
+      // 清空无效值
+      input.value = '';
+    } else {
+      input.setCustomValidity('');
+    }
+  }
+</script>
+{% endblock %}

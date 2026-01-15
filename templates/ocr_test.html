@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OCR測試頁面</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      .result-box {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        padding: 1rem;
+        margin: 1rem 0;
+      }
+      .field-result {
+        background-color: #e7f3ff;
+        border-left: 4px solid #007bff;
+        padding: 0.5rem 1rem;
+        margin: 0.5rem 0;
+      }
+      #imagePreview {
+        max-width: 100%;
+        max-height: 400px;
+        border: 2px dashed #ddd;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container my-5">
+      <h1 class="text-center mb-4">🔍 OCR 測試工具</h1>
+
+      <div class="row">
+        <div class="col-md-6">
+          <h3>上傳身份證圖片</h3>
+          <div class="mb-3">
+            <input
+              type="file"
+              class="form-control"
+              id="imageFile"
+              accept="image/*"
+            />
+          </div>
+
+          <div class="mb-3">
+            <img id="imagePreview" style="display: none" class="w-100" />
+          </div>
+
+          <div class="d-grid gap-2">
+            <button class="btn btn-primary btn-lg" onclick="runOCR()">
+              🔍 開始 OCR 識別
+            </button>
+            <button class="btn btn-warning" onclick="runDebugOCR()">
+              🐛 調試模式 OCR
+            </button>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <h3>識別結果</h3>
+          <div id="ocrResults" class="result-box">
+            <p class="text-muted">請上傳圖片並點擊識別按鈕</p>
+          </div>
+
+          <h4>提取的字段</h4>
+          <div id="extractedFields" class="result-box">
+            <p class="text-muted">等待識別結果...</p>
+          </div>
+
+          <div id="debugInfo" style="display: none">
+            <h4>調試信息</h4>
+            <div class="result-box">
+              <pre id="debugContent"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // 圖片預覽
+      document
+        .getElementById("imageFile")
+        .addEventListener("change", function (e) {
+          const file = e.target.files[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+              const img = document.getElementById("imagePreview");
+              img.src = e.target.result;
+              img.style.display = "block";
+            };
+            reader.readAsDataURL(file);
+          }
+        });
+
+      // 將圖片轉換為base64
+      function getImageBase64() {
+        return new Promise((resolve, reject) => {
+          const file = document.getElementById("imageFile").files[0];
+          if (!file) {
+            reject("請先選擇圖片");
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            resolve(e.target.result);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // 標準OCR識別
+      async function runOCR() {
+        try {
+          document.getElementById("ocrResults").innerHTML =
+            '<p class="text-info">正在識別中...</p>';
+          document.getElementById("extractedFields").innerHTML =
+            '<p class="text-info">正在提取字段...</p>';
+
+          const imageBase64 = await getImageBase64();
+
+          const response = await fetch("/api/ocr", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              image_base64: imageBase64,
+            }),
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            // 顯示結果
+            document.getElementById("ocrResults").innerHTML = `
+                        <h5>識別文字 (置信度: ${result.confidence}%)</h5>
+                        <div style="white-space: pre-wrap; font-family: monospace; background: white; padding: 1rem; border-radius: 4px;">
+                            ${result.text || "無法識別任何文字"}
+                        </div>
+                        <small class="text-muted">嘗試了 ${
+                          result.methods_tried
+                        } 種方法 | 字段成功率: ${
+              result.field_success_rate
+            }%</small>
+                    `;
+
+            // 顯示提取的字段
+            const fields = result.extracted_fields || {};
+            const fieldsHtml = Object.entries(fields)
+              .map(([key, value]) => {
+                const fieldNames = {
+                  english_name: "英文姓名",
+                  chinese_name: "中文姓名",
+                  birth_date: "出生日期",
+                  gender: "性別",
+                  id_number: "身份證號碼",
+                };
+                const fieldName = fieldNames[key] || key;
+                const status = value ? "✅" : "❌";
+                return `
+                            <div class="field-result">
+                                <strong>${status} ${fieldName}:</strong> ${
+                  value || "未識別"
+                }
+                            </div>
+                        `;
+              })
+              .join("");
+
+            document.getElementById("extractedFields").innerHTML =
+              fieldsHtml || '<p class="text-muted">未提取到任何字段</p>';
+          } else {
+            document.getElementById("ocrResults").innerHTML = `
+                        <div class="alert alert-danger">
+                            <strong>識別失敗:</strong> ${result.error}
+                        </div>
+                    `;
+          }
+        } catch (error) {
+          console.error("OCR錯誤:", error);
+          document.getElementById("ocrResults").innerHTML = `
+                    <div class="alert alert-danger">
+                        <strong>錯誤:</strong> ${error.message}
+                    </div>
+                `;
+        }
+      }
+
+      // 調試模式OCR
+      async function runDebugOCR() {
+        try {
+          document.getElementById("debugInfo").style.display = "block";
+          document.getElementById("debugContent").textContent = "正在調試中...";
+
+          const imageBase64 = await getImageBase64();
+
+          const response = await fetch("/api/ocr_debug", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              image_base64: imageBase64,
+            }),
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            document.getElementById("debugContent").textContent =
+              JSON.stringify(result, null, 2);
+          } else {
+            document.getElementById(
+              "debugContent"
+            ).textContent = `調試失敗: ${result.error}`;
+          }
+        } catch (error) {
+          document.getElementById(
+            "debugContent"
+          ).textContent = `調試錯誤: ${error.message}`;
+        }
+      }
+    </script>
+  </body>
+</html>

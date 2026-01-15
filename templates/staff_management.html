@@ -1,0 +1,732 @@
+{% extends 'base.html' %}
+{% block title %}休假員工資料{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0"><i class="bi bi-person-vcard"></i> 休假員工資料</h2>
+        <button class="btn btn-primary btn-create-staff_leave_category_management" id="addDutyRecordBtn">
+            <i class="bi bi-plus-circle"></i> 新增休假記錄
+        </button>
+    </div>
+    <div class="row align-items-center mb-3">
+        <div class="col text-center">
+            <span id="leaveCurrentDateDisplay" class="fw-bold" style="font-size:1.5rem;">
+                <span id="leaveCurrentDate"></span>
+                <span style="position:relative;display:inline-block;">
+                    <button class="btn btn-link p-0 ms-2 align-baseline" id="leaveCalendarPickerBtn" type="button" style="vertical-align:baseline;z-index:2;position:relative;"><i class="bi bi-calendar" style="font-size:1.3em;"></i></button>
+                    <input type="date" id="leaveCalendarPickerInput" style="position:absolute;top:0;left:0;width:32px;height:32px;opacity:0;z-index:3;cursor:pointer;" onchange="onLeaveCalendarPicked(this.value)">
+                </span>
+            </span>
+        </div>
+        <div class="col-auto text-end">
+            <div class="btn-group">
+                <button class="btn btn-outline-secondary" onclick="leaveNavigateDate(-1)"><i class="bi bi-chevron-left"></i></button>
+                <button class="btn btn-outline-secondary" onclick="goToLeaveToday()">今天</button>
+                <button class="btn btn-outline-secondary" onclick="leaveNavigateDate(1)"><i class="bi bi-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-hover table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>員工編號</th>
+                        <th>姓名(中文)</th>
+                        <th>職位</th>
+                        <th>開始休假日期</th>
+                        <th>結束休假日期</th>
+                        <th>休假項目</th>
+                        <th>開始時段</th>
+                        <th>結束時段</th>
+                        <th style="width:120px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="dutyStaffTableBody">
+                    <!-- JS 動態渲染 -->
+                </tbody>
+            </table>
+            <!-- 分頁控制區域 -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <span class="text-muted" id="dutyStaffRecordInfo">顯示第 1-8 筆，共 0 筆記錄</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted" id="dutyStaffPaginationInfo">第 1 頁，共 1 頁</span>
+                    <button class="btn btn-outline-secondary btn-sm" id="dutyStaffPrevBtn" onclick="changeDutyStaffPage(-1)">
+                        <i class="bi bi-chevron-left"></i> 上一頁
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" id="dutyStaffNextBtn" onclick="changeDutyStaffPage(1)">
+                        下一頁 <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 休假類別區塊 -->
+    <div class="card mt-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="bi bi-calendar-x"></i> 休假類別</h5>
+        </div>
+        <div class="card-body">
+            <div class="mb-2">
+                <button class="btn btn-outline-primary btn-sm me-2 btn-create-staff_leave_category_management" onclick="addLeaveType()" type="button"><i class="bi bi-plus"></i> 新增休假項目</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0" id="leaveTypeTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width:120px;">休假代號</th>
+                            <th style="min-width:120px;">休假項目</th>
+                            <th style="width:120px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaveTypeTableBody">
+                        <!-- JS 動態渲染 -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- 分頁控制區域 -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <span class="text-muted" id="leaveTypeRecordInfo">顯示第 1-8 筆，共 0 筆記錄</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted" id="leaveTypePaginationInfo">第 1 頁，共 1 頁</span>
+                    <button class="btn btn-outline-secondary btn-sm" id="leaveTypePrevBtn" onclick="changeLeaveTypePage(-1)">
+                        <i class="bi bi-chevron-left"></i> 上一頁
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" id="leaveTypeNextBtn" onclick="changeLeaveTypePage(1)">
+                        下一頁 <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 新增休假項目 Modal -->
+<div class="modal fade" id="addLeaveTypeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增休假項目</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addLeaveTypeForm" onsubmit="return handleLeaveTypeFormSubmit(event)">
+                    <div class="mb-3">
+                        <label class="form-label">休假代號 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="leave_code" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">休假項目 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="leave_name" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">新增</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 新增休假記錄 Modal -->
+<div class="modal fade" id="addDutyRecordModal" tabindex="-1">
+  <div class="modal-dialog modal-xl" style="max-width: 62.5vw;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">新增休假記錄</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addDutyRecordForm">
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="form-label">員工編號 <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="text" class="form-control" name="staff_code" id="dutyStaffCodeInput" placeholder="請輸入員工編號或姓名搜尋" autocomplete="off" required>
+                <button class="btn btn-outline-secondary" type="button" id="searchStaffCodeBtn">搜尋</button>
+              </div>
+              <div class="list-group position-absolute w-100" id="staffCodeSearchResult" style="z-index:1055;display:none;"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">姓名(中文) <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="name_zh" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">職位</label>
+              <input type="text" class="form-control" name="position">
+            </div>
+          </div>
+          <div class="row mb-3">
+            <div class="col-md-3">
+              <label class="form-label">開始休假日期 <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="leave_start_date" required>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">結束休假日期</label>
+              <input type="date" class="form-control" name="leave_end_date">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">休假項目 <span class="text-danger">*</span></label>
+              <select class="form-select" name="leave_type" id="dutyLeaveTypeSelect" required>
+                <option value="">請選擇</option>
+              </select>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <div class="col-md-2">
+              <label class="form-label">開始時段</label>
+              <select class="form-select" name="leave_start_period" id="leaveStartPeriodSelect"></select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">結束時段</label>
+              <select class="form-select" name="leave_end_period" id="leaveEndPeriodSelect"></select>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="saveDutyRecordBtn">儲存</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let editingLeaveTr = null;
+let editingLeaveId = null;
+let editingDutyStaffId = null;
+let dutyStaffCurrentPage = 1;
+let dutyStaffPageSize = 8;
+let dutyStaffRawData = [];
+let leaveTypeCurrentPage = 1;
+let leaveTypePageSize = 8;
+let leaveTypeRawData = [];
+
+function renderLeaveTypes() {
+    const tbody = document.getElementById('leaveTypeTableBody');
+    tbody.innerHTML = '';
+    if (!leaveTypeRawData.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted">暫無資料</td></tr>`;
+        updateLeaveTypePagination();
+        return;
+    }
+    
+    // 分頁
+    const total = leaveTypeRawData.length;
+    const startIndex = (leaveTypeCurrentPage - 1) * leaveTypePageSize;
+    const endIndex = Math.min(startIndex + leaveTypePageSize, total);
+    const pageData = leaveTypeRawData.slice(startIndex, endIndex);
+    
+    pageData.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.dataset.id = row.id;
+        tr.innerHTML = `<td>${row.code}</td><td>${row.name}</td><td><div class='d-flex gap-2'><button class='btn btn-outline-primary btn-edit-staff_leave_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;' onclick='editLeaveType(this)'><i class='bi bi-pencil me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>編輯</span></button><button class='btn btn-outline-danger btn-delete-staff_leave_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;' onclick='deleteLeaveType(this)'><i class='bi bi-trash me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>刪除</span></button></div></td>`;
+        tbody.appendChild(tr);
+    });
+    // 渲染完畢後呼叫權限過濾
+    applySectionCrudPermissions('staff_leave_category', 'staff_leave');
+    updateLeaveTypePagination();
+}
+
+function updateLeaveTypePagination() {
+    const total = leaveTypeRawData.length;
+    const totalPages = Math.ceil(total / leaveTypePageSize);
+    const paginationInfo = document.getElementById('leaveTypePaginationInfo');
+    const prevBtn = document.getElementById('leaveTypePrevBtn');
+    const nextBtn = document.getElementById('leaveTypeNextBtn');
+    const recordInfo = document.getElementById('leaveTypeRecordInfo');
+
+    paginationInfo.textContent = `第 ${leaveTypeCurrentPage} 頁，共 ${totalPages} 頁`;
+
+    let start = total === 0 ? 0 : (leaveTypeCurrentPage - 1) * leaveTypePageSize + 1;
+    let end = Math.min(leaveTypeCurrentPage * leaveTypePageSize, total);
+    recordInfo.textContent = `顯示第 ${start}-${end} 筆，共 ${total} 筆記錄`;
+
+    prevBtn.disabled = leaveTypeCurrentPage <= 1;
+    nextBtn.disabled = leaveTypeCurrentPage >= totalPages;
+}
+
+function changeLeaveTypePage(direction) {
+    const total = leaveTypeRawData.length;
+    const totalPages = Math.ceil(total / leaveTypePageSize);
+    const newPage = leaveTypeCurrentPage + direction;
+    if (newPage >= 1 && newPage <= totalPages) {
+        leaveTypeCurrentPage = newPage;
+        renderLeaveTypes();
+    }
+}
+
+function loadLeaveTypes() {
+    fetch('/api/leave_types').then(res => res.json()).then(res => {
+        if (res.success) {
+            leaveTypeRawData = res.data || [];
+            renderLeaveTypes();
+        } else {
+            leaveTypeRawData = [];
+            renderLeaveTypes();
+        }
+    }).catch(error => {
+        console.error('loadLeaveTypes error:', error);
+        leaveTypeRawData = [];
+        renderLeaveTypes();
+    });
+}
+window.addEventListener('DOMContentLoaded', loadLeaveTypes);
+
+function editLeaveType(btn) {
+    var tr = btn.closest('tr');
+    var code = tr.children[0].textContent.trim();
+    var name = tr.children[1].textContent.trim();
+    editingLeaveId = tr.dataset.id;
+    document.getElementById('addLeaveTypeForm').leave_code.value = code;
+    document.getElementById('addLeaveTypeForm').leave_name.value = name;
+    document.getElementById('addLeaveTypeForm').leave_code.readOnly = true;
+    document.querySelector('#addLeaveTypeModal .modal-title').textContent = '編輯休假項目';
+    document.querySelector('#addLeaveTypeModal .btn-primary').textContent = '儲存';
+    var modal = new bootstrap.Modal(document.getElementById('addLeaveTypeModal'));
+    modal.show();
+}
+function deleteLeaveType(btn) {
+    var tr = btn.closest('tr');
+    var id = tr.dataset.id;
+    if (!confirm('確定要刪除此休假類別？')) return;
+    fetch(`/api/leave_types/${id}`, {method:'DELETE'}).then(res=>res.json()).then(res=>{
+        if(res.success) {
+            // 檢查是否需要調整頁面
+            const total = leaveTypeRawData.length;
+            const totalPages = Math.ceil(total / leaveTypePageSize);
+            if (leaveTypeCurrentPage > totalPages && totalPages > 0) {
+                leaveTypeCurrentPage = totalPages;
+            }
+            loadLeaveTypes();
+        } else {
+            alert(res.error||'刪除失敗');
+        }
+    });
+}
+function addLeaveType() {
+    var modal = new bootstrap.Modal(document.getElementById('addLeaveTypeModal'));
+    document.getElementById('addLeaveTypeForm').reset();
+    document.getElementById('addLeaveTypeForm').leave_code.readOnly = false;
+    document.querySelector('#addLeaveTypeModal .modal-title').textContent = '新增休假項目';
+    document.querySelector('#addLeaveTypeModal .btn-primary').textContent = '新增';
+    editingLeaveId = null;
+    modal.show();
+}
+function handleLeaveTypeFormSubmit(e) {
+    e.preventDefault();
+    var form = document.getElementById('addLeaveTypeForm');
+    var code = form.leave_code.value.trim();
+    var name = form.leave_name.value.trim();
+    if (!code || !name) {
+        alert('請填寫所有欄位');
+        return false;
+    }
+    if (form.leave_code.readOnly && editingLeaveId) {
+        // 編輯
+        fetch(`/api/leave_types/${editingLeaveId}`, {
+            method: 'PUT',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({name})
+        }).then(res=>res.json()).then(res=>{
+            if(res.success) {
+                // 編輯成功後保持在當前頁面
+                loadLeaveTypes();
+                bootstrap.Modal.getInstance(document.getElementById('addLeaveTypeModal')).hide();
+                form.leave_code.readOnly = false;
+                editingLeaveId = null;
+            } else {
+                alert(res.error||'更新失敗');
+            }
+        });
+    } else {
+        // 新增
+        fetch('/api/leave_types', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({code, name})
+        }).then(res=>res.json()).then(res=>{
+            if(res.success) {
+                // 新增成功後重置到第一頁並重新載入資料
+                leaveTypeCurrentPage = 1;
+                loadLeaveTypes();
+                bootstrap.Modal.getInstance(document.getElementById('addLeaveTypeModal')).hide();
+                form.leave_code.readOnly = false;
+                editingLeaveId = null;
+            } else {
+                alert(res.error||'新增失敗');
+            }
+        });
+    }
+    return false;
+}
+
+// 休假員工資料串接API
+function loadDutyStaffRecords() {
+    fetch('/api/duty_staff_records')
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                dutyStaffRawData = res.data;
+                renderDutyStaffTable();
+            } else {
+                dutyStaffRawData = [];
+                renderDutyStaffTable();
+            }
+        });
+}
+
+function renderDutyStaffTable() {
+    const tbody = document.getElementById('dutyStaffTableBody');
+    tbody.innerHTML = '';
+    
+    // 過濾只顯示 leaveCurrentDate 在休假範圍內的紀錄
+    const y = leaveCurrentDate.getFullYear();
+    const m = String(leaveCurrentDate.getMonth()+1).padStart(2,'0');
+    const d = String(leaveCurrentDate.getDate()).padStart(2,'0');
+    const currentStr = `${y}-${m}-${d}`;
+    const filtered = dutyStaffRawData.filter(row => {
+        if(!row.leave_start_date) return false;
+        const start = row.leave_start_date;
+        const end = row.leave_end_date || row.leave_start_date;
+        return currentStr >= start && currentStr <= end;
+    });
+    
+    if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">暫無資料</td></tr>`;
+        updateDutyStaffPagination(filtered);
+        return;
+    }
+    
+    // 分頁
+    const total = filtered.length;
+    const startIndex = (dutyStaffCurrentPage - 1) * dutyStaffPageSize;
+    const endIndex = Math.min(startIndex + dutyStaffPageSize, total);
+    const pageData = filtered.slice(startIndex, endIndex);
+    
+    pageData.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${row.staff_code||''}</td>
+            <td>${row.name_zh||''}</td>
+            <td>${row.position||''}</td>
+            <td>${row.leave_start_date||''}</td>
+            <td>${row.leave_end_date||''}</td>
+            <td>${row.leave_type||''}</td>
+            <td>${row.leave_start_period||''}</td>
+            <td>${row.leave_end_period||''}</td>
+            <td><div class='d-flex gap-1'>
+                <button class='btn btn-outline-primary btn-edit-staff_leave_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;' onclick='editDutyStaffRecord(${row.id})'><i class='bi bi-pencil me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>編輯</span></button>
+                <button class='btn btn-outline-danger btn-delete-staff_leave_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;' onclick='deleteDutyStaffRecord(${row.id})'><i class='bi bi-trash me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>刪除</span></button>
+            </div></td>
+        `;
+        tbody.appendChild(tr);
+    });
+    
+    // 渲染完畢後呼叫權限過濾
+    applySectionCrudPermissions('staff_leave_category', 'staff_leave');
+    updateDutyStaffPagination(filtered);
+}
+
+function updateDutyStaffPagination(data) {
+    const total = data.length;
+    const totalPages = Math.ceil(total / dutyStaffPageSize);
+    const paginationInfo = document.getElementById('dutyStaffPaginationInfo');
+    const prevBtn = document.getElementById('dutyStaffPrevBtn');
+    const nextBtn = document.getElementById('dutyStaffNextBtn');
+    const recordInfo = document.getElementById('dutyStaffRecordInfo');
+
+    paginationInfo.textContent = `第 ${dutyStaffCurrentPage} 頁，共 ${totalPages} 頁`;
+
+    let start = total === 0 ? 0 : (dutyStaffCurrentPage - 1) * dutyStaffPageSize + 1;
+    let end = Math.min(dutyStaffCurrentPage * dutyStaffPageSize, total);
+    recordInfo.textContent = `顯示第 ${start}-${end} 筆，共 ${total} 筆記錄`;
+
+    prevBtn.disabled = dutyStaffCurrentPage <= 1;
+    nextBtn.disabled = dutyStaffCurrentPage >= totalPages;
+}
+
+function changeDutyStaffPage(direction) {
+    const y = leaveCurrentDate.getFullYear();
+    const m = String(leaveCurrentDate.getMonth()+1).padStart(2,'0');
+    const d = String(leaveCurrentDate.getDate()).padStart(2,'0');
+    const currentStr = `${y}-${m}-${d}`;
+    const filtered = dutyStaffRawData.filter(row => {
+        if(!row.leave_start_date) return false;
+        const start = row.leave_start_date;
+        const end = row.leave_end_date || row.leave_start_date;
+        return currentStr >= start && currentStr <= end;
+    });
+    
+    const total = filtered.length;
+    const totalPages = Math.ceil(total / dutyStaffPageSize);
+    const newPage = dutyStaffCurrentPage + direction;
+    if (newPage >= 1 && newPage <= totalPages) {
+        dutyStaffCurrentPage = newPage;
+        renderDutyStaffTable();
+    }
+}
+
+function deleteDutyStaffRecord(id) {
+    if (!confirm('確定要刪除此紀錄？')) return;
+    fetch(`/api/duty_staff_records/${id}`, {method:'DELETE'})
+        .then(res=>res.json())
+        .then(res=>{
+            if(res.success) loadDutyStaffRecords();
+            else alert('刪除失敗');
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadDutyStaffRecords();
+    // 頁面載入時呼叫權限過濾
+    applySectionCrudPermissions('staff_leave_category', 'staff_leave');
+});
+
+document.getElementById('addDutyRecordBtn').onclick = function() {
+  document.getElementById('addDutyRecordForm').reset();
+  editingDutyStaffId = null;
+  loadLeaveTypeOptions();
+  document.querySelector('#addDutyRecordModal .modal-title').textContent = '新增休假記錄';
+  var modal = new bootstrap.Modal(document.getElementById('addDutyRecordModal'));
+  modal.show();
+};
+
+document.getElementById('saveDutyRecordBtn').onclick = function() {
+  const form = document.getElementById('addDutyRecordForm');
+  const staff_code = form.staff_code.value.trim();
+  const name_zh = form.name_zh.value.trim();
+  const leave_start_date = form.leave_start_date.value.trim();
+  const leave_type = form.leave_type.value.trim();
+  const leave_start_period = document.getElementById('leaveStartPeriodSelect').value;
+  const leave_end_period = document.getElementById('leaveEndPeriodSelect').value;
+  let missing = [];
+  if (!staff_code) missing.push('員工編號');
+  if (!name_zh) missing.push('姓名(中文)');
+  if (!leave_start_date) missing.push('開始休假日期');
+  if (!leave_type) missing.push('休假項目');
+  if (!leave_start_period) missing.push('開始時段');
+  if (!leave_end_period) missing.push('結束時段');
+  if (missing.length) {
+    alert('請填寫：' + missing.join('、'));
+    return;
+  }
+  const payload = {
+    staff_code,
+    name_zh,
+    position: form.position.value.trim(),
+    leave_start_date,
+    leave_end_date: form.leave_end_date.value.trim(),
+    leave_type,
+    leave_start_period,
+    leave_end_period
+  };
+  if(editingDutyStaffId) {
+    fetch(`/api/duty_staff_records/${editingDutyStaffId}`, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    }).then(res=>res.json()).then(res=>{
+      if(res.success) {
+        bootstrap.Modal.getInstance(document.getElementById('addDutyRecordModal')).hide();
+        loadDutyStaffRecords();
+        editingDutyStaffId = null;
+      } else {
+        alert(res.error||'更新失敗');
+      }
+    });
+  } else {
+    fetch('/api/duty_staff_records', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    }).then(res=>res.json()).then(res=>{
+      if(res.success) {
+        // 新增後自動切換到該筆資料的開始休假日期並刷新
+        leaveCurrentDate = new Date(form.leave_start_date.value);
+        updateLeaveCurrentDateDisplay();
+        bootstrap.Modal.getInstance(document.getElementById('addDutyRecordModal')).hide();
+      } else {
+        alert(res.error||'儲存失敗');
+      }
+    });
+  }
+};
+// 員工搜尋功能
+let staffListCache = [];
+document.getElementById('searchStaffCodeBtn').onclick = function() {
+  const keyword = document.getElementById('dutyStaffCodeInput').value.trim();
+  if (!keyword) return;
+  fetch('/api/staff').then(res=>res.json()).then(res=>{
+    if(res.success) {
+      staffListCache = res.data.filter(row =>
+        (row.staff_code && row.staff_code.includes(keyword)) ||
+        (row.name_zh && row.name_zh.includes(keyword))
+      );
+      const resultBox = document.getElementById('staffCodeSearchResult');
+      if (staffListCache.length) {
+        resultBox.innerHTML = staffListCache.map(row =>
+          `<button type='button' class='list-group-item list-group-item-action' data-code='${row.staff_code}' data-name='${row.name_zh}' data-pos='${row.position||''}'>${row.staff_code} - ${row.name_zh} (${row.position||''})</button>`
+        ).join('');
+        resultBox.style.display = '';
+      } else {
+        resultBox.innerHTML = `<div class='list-group-item text-muted'>查無資料</div>`;
+        resultBox.style.display = '';
+      }
+    }
+  });
+};
+document.getElementById('staffCodeSearchResult').onclick = function(e) {
+  if (e.target && e.target.dataset.code) {
+    document.getElementById('dutyStaffCodeInput').value = e.target.dataset.code;
+    document.querySelector('#addDutyRecordForm [name="name_zh"]').value = e.target.dataset.name;
+    document.querySelector('#addDutyRecordForm [name="position"]').value = e.target.dataset.pos;
+    this.style.display = 'none';
+  }
+};
+document.getElementById('dutyStaffCodeInput').oninput = function() {
+  document.getElementById('staffCodeSearchResult').style.display = 'none';
+};
+// 載入休假類別到休假項目下拉選單
+function loadLeaveTypeOptions(selected) {
+  fetch('/api/leave_types').then(res=>res.json()).then(res=>{
+    const sel = document.getElementById('dutyLeaveTypeSelect');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">請選擇</option>';
+    if(res.success && res.data && res.data.length) {
+      res.data.forEach(row => {
+        sel.innerHTML += `<option value="${row.name}"${selected&&row.name===selected?' selected':''}>${row.name}</option>`;
+      });
+    }
+    if(selected) sel.value = selected;
+  });
+}
+document.getElementById('addDutyRecordBtn').addEventListener('click', function(){loadLeaveTypeOptions();fillPeriodOptions();});
+
+// 載入時段選項
+function fillPeriodOptions() {
+  const start = 9 * 60, end = 17 * 60 + 30;
+  const options = [];
+  for(let t = start; t <= end; t += 30) {
+    const h = String(Math.floor(t/60)).padStart(2,'0');
+    const m = String(t%60).padStart(2,'0');
+    options.push(`${h}:${m}`);
+  }
+  const sel1 = document.getElementById('leaveStartPeriodSelect');
+  const sel2 = document.getElementById('leaveEndPeriodSelect');
+  if(sel1) sel1.innerHTML = options.map(v=>`<option value="${v}">${v}</option>`).join('');
+  if(sel2) sel2.innerHTML = options.map(v=>`<option value="${v}">${v}</option>`).join('');
+}
+document.addEventListener('DOMContentLoaded', fillPeriodOptions);
+document.getElementById('addDutyRecordBtn').addEventListener('click', fillPeriodOptions);
+
+// 編輯功能預留
+function editDutyStaffRecord(id) {
+    fetch(`/api/duty_staff_records`)
+        .then(res => res.json())
+        .then(res => {
+            if(res.success && res.data) {
+                const row = res.data.find(r => r.id === id);
+                if(row) {
+                    editingDutyStaffId = id;
+                    const form = document.getElementById('addDutyRecordForm');
+                    form.staff_code.value = row.staff_code || '';
+                    form.name_zh.value = row.name_zh || '';
+                    form.position.value = row.position || '';
+                    form.leave_start_date.value = row.leave_start_date || '';
+                    form.leave_end_date.value = row.leave_end_date || '';
+                    document.getElementById('leaveStartPeriodSelect').value = row.leave_start_period || '';
+                    document.getElementById('leaveEndPeriodSelect').value = row.leave_end_period || '';
+                    // 先載入休假類別，再選中對應值
+                    loadLeaveTypeOptions(row.leave_type || '');
+                    document.querySelector('#addDutyRecordModal .modal-title').textContent = '編輯休假記錄';
+                    var modal = new bootstrap.Modal(document.getElementById('addDutyRecordModal'));
+                    modal.show();
+                }
+            }
+        });
+}
+
+// 日期顯示與切換
+function formatDate(date) {
+    const d = new Date(date);
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${y}年${m}月${day}日`;
+}
+let leaveCurrentDate = new Date();
+function updateLeaveCurrentDateDisplay() {
+    console.log('updateLeaveCurrentDateDisplay 被呼叫，leaveCurrentDate =', leaveCurrentDate);
+    document.getElementById('leaveCurrentDate').textContent = formatDate(leaveCurrentDate);
+    document.getElementById('leaveCalendarPickerInput').value = leaveCurrentDate.toISOString().split('T')[0];
+    loadDutyStaffRecords(); // 切換日期時自動刷新
+}
+function leaveNavigateDate(offset) {
+    leaveCurrentDate.setDate(leaveCurrentDate.getDate() + offset);
+    dutyStaffCurrentPage = 1; // 重置到第一頁
+    updateLeaveCurrentDateDisplay();
+}
+function goToLeaveToday() {
+    leaveCurrentDate = new Date();
+    dutyStaffCurrentPage = 1; // 重置到第一頁
+    updateLeaveCurrentDateDisplay();
+}
+document.getElementById('leaveCalendarPickerBtn').onclick = function() {
+    document.getElementById('leaveCalendarPickerInput').focus();
+};
+function onLeaveCalendarPicked(val) {
+    if(val) {
+        leaveCurrentDate = new Date(val);
+        dutyStaffCurrentPage = 1; // 重置到第一頁
+        updateLeaveCurrentDateDisplay();
+    }
+}
+document.addEventListener('DOMContentLoaded', updateLeaveCurrentDateDisplay);
+
+// 權限過濾函數
+function applySectionCrudPermissions(section, fallbackSection) {
+    fetch('/api/my_permissions')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const permissions = data.permissions;
+                let sectionPermissions = permissions[section];
+                if (!sectionPermissions || sectionPermissions.length === 0) {
+                    sectionPermissions = fallbackSection ? (permissions[fallbackSection] || []) : [];
+                }
+                
+                // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+                const hasOnlyView = sectionPermissions.length === 1 && sectionPermissions.includes('view');
+                
+                // create
+                document.querySelectorAll(`.btn-create-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('create') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+                // update
+                document.querySelectorAll(`.btn-edit-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('update') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+                // delete
+                document.querySelectorAll(`.btn-delete-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('delete') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+            }
+        })
+        .catch(error => {
+            console.error('獲取權限失敗:', error);
+        });
+}
+</script>
+{% endblock %} 

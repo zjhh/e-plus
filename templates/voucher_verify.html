@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}換領信驗證 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white text-center">
+                    <h4><i class="bi bi-qr-code-scan"></i> 換領信驗證</h4>
+                </div>
+                
+                {% if error %}
+                <div class="card-body text-center">
+                    <div class="alert alert-danger">
+                        <h5><i class="bi bi-exclamation-triangle"></i> 驗證失敗</h5>
+                        <p>{{ error }}</p>
+                    </div>
+                    <a href="{{ url_for('voucher_management') }}" class="btn btn-primary">
+                        <i class="bi bi-arrow-left"></i> 返回換領信管理
+                    </a>
+                </div>
+                {% else %}
+                <div class="card-body">
+                    <!-- 換領信信息 -->
+                    <div class="row mb-4">
+                        <div class="col-12 text-center">
+                            <h5 class="text-primary">{{ voucher.voucher_type }}</h5>
+                            <h3 class="text-success">${{ "%.2f"|format(voucher.value) }}</h3>
+                        </div>
+                    </div>
+                    
+                    <!-- 狀態顯示 -->
+                    <div class="row mb-3">
+                        <div class="col-12 text-center">
+                            {% if voucher.status == '未使用' %}
+                                <span class="badge bg-success fs-6 px-3 py-2">
+                                    <i class="bi bi-check-circle"></i> 可使用
+                                </span>
+                            {% elif voucher.status == '已使用' %}
+                                <span class="badge bg-secondary fs-6 px-3 py-2">
+                                    <i class="bi bi-check2-all"></i> 已使用
+                                </span>
+                            {% elif voucher.status == '已過期' %}
+                                <span class="badge bg-danger fs-6 px-3 py-2">
+                                    <i class="bi bi-x-circle"></i> 已過期
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- 詳細信息 -->
+                    <div class="table-responsive">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold text-muted">序列號:</td>
+                                <td>{{ voucher.serial_number }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">會員編號:</td>
+                                <td>{{ voucher.member_id }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">會員姓名:</td>
+                                <td>{{ voucher.member_name or '未知' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">發出日期:</td>
+                                <td>{{ voucher.issue_date }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">有效期限:</td>
+                                <td>{{ voucher.expiry_date }}</td>
+                            </tr>
+                            {% if voucher.use_date %}
+                            <tr>
+                                <td class="fw-bold text-muted">使用日期:</td>
+                                <td>{{ voucher.use_date }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if voucher.notes %}
+                            <tr>
+                                <td class="fw-bold text-muted">備注:</td>
+                                <td>{{ voucher.notes }}</td>
+                            </tr>
+                            {% endif %}
+                        </table>
+                    </div>
+                    
+                    <!-- 操作按鈕 -->
+                    <div class="text-center mt-4">
+                        {% if voucher.status == '未使用' %}
+                            <button class="btn btn-success btn-lg me-2" onclick="useVoucher('{{ voucher.serial_number }}')">
+                                <i class="bi bi-check-circle"></i> 使用換領信
+                            </button>
+                        {% endif %}
+                        
+                        <a href="{{ url_for('voucher_management') }}" class="btn btn-outline-primary">
+                            <i class="bi bi-arrow-left"></i> 返回管理頁面
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- 二維碼重新生成區域 -->
+            {% if voucher and not error %}
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-qr-code"></i> 二維碼</h6>
+                </div>
+                <div class="card-body text-center">
+                    <div id="qrcode-verify" class="mb-3"></div>
+                    <small class="text-muted">當前換領信的二維碼</small>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 使用確認模態框 -->
+<div class="modal fade" id="useVoucherModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">確認使用換領信</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>確定要使用這張換領信嗎？</p>
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    使用後將無法復原！
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="confirmUseBtn">
+                    <i class="bi bi-check-circle"></i> 確認使用
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- QR Code 生成庫 -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+<script>
+let currentSerial = null;
+
+// 使用換領信
+function useVoucher(serialNumber) {
+    currentSerial = serialNumber;
+    const modal = new bootstrap.Modal(document.getElementById('useVoucherModal'));
+    modal.show();
+    
+    document.getElementById('confirmUseBtn').onclick = async function() {
+        const btn = this;
+        const originalContent = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-hourglass-split"></i> 處理中...';
+        btn.disabled = true;
+        
+        try {
+            const response = await fetch('/api/voucher/' + serialNumber + '/use', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alert('換領信使用成功！');
+                location.reload();
+            } else {
+                alert('使用失敗: ' + result.error);
+            }
+        } catch (error) {
+            console.error('使用換領信失敗:', error);
+            alert('使用換領信時發生錯誤');
+        } finally {
+            btn.innerHTML = originalContent;
+            btn.disabled = false;
+            modal.hide();
+        }
+    };
+}
+
+// 生成驗證頁面的二維碼
+function generateVerifyQRCode() {
+    {% if voucher and not error %}
+    const qrContainer = document.getElementById('qrcode-verify');
+    const serialNumber = '{{ voucher.serial_number }}';
+    
+    const qrData = {
+        type: 'voucher',
+        serial: serialNumber,
+        issuer: 'E-Plus Beauty Center',
+        url: window.location.origin + '/voucher/verify/' + serialNumber,
+        timestamp: new Date().toISOString()
+    };
+    
+    const qrText = JSON.stringify(qrData);
+    
+    QRCode.toCanvas(qrText, {
+        width: 200,
+        height: 200,
+        colorDark: '#000000',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+    }, function (err, canvas) {
+        if (err) {
+            console.error('二維碼生成失敗:', err);
+            qrContainer.innerHTML = '<div class="text-danger">二維碼生成失敗</div>';
+            return;
+        }
+        
+        canvas.style.border = '1px solid #ddd';
+        canvas.style.borderRadius = '5px';
+        qrContainer.appendChild(canvas);
+    });
+    {% endif %}
+}
+
+// 頁面載入完成後生成二維碼
+document.addEventListener('DOMContentLoaded', function() {
+    generateVerifyQRCode();
+});
+</script>
+{% endblock %} 

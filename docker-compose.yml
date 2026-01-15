@@ -1,0 +1,44 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: chris0987/eplus-system:latest
+    container_name: e-plus
+    restart: unless-stopped
+    ports:
+      - "5500:5500"
+    volumes:
+      - eplus-sys-storage:/app/data
+      # 开发时可以挂载本地文件（生产环境建议注释掉）
+      # - ./app.py:/app/app.py
+      # - ./templates:/app/templates
+      # - ./static:/app/static
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=wuiXXUX3UaVNI5_qJNdN0r3Vwjz~gUcusdC4kqXqsDAfhWJ41JlRGW_10_EvCNmc
+      - DATABASE_PATH=/app/data/eplus_system.db
+      - PYTHONPATH=/app
+      - TZ=Asia/Hong_Kong
+      - SESSION_COOKIE_SECURE=true
+      - SESSION_COOKIE_SAMESITE=Lax
+      - PREFERRED_URL_SCHEME=https
+      - MAX_CONTENT_LENGTH=1048576000
+      - GUNICORN_WORKERS=2
+      - GUNICORN_LOG_LEVEL=info
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5500/"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 60s
+    networks:
+      - eplus-network
+
+volumes:
+  eplus-sys-storage:
+    external: true
+
+networks:
+  eplus-network:
+    driver: bridge

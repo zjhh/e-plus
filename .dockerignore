@@ -1,0 +1,64 @@
+# 排除macOS元数据文件
+._*
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# 排除虚拟环境目录
+.venv/
+venv/
+env/
+
+# 排除不必要的文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git/
+.mypy_cache/
+.pytest_cache/
+.hypothesis/
+
+# 排除开发文件
+*.md
+.gitignore
+README*
+test_*.py
+check_*.py
+fix_*.py
+debug_*.py
+*.bat
+*.sql
+
+# 保留必要的脚本文件
+!start.sh
+!init_app.py
+
+# 排除临时文件
+uploads/
+*.tmp
+*.temp
+
+# 排除其他数据库备份
+data/eplus_system_backup_*.db
+
+# 保留主数据库文件
+!eplus_system.db
+!data/eplus_system.db ._*
+.DS_Store
+__MACOSX

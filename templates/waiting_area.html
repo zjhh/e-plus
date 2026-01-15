@@ -1,0 +1,1143 @@
+{% extends "base.html" %} {% block title %}等候區 - E-Plus 管理系統{% endblock
+%} {% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-12">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2><i class="bi bi-clock-history"></i> 等候區</h2>
+      </div>
+
+      <!-- 篩選器區域 -->
+      <form
+        class="row g-2 align-items-end mb-2"
+        id="waitingAreaFilterForm"
+        autocomplete="off"
+      >
+        <div class="col-auto">
+          <label class="form-label mb-0">分店</label>
+          <select class="form-select form-select-sm" id="filterStoreSelect">
+            <option value="">全部</option>
+          </select>
+        </div>
+        <div class="col-auto">
+          <label class="form-label mb-0">客戶姓名</label>
+          <input
+            type="text"
+            class="form-control form-control-sm"
+            id="filterCustomerName"
+            placeholder="客戶姓名"
+          />
+        </div>
+        <div class="col-auto">
+          <label class="form-label mb-0">聯絡電話</label>
+          <input
+            type="text"
+            class="form-control form-control-sm"
+            id="filterPhone"
+            placeholder="聯絡電話"
+          />
+        </div>
+        <div class="col-auto">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            id="searchBtn"
+          >
+            篩選
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary ms-1"
+            id="resetBtn"
+          >
+            重置
+          </button>
+        </div>
+        <div class="col-auto ms-auto">
+          <button
+            type="button"
+            class="btn btn-sm btn-success"
+            id="processToBillingBtn"
+          >
+            <i class="bi bi-receipt"></i> 開單處理
+          </button>
+        </div>
+      </form>
+
+      <!-- 等候區表格 -->
+      <div class="card">
+        <div class="card-body p-2">
+          <div class="d-flex justify-content-end mb-2">
+            <button
+              class="btn btn-success btn-sm text-white btn-create-waiting_area"
+              id="exportWaitingAreaBtn"
+              style="border-color: white"
+            >
+              <i class="bi bi-download text-white"></i> 匯出
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table
+              class="table table-bordered table-hover table-sm"
+              style="font-size: 0.8rem"
+              id="waitingAreaTable"
+            >
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 70px">時段</th>
+                  <th style="width: 100px">證件號碼</th>
+                  <th style="width: 100px">中文名字</th>
+                  <th style="width: 100px">英文名字</th>
+                  <th style="width: 80px">會員編號</th>
+                  <th style="width: 60px">性別</th>
+                  <th style="width: 90px">聯絡電話</th>
+                  <th style="width: 150px">服務名稱</th>
+                  <th style="width: 90px">分配房間</th>
+                  <th style="width: 90px">consult</th>
+                  <th style="width: 100px">source</th>
+                  <th style="width: 120px">備註</th>
+                  <th style="width: 100px">狀態</th>
+                  <th style="width: 140px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="waitingAreaTableBody">
+                <tr>
+                  <td colspan="14" class="text-center text-muted">載入中...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 開單處理 Modal -->
+<div class="modal fade" id="processToBillingModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">開單處理</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="processToBillingForm">
+          <input type="hidden" id="processAppointmentId" />
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">會員編號</label>
+              <input
+                type="text"
+                class="form-control"
+                id="processMemberId"
+                readonly
+              />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">客戶姓名</label>
+              <input
+                type="text"
+                class="form-control"
+                id="processCustomerName"
+                readonly
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-2">
+            <div class="col-md-6">
+              <label class="form-label">聯絡電話</label>
+              <input
+                type="text"
+                class="form-control"
+                id="processPhone"
+                readonly
+              />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">服務名稱</label>
+              <input
+                type="text"
+                class="form-control"
+                id="processServiceName"
+                readonly
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-2">
+            <div class="col-md-6">
+              <label class="form-label">分店</label>
+              <input
+                type="text"
+                class="form-control"
+                id="processStoreName"
+                readonly
+              />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">開單日期</label>
+              <input type="date" class="form-control" id="processBillingDate" />
+            </div>
+          </div>
+          <div class="alert alert-info mt-3">
+            <i class="bi bi-info-circle"></i>
+            系統將自動創建發票，包含會員基本信息和服務信息。您可以在開單管理頁面中編輯發票項目和付款方式。
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="confirmProcessToBillingBtn"
+        >
+          <i class="bi bi-receipt"></i> 確認開單
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* 自定義樣式以確保緊湊佈局 */
+  .table-sm th,
+  .table-sm td {
+    padding: 0.3rem 0.5rem;
+    vertical-align: middle;
+  }
+
+  .card-body {
+    padding: 0.75rem;
+  }
+
+  .form-label.small {
+    font-size: 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  /* 確保表格在小螢幕上也能正常顯示 */
+  @media (max-width: 768px) {
+    .table-responsive {
+      font-size: 0.7rem;
+    }
+
+    .table-sm th,
+    .table-sm td {
+      padding: 0.2rem 0.3rem;
+    }
+
+    .btn-group-sm .btn {
+      padding: 0.2rem 0.4rem;
+      font-size: 0.7rem;
+    }
+  }
+
+  /* 優化統計卡片在小螢幕上的顯示 */
+  @media (max-width: 576px) {
+    .card-body {
+      padding: 0.5rem;
+    }
+
+    .card-title.small {
+      font-size: 0.65rem;
+    }
+
+    h5 {
+      font-size: 1rem;
+    }
+  }
+
+  /* 編輯預約 Modal 寬度 - 與預約管理頁面一致 */
+  .modal-dialog.modal-lg-110 {
+    max-width: 660px;
+  }
+  @media (min-width: 992px) {
+    .modal-dialog.modal-lg-110 {
+      max-width: 880px;
+    }
+  }
+</style>
+
+<!-- 編輯等候區預約 Modal -->
+<div class="modal fade" id="editWaitingAppointmentModal" tabindex="-1">
+  <div class="modal-dialog modal-lg-110">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">編輯預約</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="editWaitingAppointmentForm">
+          <input type="hidden" name="id" id="editWaitingAppointmentId" />
+          <div class="row g-3">
+            <div class="col-md-3 position-relative">
+              <label class="form-label"
+                >客戶姓名(中文) <span class="text-danger">*</span></label
+              >
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="customer_name"
+                  id="editWaitingCustomerName"
+                  placeholder="請輸入中文姓名搜尋"
+                  required
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="editWaitingSearchCustomerNameBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="editWaitingCustomerNameSearchResult"
+                class="list-group position-absolute w-100"
+                style="z-index: 1055; display: none"
+              ></div>
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">客戶姓名(英文)</label>
+              <input
+                type="text"
+                class="form-control"
+                name="customer_name_en"
+                id="editWaitingCustomerNameEn"
+                placeholder="請輸入英文姓名"
+                autocomplete="off"
+              />
+            </div>
+            <div class="col-md-2 position-relative">
+              <label class="form-label"
+                >性別 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                name="gender"
+                id="editWaitingGenderSelect"
+                required
+              >
+                <option value="">請選擇</option>
+                <option value="男">男</option>
+                <option value="女">女</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-2 position-relative">
+              <label class="form-label">預約類別</label>
+              <select
+                class="form-select"
+                name="appointment_category"
+                id="editWaitingAppointmentCategory"
+              >
+                <option value="報告">報告</option>
+                <option value="第一次">第一次</option>
+                <option value="診所套票">診所套票</option>
+                <option value="診所換領信">診所換領信</option>
+                <option value="體檢">體檢</option>
+              </select>
+            </div>
+            <div class="col-md-2 position-relative">
+              <label class="form-label">會員編號</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="member_id"
+                  id="editWaitingMemberId"
+                  placeholder="請輸入會員編號搜尋"
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="editWaitingSearchMemberIdBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="editWaitingMemberIdSearchResult"
+                class="list-group position-absolute w-100"
+                style="z-index: 1055; display: none"
+              ></div>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label">證件類別</label>
+              <select class="form-select" name="id_type" id="editWaitingIdType">
+                <option value="">請選擇</option>
+                <option value="香港身份證">香港身份證</option>
+                <option value="澳門身份證">澳門身份證</option>
+                <option value="中國身份證">中國身份證</option>
+                <option value="護照">護照</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label">證件號碼</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="id_number"
+                  id="editWaitingIdNumber"
+                  placeholder="請輸入證件號碼搜尋"
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="editWaitingSearchIdNumberBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="editWaitingIdNumberSearchResult"
+                class="list-group position-absolute w-100"
+                style="z-index: 1055; display: none"
+              ></div>
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label">出生日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="birthday"
+                id="editWaitingBirthday"
+                min="1000-01-01"
+                max="9999-12-31"
+                oninput="validateBirthdayYear(this)"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >聯絡電話 <span class="text-danger">*</span></label
+              >
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="customer_phone"
+                  id="editWaitingCustomerPhone"
+                  placeholder="請輸入電話搜尋"
+                  required
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="editWaitingSearchCustomerPhoneBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="editWaitingCustomerPhoneSearchResult"
+                class="list-group position-absolute w-100"
+                style="z-index: 1055; display: none"
+              ></div>
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >分店 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                name="store_id"
+                id="editWaitingStoreSelect"
+                required
+              ></select>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >預約日期 <span class="text-danger">*</span></label
+              >
+              <input
+                type="date"
+                class="form-control"
+                name="appointment_date"
+                id="editWaitingAppointmentDate"
+                required
+              />
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >預約時間 <span class="text-danger">*</span></label
+              >
+              <input
+                type="time"
+                class="form-control"
+                name="appointment_time"
+                id="editWaitingAppointmentTime"
+                required
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label">分配房間</label>
+              <select
+                class="form-select"
+                name="room_id"
+                id="editWaitingRoomSelect"
+              >
+                <option value="">請選擇房間</option>
+              </select>
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label">consult</label>
+              <select
+                class="form-select"
+                name="staff_id"
+                id="editWaitingStaffSelect"
+              >
+                <option value="">請選擇員工</option>
+              </select>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-12">
+              <label class="form-label">體檢項目</label>
+              <div id="editWaitingServicesContainer">
+                <!-- 服務項目列表將在這裡動態生成 -->
+              </div>
+              <div class="mt-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addServiceRowForWaitingEdit()">
+                  <i class="bi bi-plus-circle"></i> 添加體檢項目
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="loadServicesForWaitingEdit()">
+                  <i class="bi bi-arrow-clockwise"></i> 重新載入服務列表
+                </button>
+              </div>
+              <div class="mt-2">
+                <small class="text-muted">
+                  <i class="bi bi-info-circle"></i> 
+                  可以添加、修改或刪除體檢項目，例如從A計劃轉換到B計劃
+                </small>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">總服務售價</label>
+              <input
+                type="number"
+                class="form-control"
+                name="total_service_price"
+                id="editWaitingTotalServicePrice"
+                min="0"
+                step="0.01"
+                readonly
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-3 position-relative">
+              <label class="form-label">交付訂金日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="deposit_date"
+                id="editWaitingDepositDate"
+              />
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">訂金/預付</label>
+              <input
+                type="number"
+                class="form-control"
+                name="deposit_amount"
+                id="editWaitingDepositAmount"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">代收</label>
+              <input
+                type="number"
+                class="form-control"
+                name="collection_amount"
+                id="editWaitingCollectionAmount"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">餘額</label>
+              <input
+                type="number"
+                class="form-control"
+                name="balance"
+                id="editWaitingBalance"
+                min="0"
+                step="0.01"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label">登記日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="register_date"
+                id="editWaitingRegisterDate"
+              />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">備註</label>
+            <textarea
+              class="form-control"
+              name="notes"
+              id="editWaitingNotes"
+              rows="2"
+            ></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+          <button
+          type="button"
+          class="btn btn-primary"
+          id="saveWaitingAppointmentBtn"
+          onclick="saveWaitingAppointmentEdit()"
+        >
+          儲存
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 開單處理中彈窗 -->
+<div
+  class="modal fade"
+  id="billingProcessingModal"
+  tabindex="-1"
+  aria-labelledby="billingProcessingModalLabel"
+  aria-hidden="true"
+  data-bs-backdrop="static"
+  data-bs-keyboard="false"
+>
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="billingProcessingModalLabel">開單處理中</h5>
+      </div>
+      <div class="modal-body text-center">
+        <div class="spinner-border text-primary mb-3" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mb-0">正在創建發票，請稍候...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 更新狀態 Modal -->
+<div class="modal fade" id="updateWaitingStatusModal" tabindex="-1">
+  <div class="modal-dialog" style="max-width: 440px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">更新狀態</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="updateWaitingStatusForm">
+          <input type="hidden" id="updateWaitingStatusAppointmentId" />
+          <div class="row mb-3">
+            <div class="col-6">
+              <label class="form-label" for="updateWaitingStatusCurrentStatus"
+                >當前狀態</label
+              >
+              <div
+                class="form-control-plaintext"
+                id="updateWaitingStatusCurrentStatus"
+              ></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="updateWaitingStatusSelect"
+                >新狀態 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                id="updateWaitingStatusSelect"
+                name="status"
+                required
+                onchange="toggleWaitingRoomStaffFields()"
+              >
+                <option value="已預約">已預約</option>
+                <option value="已通知">已通知</option>
+                <option value="到達">到達</option>
+                <option value="已會面">已會面</option>
+                <option value="完成">完成</option>
+                <option value="缺席">缺席</option>
+                <option value="會員取消">會員取消</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3" id="waitingRoomStaffFields" style="display: none">
+            <div class="row">
+              <div class="col-6">
+                <label class="form-label" for="updateWaitingStatusRoomSelect"
+                  >分配房間</label
+                >
+                <select
+                  class="form-select"
+                  id="updateWaitingStatusRoomSelect"
+                  name="room_id"
+                >
+                  <option value="">請選擇房間</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="updateWaitingStatusStaffSelect"
+                  >consult</label
+                >
+                <select
+                  class="form-select"
+                  id="updateWaitingStatusStaffSelect"
+                  name="staff_id"
+                  multiple
+                  size="5"
+                  style="height: 120px;"
+                >
+                </select>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="saveWaitingStatusUpdate()"
+        >
+          更新
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 快捷新增會員 Modal -->
+<div class="modal fade" id="quickAddMemberModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">新增會員</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="quickAddMemberForm">
+          <input type="hidden" id="quickAddMemberAppointmentId" />
+          
+          <!-- 按照流程順序：1.性別 2.中文名 3.英文名 4.身份證號碼 5.出生年月日 6.會員號碼 -->
+          <div class="row">
+            <div class="col-md-12 mb-3">
+              <label class="form-label"
+                >① 性別 <span class="text-danger">*</span></label
+              >
+              <div>
+                <div class="form-check form-check-inline">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    name="quickMemberGender"
+                    id="quickGenderMale"
+                    value="男"
+                    required
+                  />
+                  <label class="form-check-label" for="quickGenderMale">男</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    name="quickMemberGender"
+                    id="quickGenderFemale"
+                    value="女"
+                    required
+                  />
+                  <label class="form-check-label" for="quickGenderFemale">女</label>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="quickMemberName" class="form-label"
+                >② 中文姓名 <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="quickMemberName"
+                required
+              />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="quickMemberNameEn" class="form-label"
+                >③ 英文姓名 <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="quickMemberNameEn"
+                required
+              />
+            </div>
+          </div>
+          
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="quickIdType" class="form-label">證件類別</label>
+              <select class="form-select" id="quickIdType" onchange="if(document.getElementById('quickIdNumber').value) checkIdNumberForQuickMember()">
+                <option value="">請選擇</option>
+                <option value="香港身份證" selected>香港身份證</option>
+                <option value="澳門身份證">澳門身份證</option>
+                <option value="中國身份證">中國身份證</option>
+                <option value="護照">護照</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="quickIdNumber" class="form-label"
+                >④ 身份證號碼 <span class="text-danger">*</span></label
+              >
+              <input 
+                type="text" 
+                class="form-control" 
+                id="quickIdNumber" 
+                required
+                onblur="checkIdNumberForQuickMember()"
+              />
+              <small class="text-muted">輸入後系統會自動檢查是否已存在，若存在則調用既有資料</small>
+            </div>
+          </div>
+          
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="quickMemberBirthday" class="form-label"
+                >⑤ 出生年月日 <span class="text-danger">*</span></label
+              >
+              <input 
+                type="date" 
+                class="form-control" 
+                id="quickMemberBirthday" 
+                min="1900-01-01" 
+                max="2099-12-31"
+                required
+                oninput="validateBirthdayYear(this)"
+              />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="quickMemberId" class="form-label">⑥ 會員號碼</label>
+              <input
+                type="text"
+                class="form-control"
+                id="quickMemberId"
+                placeholder="系統自動生成或調用"
+                readonly
+              />
+              <small class="text-muted">系統將根據身份證號碼自動生成或調用</small>
+            </div>
+          </div>
+          
+          <!-- 其他輔助信息 -->
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="quickMemberStore" class="form-label"
+                >分店 <span class="text-danger">*</span></label
+              >
+              <select class="form-select" id="quickMemberStore" required>
+                <option value="">請選擇分店</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="quickMemberStatus" class="form-label"
+                >狀態 <span class="text-danger">*</span></label
+              >
+              <select class="form-select" id="quickMemberStatus" required>
+                <option value="有效">有效</option>
+                <option value="無效">無效</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="quickJoinDate" class="form-label"
+                >加入日期 <span class="text-danger">*</span></label
+              >
+              <input type="date" class="form-control" id="quickJoinDate" required />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="quickMemberPhone" class="form-label"
+                >電話 <span class="text-danger">*</span></label
+              >
+              <input
+                type="tel"
+                class="form-control"
+                id="quickMemberPhone"
+                required
+              />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="quickMemberOtherPhone" class="form-label">其他電話</label>
+              <input type="tel" class="form-control" id="quickMemberOtherPhone" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="quickMemberEmail" class="form-label">電子郵件</label>
+              <input type="email" class="form-control" id="quickMemberEmail" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="quickMemberDistrict" class="form-label">居住地區</label>
+              <select class="form-select" id="quickMemberDistrict">
+                <option value="">請選擇地區</option>
+                <option value="香港">香港</option>
+                <option value="九龍">九龍</option>
+                <option value="新界">新界</option>
+                <option value="離島">離島</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-12 mb-3">
+              <label for="quickMemberAddress" class="form-label">地址</label>
+              <input type="text" class="form-control" id="quickMemberAddress" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="quickMemberOccupation" class="form-label">職業</label>
+              <input type="text" class="form-control" id="quickMemberOccupation" />
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="quickMemberSource" class="form-label">來源</label>
+              <input type="text" class="form-control" id="quickMemberSource" />
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="quickMemberSourceNote" class="form-label">來源備註</label>
+              <input type="text" class="form-control" id="quickMemberSourceNote" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="quickLastPurchaseDate" class="form-label">最後消費日期</label>
+              <input type="date" class="form-control" id="quickLastPurchaseDate" />
+            </div>
+            <div class="col-md-6 mb-3 position-relative">
+              <label for="quickFollowStaffInput" class="form-label">跟進員工</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  id="quickFollowStaffInput"
+                  placeholder="請輸入員工編號或姓名搜尋"
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="quickSearchFollowStaffBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                class="list-group position-absolute w-100"
+                id="quickFollowStaffSearchResult"
+                style="z-index: 1055; display: none"
+              ></div>
+              <input type="hidden" id="quickFollowStaff" name="quick_follow_staff" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="quickReceivePromo" class="form-label">接收推廣訊息</label>
+              <select class="form-select" id="quickReceivePromo">
+                <option value="是">是</option>
+                <option value="否">否</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="quickReferrer" class="form-label">source</label>
+              <input type="text" class="form-control" id="quickReferrer" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-12 mb-3">
+              <label for="quickMemberNotes" class="form-label">備註</label>
+              <textarea
+                class="form-control"
+                id="quickMemberNotes"
+                rows="3"
+              ></textarea>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="saveQuickAddMember()"
+        >
+          保存
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯備註 Modal -->
+<div class="modal fade" id="editNotesModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">編輯備註</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="editNotesForm">
+          <input type="hidden" id="editNotesAppointmentId" />
+          <div class="mb-3">
+            <label class="form-label" for="editNotesTextarea">備註內容</label>
+            <textarea
+              class="form-control"
+              id="editNotesTextarea"
+              rows="5"
+              placeholder="請輸入備註內容..."
+            ></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="saveEditNotes()"
+        >
+          保存
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %} {% block scripts %} {{ super() }}
+<script src="{{ url_for('static', filename='js/waiting_area.js') }}"></script>
+<script>
+  function applySectionCrudPermissions(section) {
+    fetch("/api/my_permissions")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          const perms = data.permissions;
+          const sectionPermissions = perms[section] || [];
+
+          // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+          const hasOnlyView =
+            sectionPermissions.length === 1 &&
+            sectionPermissions.includes("view");
+
+          if (!sectionPermissions.includes("create") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-create-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!sectionPermissions.includes("update") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-edit-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!sectionPermissions.includes("delete") || hasOnlyView) {
+            document
+              .querySelectorAll(".btn-delete-" + section)
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+        }
+      });
+  }
+
+  // 验证出生日期年份必须是4位数
+  function validateBirthdayYear(input) {
+    if (!input.value) return;
+    
+    const dateValue = input.value;
+    const year = parseInt(dateValue.split('-')[0]);
+    
+    // 检查年份是否是4位数（1000-9999）
+    if (isNaN(year) || year < 1000 || year > 9999) {
+      input.setCustomValidity('年份必须是4位数（1000-9999）');
+      input.reportValidity();
+      // 清空无效值
+      input.value = '';
+    } else {
+      input.setCustomValidity('');
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    applySectionCrudPermissions("waiting_area");
+  });
+</script>
+{% endblock %}

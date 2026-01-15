@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}系統跟進 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-list-check"></i> 系統跟進表</h1>
+    <div>
+        <span class="badge bg-warning">{{ tracking_items|length }} 個跟進項目</span>
+    </div>
+</div>
+
+<!-- 系統跟進項目 -->
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-clipboard-data"></i> 跟進事項清單
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>計劃</th>
+                                <th>報告類型</th>
+                                <th>問題描述</th>
+                                <th>狀態</th>
+                                <th>圖示</th>
+                                <th>備註</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in tracking_items %}
+                            {% if item['計劃'] or item['報告: 套票'] or item['要解決預先付款, 出電子收據現時問題'] %}
+                            <tr>
+                                <td>
+                                    {% if item['計劃'] %}
+                                        <span class="badge bg-primary">{{ item['計劃'] }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item['報告: 套票'] %}
+                                        {{ item['報告: 套票'] }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item['要解決預先付款, 出電子收據現時問題'] %}
+                                        <div class="small">{{ item['要解決預先付款, 出電子收據現時問題'] }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item['Unnamed: 4'] %}
+                                        {% if '需要跟進' in item['Unnamed: 4']|string %}
+                                            <span class="badge bg-warning">需要跟進</span>
+                                        {% elif '已完成' in item['Unnamed: 4']|string %}
+                                            <span class="badge bg-success">已完成</span>
+                                        {% elif '進行中' in item['Unnamed: 4']|string %}
+                                            <span class="badge bg-info">進行中</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ item['Unnamed: 4'] }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge bg-light text-dark">未設定</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item['Unnamed: 5'] %}
+                                        <i class="bi bi-{{ item['Unnamed: 5'] }} text-primary"></i>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item['Unnamed: 6'] %}
+                                        <small class="text-muted">{{ item['Unnamed: 6'] }}</small>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-exclamation-triangle"></i> 重要提醒
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <h6 class="alert-heading">預先付款問題</h6>
+                    <p class="mb-0">需要解決預先付款和電子收據現時問題</p>
+                </div>
+                
+                <div class="alert alert-info">
+                    <h6 class="alert-heading">套票系統</h6>
+                    <p class="mb-0">套票項目需要包括血液、超聲波、PDF等檢查項目</p>
+                </div>
+                
+                <div class="alert alert-success">
+                    <h6 class="alert-heading">系統功能</h6>
+                    <ul class="mb-0">
+                        <li>項目管理</li>
+                        <li>換領信系統</li>
+                        <li>已購買套票追蹤</li>
+                        <li>已購買項目管理</li>
+                        <li>送禮券功能</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-gear"></i> 快速操作
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary" onclick="addNewTask()">
+                        <i class="bi bi-plus-circle"></i> 新增跟進項目
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="updateStatus()">
+                        <i class="bi bi-arrow-clockwise"></i> 更新狀態
+                    </button>
+                    <button class="btn btn-outline-info" onclick="generateReport()">
+                        <i class="bi bi-file-earmark-text"></i> 生成報告
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 統計圖表 -->
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-pie-chart"></i> 跟進狀態分布
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="statusChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-calendar-check"></i> 跟進時程表
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>預先付款問題</strong>
+                            <br><small class="text-muted">優先級：高</small>
+                        </div>
+                        <span class="badge bg-danger">緊急</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>電子收據系統</strong>
+                            <br><small class="text-muted">優先級：高</small>
+                        </div>
+                        <span class="badge bg-warning">待處理</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>套票項目更新</strong>
+                            <br><small class="text-muted">優先級：中</small>
+                        </div>
+                        <span class="badge bg-info">進行中</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>系統優化</strong>
+                            <br><small class="text-muted">優先級：低</small>
+                        </div>
+                        <span class="badge bg-success">計劃中</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增跟進項目 Modal -->
+<div class="modal fade" id="addTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增跟進項目</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addTaskForm">
+                    <div class="mb-3">
+                        <label for="taskTitle" class="form-label">項目標題</label>
+                        <input type="text" class="form-control" id="taskTitle" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="taskDescription" class="form-label">詳細描述</label>
+                        <textarea class="form-control" id="taskDescription" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="taskPriority" class="form-label">優先級</label>
+                        <select class="form-select" id="taskPriority">
+                            <option value="low">低</option>
+                            <option value="medium" selected>中</option>
+                            <option value="high">高</option>
+                            <option value="urgent">緊急</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="taskDueDate" class="form-label">預期完成日期</label>
+                        <input type="date" class="form-control" id="taskDueDate">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitTask()">新增項目</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 新增跟進項目
+    function addNewTask() {
+        const modal = new bootstrap.Modal(document.getElementById('addTaskModal'));
+        modal.show();
+    }
+    
+    // 提交新項目
+    function submitTask() {
+        const title = document.getElementById('taskTitle').value;
+        const description = document.getElementById('taskDescription').value;
+        const priority = document.getElementById('taskPriority').value;
+        const dueDate = document.getElementById('taskDueDate').value;
+        
+        if (!title) {
+            alert('請輸入項目標題');
+            return;
+        }
+        
+        // 這裡可以發送AJAX請求到後端保存資料
+        alert('新增項目：\n標題: ' + title + '\n描述: ' + description + '\n優先級: ' + priority + '\n完成日期: ' + dueDate);
+        
+        // 關閉Modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('addTaskModal'));
+        modal.hide();
+        
+        // 重置表單
+        document.getElementById('addTaskForm').reset();
+    }
+    
+    // 更新狀態
+    function updateStatus() {
+        alert('狀態更新功能開發中...');
+    }
+    
+    // 生成報告
+    function generateReport() {
+        alert('報告生成功能開發中...');
+    }
+    
+    // 繪製跟進狀態圓餅圖
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['需要跟進', '進行中', '已完成', '待處理'],
+            datasets: [{
+                data: [5, 3, 8, 2],
+                backgroundColor: [
+                    '#ffc107', // 警告色 - 需要跟進
+                    '#17a2b8', // 資訊色 - 進行中
+                    '#28a745', // 成功色 - 已完成
+                    '#dc3545'  // 危險色 - 待處理
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+</script>
+{% endblock %} 

@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}編輯會員資料 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1><i class="bi bi-person-gear"></i> 編輯會員資料</h1>
+        <p class="text-muted mb-0">會員編號：{{ member.member_id }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('member_details', member_id=member.member_id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回詳細資料
+        </a>
+        <a href="{{ url_for('members') }}" class="btn btn-outline-info">
+            <i class="bi bi-list"></i> 會員列表
+        </a>
+    </div>
+</div>
+
+{% if error %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-triangle"></i> {{ error }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-person-fill"></i> 基本資料
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="memberEditForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="member_name" class="form-label">
+                                    <i class="bi bi-person"></i> 會員姓名 <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="member_name" name="member_name" 
+                                       value="{{ member.member_name or '' }}" required>
+                                <div class="invalid-feedback">
+                                    請輸入會員姓名
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="status" class="form-label">
+                                    <i class="bi bi-check-circle"></i> 會員狀態
+                                </label>
+                                <select class="form-select" id="status" name="status">
+                                    <option value="活躍" {{ 'selected' if member.status == '活躍' else '' }}>活躍</option>
+                                    <option value="非活躍" {{ 'selected' if member.status == '非活躍' else '' }}>非活躍</option>
+                                    <option value="暫停" {{ 'selected' if member.status == '暫停' else '' }}>暫停</option>
+                                    <option value="黑名單" {{ 'selected' if member.status == '黑名單' else '' }}>黑名單</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="phone" class="form-label">
+                                    <i class="bi bi-telephone"></i> 電話號碼
+                                </label>
+                                <input type="tel" class="form-control" id="phone" name="phone" 
+                                       value="{{ member.phone or '' }}" 
+                                       pattern="[0-9\-\+\(\)\s]*"
+                                       placeholder="例：+852 1234 5678">
+                                <div class="invalid-feedback">
+                                    請輸入有效的電話號碼
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="email" class="form-label">
+                                    <i class="bi bi-envelope"></i> 電子郵件
+                                </label>
+                                <input type="email" class="form-control" id="email" name="email" 
+                                       value="{{ member.email or '' }}" 
+                                       placeholder="example@email.com">
+                                <div class="invalid-feedback">
+                                    請輸入有效的電子郵件地址
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="birthday" class="form-label">
+                                    <i class="bi bi-calendar"></i> 出生日期
+                                </label>
+                                <input type="date" class="form-control" id="birthday" name="birthday" 
+                                       value="{{ member.birthday or '' }}"
+                                       min="1000-01-01"
+                                       max="9999-12-31"
+                                       oninput="validateBirthdayYear(this)">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="gender" class="form-label">
+                                    <i class="bi bi-gender-ambiguous"></i> 性別
+                                </label>
+                                <select class="form-select" id="gender" name="gender">
+                                    <option value="">請選擇</option>
+                                    <option value="男" {{ 'selected' if member.gender == '男' else '' }}>男</option>
+                                    <option value="女" {{ 'selected' if member.gender == '女' else '' }}>女</option>
+                                    <option value="其他" {{ 'selected' if member.gender == '其他' else '' }}>其他</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_number" class="form-label">
+                                    <i class="bi bi-credit-card-2-front"></i> 身份證號碼
+                                </label>
+                                <input type="text" class="form-control" id="id_number" name="id_number" 
+                                       value="{{ member.id_number or '' }}" 
+                                       placeholder="例：A123456789">
+                                <div class="form-text">
+                                    <i class="bi bi-info-circle"></i> 請輸入完整身份證號碼或護照號碼
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <!-- 保留空位以保持對齊 -->
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="address" class="form-label">
+                            <i class="bi bi-geo-alt"></i> 地址
+                        </label>
+                        <textarea class="form-control" id="address" name="address" rows="2" 
+                                  placeholder="請輸入完整地址">{{ member.address or '' }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">
+                            <i class="bi bi-sticky"></i> 備註
+                        </label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                  placeholder="其他備註或特殊需求">{{ member.notes or '' }}</textarea>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('member_details', member_id=member.member_id) }}" 
+                           class="btn btn-outline-secondary me-md-2">
+                            <i class="bi bi-x-circle"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> 儲存變更
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-info-circle"></i> 會員資訊
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <small class="text-muted">會員編號</small>
+                    <div class="fw-bold">{{ member.member_id }}</div>
+                </div>
+                
+                {% if member.total_amount %}
+                <div class="mb-3">
+                    <small class="text-muted">總消費金額</small>
+                    <div class="fw-bold text-success">
+                        ${{ "{:,.0f}".format(member.total_amount) }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if member.visit_count %}
+                <div class="mb-3">
+                    <small class="text-muted">消費次數</small>
+                    <div class="fw-bold">{{ member.visit_count }} 次</div>
+                </div>
+                {% endif %}
+                
+                {% if member.last_visit %}
+                <div class="mb-3">
+                    <small class="text-muted">最後消費</small>
+                    <div class="fw-bold">{{ member.last_visit }}</div>
+                </div>
+                {% endif %}
+                
+                {% if member.created_date %}
+                <div class="mb-3">
+                    <small class="text-muted">建立日期</small>
+                    <div>{{ member.created_date }}</div>
+                </div>
+                {% endif %}
+                
+                {% if member.updated_date %}
+                <div class="mb-3">
+                    <small class="text-muted">最後更新</small>
+                    <div>{{ member.updated_date }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-exclamation-triangle"></i> 注意事項
+                </h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="bi bi-dot"></i> 會員編號不可修改
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-dot"></i> 會員姓名為必填項目
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-dot"></i> 電話號碼和郵件用於通知
+                    </li>
+                    <li class="mb-0">
+                        <i class="bi bi-dot"></i> 修改狀態會影響服務權限
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 表單驗證
+(function() {
+    'use strict';
+    
+    // 獲取表單
+    var form = document.getElementById('memberEditForm');
+    
+    // 添加表單提交事件監聽器
+    form.addEventListener('submit', function(event) {
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        
+        form.classList.add('was-validated');
+    }, false);
+    
+    // 電話號碼格式化
+    var phoneInput = document.getElementById('phone');
+    phoneInput.addEventListener('input', function(e) {
+        var value = e.target.value.replace(/[^\d\+\-\(\)\s]/g, '');
+        e.target.value = value;
+    });
+})();
+
+// 確認離開頁面
+var formChanged = false;
+var form = document.getElementById('memberEditForm');
+var formElements = form.querySelectorAll('input, select, textarea');
+
+formElements.forEach(function(element) {
+    element.addEventListener('change', function() {
+        formChanged = true;
+    });
+});
+
+window.addEventListener('beforeunload', function(e) {
+    if (formChanged) {
+        e.preventDefault();
+        e.returnValue = '您有未儲存的變更，確定要離開此頁面嗎？';
+    }
+});
+
+// 表單提交時不提示離開
+form.addEventListener('submit', function() {
+    formChanged = false;
+});
+
+// 取消按鈕確認
+document.querySelector('a[href*="member_details"]').addEventListener('click', function(e) {
+    if (formChanged) {
+        if (!confirm('您有未儲存的變更，確定要離開此頁面嗎？')) {
+            e.preventDefault();
+        }
+    }
+});
+
+// 验证出生日期年份必须是4位数
+function validateBirthdayYear(input) {
+    if (!input.value) return;
+    
+    const dateValue = input.value;
+    const year = parseInt(dateValue.split('-')[0]);
+    
+    // 检查年份是否是4位数（1000-9999）
+    if (isNaN(year) || year < 1000 || year > 9999) {
+        input.setCustomValidity('年份必须是4位数（1000-9999）');
+        input.reportValidity();
+        // 清空无效值
+        input.value = '';
+    } else {
+        input.setCustomValidity('');
+    }
+}
+</script>
+{% endblock %} 

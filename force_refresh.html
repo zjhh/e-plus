@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>清除缓存并跳转</title>
+</head>
+<body>
+    <h1>正在清除缓存...</h1>
+    <p>如果没有自动跳转，请点击下面的链接：</p>
+    <p><a href="http://localhost:5000/billing">访问账单系统</a></p>
+    
+    <script>
+        // 添加时间戳强制刷新
+        const timestamp = new Date().getTime();
+        setTimeout(() => {
+            window.location.href = `http://localhost:5000/billing?v=${timestamp}`;
+        }, 1000);
+    </script>
+</body>
+</html>
+

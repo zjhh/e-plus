@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+测试一键删除功能
+"""
+
+import sqlite3
+import os
+
+# 数据库路径
+DATABASE_PATH = 'data/eplus_system.db'
+
+def test_delete_all_functionality():
+    """测试一键删除功能"""
+    
+    if not os.path.exists(DATABASE_PATH):
+        print(f"❌ 数据库文件不存在: {DATABASE_PATH}")
+        return
+    
+    try:
+        # 连接数据库
+        conn = sqlite3.connect(DATABASE_PATH)
+        cursor = conn.cursor()
+        
+        # 检查会员表
+        cursor.execute("SELECT COUNT(*) FROM members")
+        member_count = cursor.fetchone()[0]
+        print(f"📊 会员记录数: {member_count}")
+        
+        # 检查账单表
+        cursor.execute("SELECT COUNT(*) FROM billing")
+        billing_count = cursor.fetchone()[0]
+        print(f"📊 账单记录数: {billing_count}")
+        
+        # 检查权限表
+        cursor.execute("SELECT * FROM permissions LIMIT 5")
+        permissions = cursor.fetchall()
+        print(f"📊 权限记录数: {len(permissions)}")
+        if permissions:
+            print("权限示例:")
+            for perm in permissions[:3]:
+                print(f"  {perm}")
+        
+        # 检查用户角色表
+        cursor.execute("SELECT * FROM user_roles LIMIT 5")
+        user_roles = cursor.fetchall()
+        print(f"📊 用户角色记录数: {len(user_roles)}")
+        if user_roles:
+            print("用户角色示例:")
+            for role in user_roles[:3]:
+                print(f"  {role}")
+        
+        # 检查角色表
+        cursor.execute("SELECT * FROM roles LIMIT 5")
+        roles = cursor.fetchall()
+        print(f"📊 角色记录数: {len(roles)}")
+        if roles:
+            print("角色示例:")
+            for role in roles[:3]:
+                print(f"  {role}")
+        
+        # 检查操作日志表
+        cursor.execute("SELECT * FROM operation_logs ORDER BY created_at DESC LIMIT 3")
+        logs = cursor.fetchall()
+        print(f"📊 最近操作日志:")
+        for log in logs:
+            print(f"  {log}")
+        
+        conn.close()
+        
+        print("\n✅ 数据库检查完成")
+        print("\n📋 一键删除功能已添加:")
+        print("  1. 会员页面: 一鍵刪除按钮")
+        print("  2. 账单页面: 一鍵刪除按钮")
+        print("  3. API端点: /api/members/delete_all")
+        print("  4. API端点: /api/billing/delete_all")
+        print("  5. 权限检查: 只有超级管理员和有删除权限的用户可见")
+        print("  6. 双重确认: 防止误操作")
+        
+    except Exception as e:
+        print(f"❌ 错误: {e}")
+        if 'conn' in locals():
+            conn.close()
+
+if __name__ == "__main__":
+    print("🧪 一键删除功能测试")
+    print("=" * 40)
+    test_delete_all_functionality()

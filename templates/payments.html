@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}付款報表 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-credit-card"></i> 付款報表</h1>
+    <div>
+        <span class="badge bg-primary">總計 {{ "{:,}".format(total_records) }} 筆記錄</span>
+    </div>
+</div>
+
+<!-- 搜尋和篩選 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form id="searchForm" method="GET" action="{{ url_for('payments') }}">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label for="search_member" class="form-label">會員</label>
+                    <input type="text" class="form-control" id="search_member" name="search_member" 
+                           placeholder="會員名稱" value="{{ search_member }}">
+                </div>
+                <div class="col-md-2">
+                    <label for="search_invoice" class="form-label">單據編號</label>
+                    <input type="text" class="form-control" id="search_invoice" name="search_invoice" 
+                           placeholder="單據編號" value="{{ search_invoice }}">
+                </div>
+                <div class="col-md-2">
+                    <label for="search_payment_method" class="form-label">付款方式</label>
+                    <select class="form-select" id="search_payment_method" name="search_payment_method">
+                        <option value="">全部</option>
+                        <option value="現金" {% if search_payment_method == '現金' %}selected{% endif %}>💵 現金</option>
+                        <option value="VISA" {% if search_payment_method == 'VISA' %}selected{% endif %}>💳 VISA</option>
+                        <option value="MASTER" {% if search_payment_method == 'MASTER' %}selected{% endif %}>💳 MASTER</option>
+                        <option value="銀聯" {% if search_payment_method == '銀聯' %}selected{% endif %}>💳 銀聯</option>
+                        <option value="AE" {% if search_payment_method == 'AE' %}selected{% endif %}>💳 AE</option>
+                        <option value="預付訂金" {% if search_payment_method == '預付訂金' %}selected{% endif %}>🐷 預付訂金</option>
+                        <option value="醫療券" {% if search_payment_method == '醫療券' %}selected{% endif %}>🏥 醫療券</option>
+                        <option value="診所套票" {% if search_payment_method == '診所套票' %}selected{% endif %}>🎫 診所套票</option>
+                        <option value="Alipay" {% if search_payment_method == 'Alipay' %}selected{% endif %}>📱 Alipay</option>
+                        <option value="WeChat Pay" {% if search_payment_method == 'WeChat Pay' %}selected{% endif %}>💬 WeChat Pay</option>
+                        <option value="payme" {% if search_payment_method == 'payme' %}selected{% endif %}>📱 payme</option>
+                        <option value="雲閃付" {% if search_payment_method == '雲閃付' %}selected{% endif %}>☁️ 雲閃付</option>
+                        <option value="OCTOPUS" {% if search_payment_method == 'OCTOPUS' %}selected{% endif %}>🔴 OCTOPUS</option>
+                        <option value="EPS" {% if search_payment_method == 'EPS' %}selected{% endif %}>🏦 EPS</option>
+                        <option value="轉數快" {% if search_payment_method == '轉數快' %}selected{% endif %}>🏦 轉數快</option>
+                        <option value="欠款" {% if search_payment_method == '欠款' %}selected{% endif %}>💸 欠款</option>
+                        <option value="other" {% if search_payment_method == 'other' %}selected{% endif %}>❓ other</option>
+                        
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="search_date" class="form-label">日期</label>
+                    <input type="date" class="form-control" id="search_date" name="search_date" 
+                           value="{{ search_date }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i> 搜尋
+                        </button>
+                        <a href="{{ url_for('payments') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-clockwise"></i> 重置
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 付款報表表格 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">付款記錄</h5>
+        <div>
+            <button class="btn btn-outline-success btn-sm" onclick="exportToCSV()">
+                <i class="bi bi-download"></i> 匯出CSV
+            </button>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="paymentsTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>單據日期</th>
+                        <th>單據編號</th>
+                        <th>單據類型</th>
+                        <th>付款分店</th>
+                        <th>會員編號</th>
+                        <th>會員名稱</th>
+                        <th>項目總額</th>
+                        <th>應付金額</th>
+                        <th>付款方式</th>
+                        <th>付款金額</th>
+                        <th>手續費</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td>
+                            {% if payment['單據日期'] %}
+                                {{ payment['單據日期'].strftime('%Y-%m-%d') if payment['單據日期'] != '' else '' }}
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-info">{{ payment['單據編號'] }}</span></td>
+                        <td>{{ payment['單據類型'] }}</td>
+                        <td>{{ payment['付款分店'] }}</td>
+                        <td>{{ payment['會員編號'] }}</td>
+                        <td>{{ payment['會員名稱'] }}</td>
+                        <td class="text-end">
+                            {% if payment['項目總額'] %}
+                                ${{ "{:,.0f}".format(payment['項目總額']) if payment['項目總額'] != '' else '0' }}
+                            {% else %}
+                                $0
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if payment['應付金額'] %}
+                                ${{ "{:,.0f}".format(payment['應付金額']) if payment['應付金額'] != '' else '0' }}
+                            {% else %}
+                                $0
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payment['付款方式'] %}
+                                {% set method = payment['付款方式'] %}
+                                <span class="badge 
+                                    {% if method == '現金' %}bg-success
+                                    {% elif method in ['VISA', 'MASTER', 'AE', '銀聯'] %}bg-primary
+                                    {% elif method in ['Alipay', 'WeChat Pay', 'payme', '雲閃付'] %}bg-info
+                                    {% elif method in ['OCTOPUS', 'EPS', '轉數快'] %}bg-warning
+                                    {% elif method == '預付訂金' %}bg-secondary
+                                    {% elif method == '醫療券' %}bg-success
+                                    {% elif method == '診所套票' %}bg-primary
+                                    {% elif method == '欠款' %}bg-danger
+                                    {% else %}bg-secondary{% endif %}">
+                                    {% if method == '現金' %}<i class="bi bi-cash"></i>
+                                    {% elif method in ['VISA', 'MASTER', 'AE', '銀聯'] %}<i class="bi bi-credit-card"></i>
+                                    {% elif method == 'Alipay' %}<i class="bi bi-phone"></i>
+                                    {% elif method == 'WeChat Pay' %}<i class="bi bi-wechat"></i>
+                                    {% elif method in ['payme', '雲閃付'] %}<i class="bi bi-phone"></i>
+                                    {% elif method == 'OCTOPUS' %}<i class="bi bi-circle"></i>
+                                    {% elif method in ['EPS', '轉數快'] %}<i class="bi bi-bank"></i>
+                                    {% elif method == '預付訂金' %}<i class="bi bi-piggy-bank"></i>
+                                    {% elif method == '醫療券' %}<i class="bi bi-heart-pulse"></i>
+                                    {% elif method == '診所套票' %}<i class="bi bi-ticket"></i>
+                                    {% elif method == '欠款' %}<i class="bi bi-exclamation-triangle"></i>
+                                    {% else %}<i class="bi bi-question-circle"></i>{% endif %}
+                                    {{ method }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-light text-dark">
+                                    <i class="bi bi-dash"></i> 未知
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end fw-bold">
+                            {% if payment['付款金額'] %}
+                                ${{ "{:,.0f}".format(payment['付款金額']) if payment['付款金額'] != '' else '0' }}
+                            {% else %}
+                                $0
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if payment['手續費'] %}
+                                ${{ "{:,.0f}".format(payment['手續費']) if payment['手續費'] != '' else '0' }}
+                            {% else %}
+                                $0
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- 分頁 -->
+    <div class="card-footer">
+        <nav aria-label="分頁導覽">
+            <ul class="pagination justify-content-center mb-0">
+                {% if current_page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ current_page - 1 }}">
+                            <i class="bi bi-chevron-left"></i> 上一頁
+                        </a>
+                    </li>
+                {% endif %}
+                
+                {% for page_num in range(1, total_pages + 1) %}
+                    {% if page_num <= 3 or page_num > total_pages - 3 or (page_num >= current_page - 1 and page_num <= current_page + 1) %}
+                        <li class="page-item {% if page_num == current_page %}active{% endif %}">
+                            <a class="page-link" href="?page={{ page_num }}">{{ page_num }}</a>
+                        </li>
+                    {% elif page_num == 4 or page_num == total_pages - 3 %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if current_page < total_pages %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ current_page + 1 }}">
+                            下一頁 <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        
+        <div class="text-center text-muted mt-2">
+            顯示第 {{ (current_page - 1) * 50 + 1 }} - 
+            {% if current_page * 50 < total_records %}
+                {{ current_page * 50 }}
+            {% else %}
+                {{ total_records }}
+            {% endif %}
+            筆，共 {{ "{:,}".format(total_records) }} 筆記錄
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 匯出CSV（導出所有數據，不只當前頁）
+    function exportToCSV() {
+        // 顯示處理中提示
+        const originalBtn = event.target;
+        const originalText = originalBtn.innerHTML;
+        originalBtn.disabled = true;
+        originalBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> 處理中...';
+        
+        // 從當前頁面表格獲取所有可見行的數據
+        const table = document.getElementById('paymentsTable');
+        const rows = table.rows;
+        let csv = [];
+        
+        // 表頭
+        const headers = [];
+        for (let i = 0; i < rows[0].cells.length; i++) {
+            headers.push(rows[0].cells[i].textContent.trim());
+        }
+        csv.push(headers.join(','));
+        
+        // 資料行
+        for (let i = 1; i < rows.length; i++) {
+            const row = [];
+            for (let j = 0; j < rows[i].cells.length; j++) {
+                let cellData = rows[i].cells[j].textContent
+                    .replace(/,/g, '')
+                    .replace(/\n/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                row.push('"' + cellData + '"');
+            }
+            csv.push(row.join(','));
+        }
+        
+        // 下載檔案
+        const csvContent = csv.join('\n');
+        const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            const filename = '付款報表_' + new Date().toISOString().slice(0,10).replace(/-/g, '') + '.csv';
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            alert(`成功匯出 ${rows.length - 1} 筆記錄\n\n提示：如需匯出所有記錄，請先點擊"顯示全部"按鈕查看所有數據後再匯出`);
+        }
+        
+        // 恢復按鈕狀態
+        originalBtn.disabled = false;
+        originalBtn.innerHTML = originalText;
+    }
+</script>
+
+{% if search_member or search_invoice or search_payment_method or search_date %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-info alert-dismissible fade show';
+        
+        let searchTerms = [];
+        {% if search_member %}searchTerms.push('會員：{{ search_member }}');{% endif %}
+        {% if search_invoice %}searchTerms.push('單據：{{ search_invoice }}');{% endif %}
+        {% if search_payment_method %}searchTerms.push('付款方式：{{ search_payment_method }}');{% endif %}
+        {% if search_date %}searchTerms.push('日期：{{ search_date }}');{% endif %}
+        
+        alertDiv.innerHTML = '<strong>搜尋結果：</strong> ' + searchTerms.join(' | ') + 
+            '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+        
+        const container = document.querySelector('.container-fluid');
+        const firstCard = container.querySelector('.card');
+        container.insertBefore(alertDiv, firstCard);
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+
+{% block title %}會計管理 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- 頁面標題 -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-calculator"></i> 會計管理</h2>
+                <div class="btn-group">
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+                        <i class="bi bi-plus-circle"></i> 新增交易
+                    </button>
+                    <button class="btn btn-outline-primary">
+                        <i class="bi bi-file-earmark-excel"></i> 匯出報表
+                    </button>
+                </div>
+            </div>
+
+            <!-- 快速篩選 -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-2">
+                            <label class="form-label">日期範圍</label>
+                            <select class="form-select">
+                                <option value="today">今日</option>
+                                <option value="week">本週</option>
+                                <option value="month">本月</option>
+                                <option value="quarter">本季</option>
+                                <option value="year">本年</option>
+                                <option value="custom">自訂範圍</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">交易類型</label>
+                            <select class="form-select">
+                                <option value="">全部類型</option>
+                                <option value="income">收入</option>
+                                <option value="expense">支出</option>
+                                <option value="transfer">轉帳</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">分類</label>
+                            <select class="form-select">
+                                <option value="">全部分類</option>
+                                <option value="service">服務收入</option>
+                                <option value="product">產品銷售</option>
+                                <option value="rent">租金</option>
+                                <option value="salary">薪資</option>
+                                <option value="utilities">水電費</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">搜尋</label>
+                            <input type="text" class="form-control" placeholder="搜尋交易描述或編號">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">金額範圍</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" placeholder="最低">
+                                <span class="input-group-text">-</span>
+                                <input type="number" class="form-control" placeholder="最高">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <button class="btn btn-outline-primary me-2">
+                                <i class="bi bi-search"></i> 搜尋
+                            </button>
+                            <button class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-clockwise"></i> 重置
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 交易記錄 -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">交易記錄</h5>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-secondary">
+                            <i class="bi bi-funnel"></i> 進階篩選
+                        </button>
+                        <button class="btn btn-outline-secondary">
+                            <i class="bi bi-download"></i> 匯出
+                        </button>
+                        <button class="btn btn-outline-secondary">
+                            <i class="bi bi-printer"></i> 列印
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>日期</th>
+                                    <th>交易編號</th>
+                                    <th>類型</th>
+                                    <th>分類</th>
+                                    <th>描述</th>
+                                    <th>金額</th>
+                                    <th>付款方式</th>
+                                    <th>狀態</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>2024-06-02</td>
+                                    <td>T202406020001</td>
+                                    <td><span class="badge bg-success">收入</span></td>
+                                    <td>服務收入</td>
+                                    <td>美容護理服務</td>
+                                    <td class="fw-bold text-success">+$2,800</td>
+                                    <td>信用卡</td>
+                                    <td><span class="badge bg-success">已確認</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" title="檢視詳情">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-secondary" title="編輯">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-outline-info" title="列印收據">
+                                                <i class="bi bi-receipt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>2024-06-02</td>
+                                    <td>T202406020002</td>
+                                    <td><span class="badge bg-danger">支出</span></td>
+                                    <td>進貨成本</td>
+                                    <td>護膚產品採購</td>
+                                    <td class="fw-bold text-danger">-$5,600</td>
+                                    <td>轉帳</td>
+                                    <td><span class="badge bg-success">已確認</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" title="檢視詳情">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-secondary" title="編輯">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-outline-info" title="查看發票">
+                                                <i class="bi bi-file-text"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>2024-06-01</td>
+                                    <td>T202406010003</td>
+                                    <td><span class="badge bg-success">收入</span></td>
+                                    <td>產品銷售</td>
+                                    <td>護膚產品零售</td>
+                                    <td class="fw-bold text-success">+$1,250</td>
+                                    <td>現金</td>
+                                    <td><span class="badge bg-success">已確認</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" title="檢視詳情">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-secondary" title="編輯">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-outline-info" title="列印收據">
+                                                <i class="bi bi-receipt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="table-warning">
+                                    <td>2024-06-01</td>
+                                    <td>T202406010004</td>
+                                    <td><span class="badge bg-danger">支出</span></td>
+                                    <td>水電費</td>
+                                    <td>6月份電費</td>
+                                    <td class="fw-bold text-danger">-$3,200</td>
+                                    <td>自動扣款</td>
+                                    <td><span class="badge bg-warning">待確認</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" title="檢視詳情">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success" title="確認">
+                                                <i class="bi bi-check-circle"></i>
+                                            </button>
+                                            <button class="btn btn-outline-secondary" title="編輯">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">顯示第 1-20 筆，共 125 筆交易</span>
+                        <nav>
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item disabled">
+                                    <span class="page-link">上一頁</span>
+                                </li>
+                                <li class="page-item active">
+                                    <span class="page-link">1</span>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="#">2</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="#">下一頁</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 財務分析圖表 -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">月度收支趨勢</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="monthlyTrendChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">支出分類分析</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="expenseCategoryChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增交易模態窗 -->
+<div class="modal fade" id="addTransactionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增交易</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">交易類型 <span class="text-danger">*</span></label>
+                                <select class="form-select" required>
+                                    <option value="">請選擇類型</option>
+                                    <option value="income">收入</option>
+                                    <option value="expense">支出</option>
+                                    <option value="transfer">轉帳</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">交易日期 <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" value="2024-06-02" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">分類 <span class="text-danger">*</span></label>
+                                <select class="form-select" required>
+                                    <option value="">請選擇分類</option>
+                                    <option value="service">服務收入</option>
+                                    <option value="product">產品銷售</option>
+                                    <option value="rent">租金支出</option>
+                                    <option value="salary">薪資支出</option>
+                                    <option value="utilities">水電費</option>
+                                    <option value="marketing">行銷費用</option>
+                                    <option value="supplies">耗材採購</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">金額 <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" placeholder="0" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">付款方式</label>
+                                <select class="form-select">
+                                    <option value="cash">現金</option>
+                                    <option value="card">信用卡</option>
+                                    <option value="transfer">轉帳</option>
+                                    <option value="check">支票</option>
+                                    <option value="auto">自動扣款</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">關聯客戶</label>
+                                <select class="form-select">
+                                    <option value="">無關聯客戶</option>
+                                    <option value="customer1">張小華</option>
+                                    <option value="customer2">李先生</option>
+                                    <option value="customer3">陳小姐</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label class="form-label">交易描述 <span class="text-danger">*</span></label>
+                                <textarea class="form-control" rows="3" required></textarea>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">發票/收據號碼</label>
+                                <input type="text" class="form-control">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">稅務類別</label>
+                                <select class="form-select">
+                                    <option value="taxable">應稅</option>
+                                    <option value="exempt">免稅</option>
+                                    <option value="zero">零稅率</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-outline-primary">儲存草稿</button>
+                <button type="button" class="btn btn-primary">新增交易</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 月度收支趨勢圖
+const monthlyCtx = document.getElementById('monthlyTrendChart').getContext('2d');
+new Chart(monthlyCtx, {
+    type: 'line',
+    data: {
+        labels: ['1月', '2月', '3月', '4月', '5月', '6月'],
+        datasets: [{
+            label: '收入',
+            data: [420000, 385000, 458000, 412000, 467000, 486000],
+            borderColor: 'rgb(40, 167, 69)',
+            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+            tension: 0.1
+        }, {
+            label: '支出',
+            data: [145000, 132000, 168000, 158000, 142000, 157000],
+            borderColor: 'rgb(220, 53, 69)',
+            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// 支出分類圓餅圖
+const expenseCtx = document.getElementById('expenseCategoryChart').getContext('2d');
+new Chart(expenseCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['進貨成本', '租金', '薪資', '水電費', '行銷', '其他'],
+        datasets: [{
+            data: [45000, 25000, 35000, 12000, 8000, 15000],
+            backgroundColor: [
+                '#FF6384',
+                '#36A2EB',
+                '#FFCE56',
+                '#4BC0C0',
+                '#9966FF',
+                '#FF9F40'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+</script>
+{% endblock %} 

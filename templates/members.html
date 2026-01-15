@@ -1,0 +1,3144 @@
+{% extends "base.html" %} {% block title %}會員管理 - E-Plus 管理系統{% endblock
+%} {% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2><i class="bi bi-people"></i> 會員管理</h2>
+  <div>
+    <button
+      class="btn btn-info btn-sm me-2"
+      data-bs-toggle="modal"
+      data-bs-target="#importMembersModal"
+    >
+      <i class="bi bi-upload"></i> 匯入
+    </button>
+    <button
+      class="btn btn-primary btn-sm btn-create-member"
+      data-bs-toggle="modal"
+      data-bs-target="#newMemberModal"
+    >
+      <i class="bi bi-person-plus"></i> 新增會員
+    </button>
+    <button class="btn btn-outline-success btn-sm" onclick="exportMembers()">
+      <i class="bi bi-download"></i> 匯出會員
+    </button>
+    <button
+      class="btn btn-outline-secondary btn-sm ms-2"
+      id="showAllMembersBtn"
+      onclick="showAllMembers()"
+    >
+      <i class="bi bi-list-ul"></i> 顯示全部
+    </button>
+    {% if session.role == 'super_admin' %}
+    <button
+      class="btn btn-danger btn-sm ms-2"
+      id="deleteAllMembersBtn"
+      onclick="confirmDeleteAllMembers()"
+      title="⚠️ 危險操作：將刪除所有會員記錄"
+    >
+      <i class="bi bi-trash"></i> 一鍵刪除
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 會員列表 -->
+<div class="card">
+  <div class="card-header py-2">
+    <h5 class="mb-0"><i class="bi bi-list-ul"></i> 會員列表</h5>
+  </div>
+  <div class="card-body p-2">
+    <!-- 極致緊湊篩選區塊 -->
+    <form
+      class="row g-2 align-items-end mb-2"
+      id="memberFilterForm"
+      autocomplete="off"
+    >
+      <div class="col-auto">
+        <label class="form-label mb-0">狀態</label>
+        <select class="form-select form-select-sm" id="filterStatus">
+          <option value="">全部</option>
+          <option value="有效">有效</option>
+          <option value="無效">無效</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label mb-0">會員編號</label>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          id="filterMemberId"
+          placeholder="會員編號"
+        />
+      </div>
+      <div class="col-auto">
+        <label class="form-label mb-0">姓名(中文)</label>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          id="filterNameZh"
+          placeholder="姓名(中文)"
+        />
+      </div>
+      <div class="col-auto">
+        <label class="form-label mb-0">證件號碼</label>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          id="filterIdNumber"
+          placeholder="證件號碼"
+        />
+      </div>
+      <div class="col-auto">
+        <label class="form-label mb-0">姓名(英文)</label>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          id="filterNameEn"
+          placeholder="姓名(英文)"
+        />
+      </div>
+      <div class="col-auto">
+        <label class="form-label mb-0">電話</label>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          id="filterPhone"
+          placeholder="電話"
+        />
+      </div>
+      <div class="col-auto d-flex flex-column">
+        <label class="form-label mb-0" style="visibility: hidden;">操作</label>
+        <div class="d-flex gap-1">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            onclick="filterMembersServer()"
+          >
+            篩選
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            onclick="resetMemberFilter()"
+          >
+            重置
+          </button>
+        </div>
+      </div>
+    </form>
+    {% if members %}
+    <div class="table-responsive">
+      <table
+        id="membersTable"
+        class="table table-bordered table-hover mb-0"
+        style="font-size: 0.8rem"
+      >
+        <thead class="table-light">
+          <tr>
+            <th style="min-width: 80px">會員編號</th>
+            <th style="min-width: 100px">證件號碼</th>
+            <th style="min-width: 85px">姓名(中文)</th>
+            <th style="min-width: 85px">姓名(英文)</th>
+            <th style="min-width: 50px">性別</th>
+            <th style="min-width: 80px">出生日期</th>
+            <th style="min-width: 90px">電話</th>
+            <th style="min-width: 85px">最後消費日期</th>
+            <th style="min-width: 80px">加入日期</th>
+            <th style="min-width: 60px">狀態</th>
+            <th style="width: 90px">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for member in members %}
+          <tr>
+            <td class="text-nowrap small">{{ member.member_id }}</td>
+            <td class="text-nowrap small">{{ member.id_number }}</td>
+            <td class="text-nowrap small">{{ member.member_name }}</td>
+            <td class="text-nowrap small">{{ member.name_en }}</td>
+            <td class="text-center small">{{ member.gender }}</td>
+            <td class="text-nowrap small">{{ member.birthday }}</td>
+            <td class="text-nowrap small">{{ member.phone }}</td>
+            <td class="text-nowrap small">{{ member.last_purchase_date }}</td>
+            <td class="text-nowrap small">{{ member.join_date }}</td>
+            <td class="text-center">
+              {% if member.status == '活躍' or member.status == '有效' %}
+              <span class="badge bg-success" style="font-size: 0.7rem"
+                >{{ member.status }}</span
+              >
+              {% else %}
+              <span class="badge bg-secondary" style="font-size: 0.7rem"
+                >{{ member.status }}</span
+              >
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                <button
+                  class="btn btn-outline-info btn-sm d-flex align-items-center justify-content-center flex-row"
+                  style="
+                    min-width: 40px;
+                    gap: 1px;
+                    white-space: nowrap;
+                    flex-direction: row !important;
+                    font-size: 0.7rem;
+                  "
+                  onclick="viewMemberRecords('{{ member.member_id }}')"
+                >
+                  <i class="bi bi-journal-text" style="font-size: 0.8em"></i
+                  ><span style="line-height: 1">記錄</span>
+                </button>
+                <button
+                  class="btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row btn-edit-member"
+                  style="
+                    min-width: 40px;
+                    gap: 1px;
+                    white-space: nowrap;
+                    flex-direction: row !important;
+                    font-size: 0.7rem;
+                  "
+                  onclick="editMemberAsync('{{ member.member_id }}')"
+                >
+                  <i class="bi bi-pencil" style="font-size: 0.8em"></i
+                  ><span style="line-height: 1">編輯</span>
+                </button>
+                <button
+                  class="btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row btn-delete-member"
+                  style="
+                    min-width: 40px;
+                    gap: 1px;
+                    white-space: nowrap;
+                    flex-direction: row !important;
+                    font-size: 0.7rem;
+                  "
+                  onclick="deleteMember('{{ member.member_id }}')"
+                >
+                  <i class="bi bi-trash" style="font-size: 0.8em"></i
+                  ><span style="line-height: 1">刪除</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <!-- 分頁 -->
+    {% if total_pages > 1 %}
+    <nav aria-label="會員列表分頁" class="mt-2">
+      <ul class="pagination pagination-sm justify-content-center mb-1">
+        {% if current_page > 1 %}
+        <li class="page-item">
+          <a
+            class="page-link"
+            href="?page={{ current_page - 1 }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+            >上一頁</a
+          >
+        </li>
+        {% endif %} {% for page_num in range(1, total_pages + 1) %} {% if
+        page_num == current_page %}
+        <li class="page-item active">
+          <span class="page-link">{{ page_num }}</span>
+        </li>
+        {% elif page_num <= 3 or page_num > total_pages - 3 or (page_num >=
+        current_page - 1 and page_num <= current_page + 1) %}
+        <li class="page-item">
+          <a
+            class="page-link"
+            href="?page={{ page_num }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+            >{{ page_num }}</a
+          >
+        </li>
+        {% elif page_num == 4 or page_num == total_pages - 3 %}
+        <li class="page-item disabled">
+          <span class="page-link">...</span>
+        </li>
+        {% endif %} {% endfor %} {% if current_page < total_pages %}
+        <li class="page-item">
+          <a
+            class="page-link"
+            href="?page={{ current_page + 1 }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+            >下一頁</a
+          >
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+    <div class="text-muted small text-center">
+      顯示第 {{ (current_page - 1) * 20 + 1 }} - {{ (current_page - 1) * 20 +
+      members|length }} 筆，共 {{ total_records }} 筆會員資料
+    </div>
+    {% else %}
+    <div class="table-responsive">
+      <table
+        id="membersTable"
+        class="table table-bordered table-hover mb-0"
+        style="font-size: 0.8rem"
+      >
+        <thead class="table-light">
+          <tr>
+            <th style="min-width: 80px">會員編號</th>
+            <th style="min-width: 100px">證件號碼</th>
+            <th style="min-width: 85px">姓名(中文)</th>
+            <th style="min-width: 85px">姓名(英文)</th>
+            <th style="min-width: 50px">性別</th>
+            <th style="min-width: 80px">出生日期</th>
+            <th style="min-width: 90px">電話</th>
+            <th style="min-width: 85px">最後消費日期</th>
+            <th style="min-width: 80px">加入日期</th>
+            <th style="min-width: 60px">狀態</th>
+            <th style="width: 90px">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="11" class="text-center py-5">
+              <i class="bi bi-search text-muted" style="font-size: 3rem"></i>
+              <p class="text-muted mt-3">
+                {% if search or status_filter %} 
+                沒有找到符合條件的會員
+                {% else %}
+                為了保護隱私，會員信息默認不顯示<br />
+                <small>請輸入查詢條件後點擊「篩選」按鈕，或點擊「顯示全部」按鈕查看所有會員</small>
+                {% endif %}
+              </p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 預約記錄 -->
+<div class="card mt-4">
+  <div class="card-header bg-light">
+    <h5 class="mb-0"><i class="bi bi-calendar-check"></i> 預約記錄</h5>
+  </div>
+  <div class="card-body">
+    <div class="mb-2">
+      <button
+        class="btn btn-outline-primary btn-sm me-2"
+        data-bs-toggle="modal"
+        data-bs-target="#addAppointmentRecordModal"
+      >
+        <i class="bi bi-plus"></i> 新增預約記錄
+      </button>
+    </div>
+    <div class="table-responsive">
+      <table
+        class="table table-bordered align-middle mb-0"
+        style="font-size: 0.9rem"
+        id="appointmentRecordTable"
+      >
+        <thead>
+          <tr>
+            <th style="min-width: 120px">預約日期</th>
+            <th style="min-width: 120px">預約時間</th>
+            <th style="min-width: 100px">分店</th>
+            <th style="min-width: 100px">服務名稱</th>
+            <th style="min-width: 100px">服務售價</th>
+            <th style="min-width: 100px">狀態</th>
+            <th style="width: 80px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="appointmentRecordTableBody">
+          <tr>
+            <td colspan="7" class="text-center text-muted">暫無預約記錄</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 消費記錄 -->
+<div class="card mt-4">
+  <div class="card-header bg-light">
+    <h5 class="mb-0"><i class="bi bi-cash-coin"></i> 消費記錄</h5>
+  </div>
+  <div class="card-body">
+    <div class="mb-2">
+      <button
+        class="btn btn-outline-primary btn-sm me-2"
+        data-bs-toggle="modal"
+        data-bs-target="#addConsumptionRecordModal"
+      >
+        <i class="bi bi-plus"></i> 新增消費記錄
+      </button>
+    </div>
+    <div class="table-responsive">
+      <table
+        class="table table-bordered align-middle mb-0"
+        style="font-size: 0.9rem"
+        id="consumptionRecordTable"
+      >
+        <thead>
+          <tr>
+            <th style="min-width: 120px">消費日期</th>
+            <th style="min-width: 120px">消費金額</th>
+            <th style="min-width: 100px">消費項目</th>
+            <th style="min-width: 100px">付款方式</th>
+            <th style="width: 80px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="consumptionRecordTableBody">
+          <tr>
+            <td colspan="5" class="text-center text-muted">暫無消費記錄</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 服務記錄 -->
+<div class="card mt-4">
+  <div class="card-header bg-light">
+    <h5 class="mb-0"><i class="bi bi-gear"></i> 服務記錄</h5>
+  </div>
+  <div class="card-body">
+    <div class="mb-2">
+      <button
+        class="btn btn-outline-primary btn-sm me-2"
+        data-bs-toggle="modal"
+        data-bs-target="#addServiceRecordModal"
+      >
+        <i class="bi bi-plus"></i> 新增服務記錄
+      </button>
+    </div>
+    <div class="table-responsive">
+      <table
+        class="table table-bordered align-middle mb-0"
+        style="font-size: 0.9rem"
+        id="serviceRecordTable"
+      >
+        <thead>
+          <tr>
+            <th style="min-width: 120px">服務日期</th>
+            <th style="min-width: 120px">服務項目</th>
+            <th style="min-width: 100px">服務人員</th>
+            <th style="min-width: 100px">服務狀態</th>
+            <th style="width: 80px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="serviceRecordTableBody">
+          <tr>
+            <td colspan="5" class="text-center text-muted">暫無服務記錄</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 套票記錄 -->
+<div class="card mt-4">
+  <div class="card-header bg-light">
+    <h5 class="mb-0"><i class="bi bi-collection"></i> 套票記錄</h5>
+  </div>
+  <div class="card-body">
+    <div class="mb-2">
+      <button
+        class="btn btn-outline-primary btn-sm me-2"
+        data-bs-toggle="modal"
+        data-bs-target="#addPackageRecordModal"
+      >
+        <i class="bi bi-plus"></i> 新增套票記錄
+      </button>
+    </div>
+    <div class="table-responsive">
+      <table
+        class="table table-bordered align-middle mb-0"
+        style="font-size: 0.9rem"
+        id="packageRecordTable"
+      >
+        <thead>
+          <tr>
+            <th style="min-width: 120px">購買日期</th>
+            <th style="min-width: 120px">套票名稱</th>
+            <th style="min-width: 80px">總次數</th>
+            <th style="min-width: 80px">已使用</th>
+            <th style="min-width: 80px">剩餘次數</th>
+            <th style="min-width: 100px">到期日期</th>
+            <th style="width: 80px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="packageRecordTableBody">
+          <tr>
+            <td colspan="5" class="text-center text-muted">暫無套票記錄</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 產品記錄 -->
+<div class="card mt-4">
+  <div class="card-header bg-light">
+    <h5 class="mb-0"><i class="bi bi-box"></i> 產品記錄</h5>
+  </div>
+  <div class="card-body">
+    <div class="mb-2">
+      <button
+        class="btn btn-outline-primary btn-sm me-2"
+        data-bs-toggle="modal"
+        data-bs-target="#addProductRecordModal"
+      >
+        <i class="bi bi-plus"></i> 新增產品記錄
+      </button>
+    </div>
+    <div class="table-responsive">
+      <table
+        class="table table-bordered align-middle mb-0"
+        style="font-size: 0.9rem"
+        id="productRecordTable"
+      >
+        <thead>
+          <tr>
+            <th style="min-width: 120px">購買日期</th>
+            <th style="min-width: 120px">產品名稱</th>
+            <th style="min-width: 100px">數量</th>
+            <th style="min-width: 100px">單價</th>
+            <th style="width: 80px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="productRecordTableBody">
+          <tr>
+            <td colspan="5" class="text-center text-muted">暫無產品記錄</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 新增會員彈窗 -->
+<div
+  class="modal fade"
+  id="newMemberModal"
+  tabindex="-1"
+  aria-labelledby="newMemberModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="newMemberModalLabel">新增會員</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="newMemberForm">
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="memberId" class="form-label">會員編號</label>
+              <input
+                type="text"
+                class="form-control"
+                id="memberId"
+                placeholder="留空將自動生成"
+              />
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="memberStore" class="form-label"
+                >分店 <span class="text-danger">*</span></label
+              >
+              <select class="form-select" id="memberStore" required>
+                <option value="">請選擇分店</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="memberStatus" class="form-label"
+                >狀態 <span class="text-danger">*</span></label
+              >
+              <select class="form-select" id="memberStatus" required>
+                <option value="有效">有效</option>
+                <option value="無效">無效</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="memberName" class="form-label"
+                >姓名(中文) <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="memberName"
+                required
+              />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberNameEn" class="form-label"
+                >姓名(英文) <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="memberNameEn"
+                required
+              />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="genderMale"
+                >性別 <span class="text-danger">*</span></label
+              >
+              <div>
+                <div class="form-check form-check-inline">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    name="memberGender"
+                    id="genderMale"
+                    value="男"
+                    required
+                  />
+                  <label class="form-check-label" for="genderMale">男</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    name="memberGender"
+                    id="genderFemale"
+                    value="女"
+                    required
+                  />
+                  <label class="form-check-label" for="genderFemale">女</label>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberBirthday" class="form-label">出生日期</label>
+              <input 
+                type="date" 
+                class="form-control" 
+                id="memberBirthday" 
+                min="1900-01-01" 
+                max="2099-12-31"
+                oninput="validateBirthdayYear(this)"
+              />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="idType" class="form-label">證件類別</label>
+              <select class="form-select" id="idType">
+                <option value="">請選擇</option>
+                <option value="香港身份證" selected>香港身份證</option>
+                <option value="澳門身份證">澳門身份證</option>
+                <option value="中國身份證">中國身份證</option>
+                <option value="護照">護照</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="idNumber" class="form-label">證件號碼</label>
+              <input type="text" class="form-control" id="idNumber" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="memberPhone" class="form-label"
+                >電話 <span class="text-danger">*</span></label
+              >
+              <input
+                type="tel"
+                class="form-control"
+                id="memberPhone"
+                required
+              />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberOtherPhone" class="form-label">其他電話</label>
+              <input type="tel" class="form-control" id="memberOtherPhone" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="memberEmail" class="form-label">電子郵件</label>
+              <input type="email" class="form-control" id="memberEmail" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="memberDistrict" class="form-label">居住地區</label>
+              <select class="form-select" id="memberDistrict">
+                <option value="">請選擇地區</option>
+                <option value="香港">香港</option>
+                <option value="九龍">九龍</option>
+                <option value="新界">新界</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-12 mb-3">
+              <label for="memberAddress" class="form-label">地址</label>
+              <input type="text" class="form-control" id="memberAddress" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="memberOccupation" class="form-label">職業</label>
+              <input type="text" class="form-control" id="memberOccupation" />
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="memberSource" class="form-label">來源</label>
+              <input type="text" class="form-control" id="memberSource" />
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="memberSourceNote" class="form-label">來源備註</label>
+              <input type="text" class="form-control" id="memberSourceNote" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="joinDate" class="form-label"
+                >加入日期 <span class="text-danger">*</span></label
+              >
+              <input type="date" class="form-control" id="joinDate" required />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="lastPurchaseDate" class="form-label"
+                >最後消費日期</label
+              >
+              <input type="date" class="form-control" id="lastPurchaseDate" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-3 position-relative">
+              <label for="followStaffInput" class="form-label">跟進員工</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  id="followStaffInput"
+                  placeholder="請輸入員工編號或姓名搜尋"
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="searchFollowStaffBtn"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                class="list-group position-absolute w-100"
+                id="followStaffSearchResult"
+                style="z-index: 1055; display: none"
+              ></div>
+              <input type="hidden" id="followStaff" name="follow_staff" />
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="receivePromo" class="form-label">接收推廣訊息</label>
+              <select class="form-select" id="receivePromo">
+                <option value="是">是</option>
+                <option value="否">否</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="referrer" class="form-label">source</label>
+              <input type="text" class="form-control" id="referrer" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-12 mb-3">
+              <label for="memberNotes" class="form-label">備註</label>
+              <textarea
+                class="form-control"
+                id="memberNotes"
+                rows="3"
+              ></textarea>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-info" onclick="printMemberLabel()">
+          <i class="bi bi-printer"></i> 打印標籤
+        </button>
+        <button type="button" class="btn btn-primary" onclick="saveMember()">
+          儲存</button
+        ><button
+          type="button"
+          class="btn btn-secondary"
+          data-bs-dismiss="modal"
+        >
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 新增/編輯會員時自動載入分店下拉選單
+  async function loadStoreOptions(selectedId, isEditMode = false) {
+    try {
+      const res = await fetch("/api/stores");
+      const data = await res.json();
+
+      const sel = document.getElementById("memberStore");
+      sel.innerHTML = '<option value="">請選擇分店</option>';
+
+      if (
+        data.success &&
+        (data.data || data.stores) &&
+        (data.data || data.stores).length
+      ) {
+        // 獲取當前用戶的分店ID
+        const currentUserStoreId = await getCurrentUserStoreId();
+
+        const stores = data.data || data.stores;
+        stores.forEach(function (store) {
+          // 如果是新增模式且用戶有特定分店權限，只顯示該分店
+          if (
+            !isEditMode &&
+            currentUserStoreId &&
+            store.id != currentUserStoreId
+          ) {
+            return; // 跳過其他分店
+          }
+
+          const option = document.createElement("option");
+          option.value = store.id;
+          option.textContent = store.store_name || store.name;
+
+          // 如果是新增模式且用戶有特定分店權限，設為選中
+          if (
+            !isEditMode &&
+            currentUserStoreId &&
+            store.id == currentUserStoreId
+          ) {
+            option.selected = true;
+          } else if (selectedId && String(store.id) === String(selectedId)) {
+            option.selected = true;
+          }
+
+          sel.appendChild(option);
+        });
+
+        // 如果是新增模式且用戶有特定分店權限，禁用分店選擇
+        if (!isEditMode && currentUserStoreId) {
+          sel.disabled = true;
+        } else {
+          sel.disabled = false;
+        }
+      }
+    } catch (error) {
+      console.error("載入分店選項失敗:", error);
+    }
+  }
+
+  // 獲取當前用戶的分店ID
+  async function getCurrentUserStoreId() {
+    try {
+      const response = await fetch("/api/my_store");
+      const data = await response.json();
+      if (data.success && data.store_id) {
+        return data.store_id;
+      } else {
+        return null;
+      }
+    } catch (error) {
+      console.error("獲取用戶分店信息失敗:", error);
+      return null;
+    }
+  }
+
+  // 跟進員工搜尋功能
+  function searchFollowStaff(keyword) {
+    if (!keyword) {
+      document.getElementById("followStaffSearchResult").style.display = "none";
+      return;
+    }
+    fetch("/api/staff")
+      .then((res) => res.json())
+      .then((res) => {
+        const resultDiv = document.getElementById("followStaffSearchResult");
+        resultDiv.innerHTML = "";
+        if (res.success && res.data && res.data.length) {
+          const filtered = res.data.filter(
+            (staff) =>
+              (staff.staff_code && staff.staff_code.includes(keyword)) ||
+              (staff.name_zh && staff.name_zh.includes(keyword))
+          );
+          if (filtered.length) {
+            filtered.forEach((staff) => {
+              const label = `${staff.staff_code || ""} ${
+                staff.name_zh || ""
+              }`.trim();
+              const item = document.createElement("button");
+              item.type = "button";
+              item.className = "list-group-item list-group-item-action";
+              item.textContent = label;
+              item.onclick = function () {
+                document.getElementById("followStaffInput").value = label;
+                document.getElementById("followStaff").value = staff.id;
+                resultDiv.style.display = "none";
+              };
+              resultDiv.appendChild(item);
+            });
+            resultDiv.style.display = "";
+          } else {
+            resultDiv.innerHTML =
+              '<div class="list-group-item text-muted">查無員工</div>';
+            resultDiv.style.display = "";
+          }
+        } else {
+          resultDiv.innerHTML =
+            '<div class="list-group-item text-muted">查無員工</div>';
+          resultDiv.style.display = "";
+        }
+      });
+  }
+  document.getElementById("searchFollowStaffBtn").onclick = function () {
+    const keyword = document.getElementById("followStaffInput").value.trim();
+    searchFollowStaff(keyword);
+  };
+  document
+    .getElementById("followStaffInput")
+    .addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        searchFollowStaff(this.value.trim());
+      }
+    });
+
+  // 編輯會員的包裝函數（用於onclick）
+  function editMemberAsync(memberId) {
+    editMember(memberId).catch((error) => {
+      console.error("編輯會員失敗:", error);
+      alert("編輯會員失敗");
+    });
+  }
+
+  // 編輯會員
+  async function editMember(memberId) {
+    try {
+      const res = await fetch("/api/member/" + memberId);
+      const data = await res.json();
+
+      if (data.success) {
+        const m = data.member;
+        console.log(m); // 除錯用，觀察 API 回傳內容
+        await loadStoreOptions(m.store_id, true); // 編輯模式
+        document.getElementById("memberStore").value = m.store_id || "";
+        if (m.follow_staff) {
+          fetch("/api/staff")
+            .then((r) => r.json())
+            .then((r) => {
+              if (r.success && r.data && r.data.length) {
+                const staff = r.data.find(
+                  (s) => String(s.id) === String(m.follow_staff)
+                );
+                if (staff) {
+                  document.getElementById("followStaffInput").value = `${
+                    staff.staff_code || ""
+                  } ${staff.name_zh || ""}`.trim();
+                  document.getElementById("followStaff").value = staff.id;
+                }
+              }
+            });
+        } else {
+          document.getElementById("followStaffInput").value = "";
+          document.getElementById("followStaff").value = "";
+        }
+        document.getElementById("memberId").value = m.member_id || "";
+        document.getElementById("memberStatus").value = m.status || "";
+        document.getElementById("memberName").value = m.member_name || "";
+        document.getElementById("memberNameEn").value = m.name_en || "";
+        if (m.gender === "男")
+          document.getElementById("genderMale").checked = true;
+        else if (m.gender === "女")
+          document.getElementById("genderFemale").checked = true;
+        else {
+          document.getElementById("genderMale").checked = false;
+          document.getElementById("genderFemale").checked = false;
+        }
+        document.getElementById("memberBirthday").value = m.birthday || "";
+        document.getElementById("idType").value = m.id_type || "";
+        document.getElementById("idNumber").value = m.id_number || "";
+        document.getElementById("memberPhone").value = m.phone || "";
+        document.getElementById("memberOtherPhone").value = m.other_phone || "";
+        document.getElementById("memberEmail").value = m.email || "";
+        document.getElementById("memberDistrict").value = m.district || "";
+        document.getElementById("memberAddress").value = m.address || "";
+        document.getElementById("memberOccupation").value = m.occupation || "";
+        document.getElementById("lastPurchaseDate").value =
+          m.last_purchase_date || "";
+        document.getElementById("joinDate").value = m.join_date || "";
+        document.getElementById("memberSource").value = m.source || "";
+        document.getElementById("memberSourceNote").value = m.source_note || "";
+        document.getElementById("receivePromo").value = m.receive_promo || "";
+        document.getElementById("referrer").value = m.referrer || "";
+        document.getElementById("memberNotes").value = m.notes || "";
+        // 彈窗標題
+        document.getElementById("newMemberModalLabel").innerText = "編輯會員";
+        // 彈窗
+        const modal = new bootstrap.Modal(
+          document.getElementById("newMemberModal")
+        );
+        modal.show();
+        // 儲存按鈕行為切換
+        document.querySelector("#newMemberModal .btn-primary").onclick =
+          function () {
+            saveMember(memberId);
+          };
+      } else {
+        alert("找不到會員資料");
+      }
+    } catch (error) {
+      console.error("查詢會員資料失敗:", error);
+      alert("查詢會員資料失敗");
+    }
+  }
+
+  // 新增會員時
+  const addBtn = document.querySelector('[data-bs-target="#newMemberModal"]');
+  if (addBtn) {
+    addBtn.addEventListener("click", async function () {
+      await loadStoreOptions(null, false); // 新增模式
+      // 清空所有欄位
+      document.getElementById("memberStatus").value = "有效";
+      document.getElementById("memberName").value = "";
+      document.getElementById("memberNameEn").value = "";
+      document.getElementById("genderMale").checked = false;
+      document.getElementById("genderFemale").checked = false;
+      document.getElementById("memberBirthday").value = "";
+      document.getElementById("idType").value = "香港身份證";
+      document.getElementById("idNumber").value = "";
+      document.getElementById("memberPhone").value = "";
+      document.getElementById("memberOtherPhone").value = "";
+      document.getElementById("memberEmail").value = "";
+      document.getElementById("memberDistrict").value = "";
+      // 不清空分店，讓 loadStoreOptions 設置默認值
+      document.getElementById("memberAddress").value = "";
+      document.getElementById("memberOccupation").value = "";
+      document.getElementById("memberSource").value = "";
+      document.getElementById("memberSourceNote").value = "";
+      document.getElementById("lastPurchaseDate").value = "";
+      document.getElementById("followStaffInput").value = "";
+      document.getElementById("followStaff").value = "";
+      document.getElementById("receivePromo").value = "是";
+      document.getElementById("referrer").value = "";
+      document.getElementById("memberNotes").value = "";
+      // 取得自動產生的會員編號
+      console.log("Loading next member ID in members.html...");
+      fetch("/api/members/next_id")
+        .then((res) => res.json())
+        .then((res) => {
+          console.log("members.html loadNextMemberId API response:", res);
+          if (res.next_id) {
+            const memberIdField = document.getElementById("memberId");
+            memberIdField.value = res.next_id;
+            // 同时设置defaultValue以便在打印时使用
+            memberIdField.defaultValue = res.next_id;
+            console.log(
+              "members.html Member ID loaded and set to:",
+              res.next_id
+            );
+          } else {
+            document.getElementById("memberId").value = "";
+            console.error("members.html: API returned no next_id");
+          }
+        })
+        .catch(() => {
+          document.getElementById("memberId").value = "";
+          console.error("members.html: Failed to load member ID");
+        });
+      // 設定加入日期為今天
+      const joinDateInput = document.getElementById("joinDate");
+      if (joinDateInput) {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, "0");
+        const dd = String(today.getDate()).padStart(2, "0");
+        joinDateInput.value = `${yyyy}-${mm}-${dd}`;
+      }
+      // 標題設為新增會員，儲存按鈕行為切換
+      document.getElementById("newMemberModalLabel").innerText = "新增會員";
+      document.querySelector("#newMemberModal .btn-primary").onclick =
+        function () {
+          saveMember();
+        };
+    });
+  }
+
+  // 儲存新會員/編輯會員
+  function saveMember(editId) {
+    const data = {
+      status: document.getElementById("memberStatus").value,
+      member_id: document.getElementById("memberId").value.trim(),
+      name_zh: document.getElementById("memberName").value,
+      name_en: document.getElementById("memberNameEn").value,
+      gender:
+        document.querySelector('input[name="memberGender"]:checked')?.value ||
+        "",
+      birthday: document.getElementById("memberBirthday").value,
+      id_type: document.getElementById("idType").value,
+      id_number: document.getElementById("idNumber").value,
+      phone: document.getElementById("memberPhone").value,
+      other_phone: document.getElementById("memberOtherPhone").value,
+      email: document.getElementById("memberEmail").value,
+      address: document.getElementById("memberAddress").value,
+      district: document.getElementById("memberDistrict").value,
+      occupation: document.getElementById("memberOccupation").value,
+      last_purchase_date: document.getElementById("lastPurchaseDate").value,
+      store_id: document.getElementById("memberStore").value,
+      source: document.getElementById("memberSource").value,
+      source_note: document.getElementById("memberSourceNote").value,
+      join_date: document.getElementById("joinDate").value,
+      follow_staff: document.getElementById("followStaff").value,
+      receive_promo: document.getElementById("receivePromo").value,
+      referrer: document.getElementById("referrer").value,
+      notes: document.getElementById("memberNotes").value,
+    };
+    // 新增会员时，会员ID可以为空（后端会自动生成）
+    // 编辑会员时，会员ID应该已经存在
+    if (editId && !data.member_id) {
+      alert("編輯會員時會員編號為必填");
+      return;
+    }
+    if (!data.name_zh || !data.gender) {
+      alert("請填寫必要欄位（姓名、性別）");
+      return;
+    }
+    let url = "/api/members",
+      method = "POST";
+    if (editId) {
+      url = "/api/members/" + editId;
+      method = "PUT";
+    }
+    fetch(url, {
+      method: method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+      .then((res) => res.json())
+      .then((res) => {
+        if (res.success) {
+          const modal = bootstrap.Modal.getInstance(
+            document.getElementById("newMemberModal")
+          );
+          modal.hide();
+          location.reload();
+        } else {
+          alert(
+            (editId ? "更新" : "新增") + "失敗: " + (res.error || "未知錯誤")
+          );
+        }
+      })
+      .catch((err) => {
+        alert((editId ? "更新" : "新增") + "失敗: " + err);
+      });
+  }
+
+  // 查看會員詳情
+  function viewMember(memberId) {
+    window.location.href = "/member_details/" + memberId;
+  }
+
+  // 查看會員記錄
+  function viewMemberRecords(memberId) {
+    // 同步載入該會員的預約與消費記錄（不再隱藏其他列，避免誤導）
+    try {
+      loadMemberAppointmentsAndBilling(memberId);
+    } catch (e) {
+      console.error('viewMemberRecords 載入記錄失敗:', e);
+    }
+  }
+
+  // 匯出會員資料
+  function exportMembers() {
+    // 匯出欄位順序與名稱
+    const headers = [
+      "會員編號",
+      "分店",
+      "狀態",
+      "姓名(中文)",
+      "姓名(英文)",
+      "性別",
+      "出生日期",
+      "證件類別",
+      "證件號碼",
+      "電話",
+      "其他電話",
+      "電子郵件",
+      "居住地區",
+      "地址",
+      "職業",
+      "來源",
+      "來源備註",
+      "加入日期",
+      "最後消費日期",
+      "跟進員工",
+      "接收推廣訊息",
+      "介紹人",
+      "備註",
+    ];
+    
+    // 顯示處理中提示
+    const originalBtn = event.target;
+    const originalText = originalBtn.innerHTML;
+    originalBtn.disabled = true;
+    originalBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> 處理中...';
+    
+    // 從API獲取所有會員資料（不限當前頁）
+    // 使用當前的搜尋條件，但不限制分頁
+    const searchParams = new URLSearchParams();
+    
+    // 讀取當前搜尋條件（使用正確的字段ID）
+    const memberId = document.getElementById("filterMemberId")?.value || "";
+    const nameZh = document.getElementById("filterNameZh")?.value || "";
+    const nameEn = document.getElementById("filterNameEn")?.value || "";
+    const idNumber = document.getElementById("filterIdNumber")?.value || "";
+    const phone = document.getElementById("filterPhone")?.value || "";
+    const status = document.getElementById("filterStatus")?.value || "";
+    
+    if (memberId) searchParams.append("member_id", memberId);
+    if (nameZh) searchParams.append("name_zh", nameZh);
+    if (nameEn) searchParams.append("name_en", nameEn);
+    if (idNumber) searchParams.append("id_number", idNumber);
+    if (phone) searchParams.append("phone", phone);
+    if (status && status !== "全部" && status !== "") searchParams.append("status", status);
+    
+    // 添加标记以获取所有数据（用于导出）
+    searchParams.append("export_all", "1");
+    
+    // 調用 API 獲取所有會員
+    console.log('開始獲取會員資料，API URL:', `/api/members?${searchParams.toString()}`);
+    
+    fetch(`/api/members?${searchParams.toString()}`)
+      .then((response) => {
+        console.log('API響應狀態:', response.status);
+        if (!response.ok) {
+          throw new Error(`API請求失敗: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((data) => {
+        console.log('獲取到的數據:', data);
+        
+        if (!data.members || data.members.length === 0) {
+          alert("無可匯出資料");
+          originalBtn.disabled = false;
+          originalBtn.innerHTML = originalText;
+          return;
+        }
+        
+        console.log('準備匯出', data.members.length, '筆會員資料');
+        
+        // 組裝數據行
+        const rows = [];
+        data.members.forEach((m) => {
+          rows.push([
+            m.member_id || "",
+            m.store_name || "",
+            m.status || "",
+            m.member_name || "",
+            m.name_en || "",
+            m.gender || "",
+            m.birthday || "",
+            m.id_type || "",
+            m.id_number || "",
+            m.phone || "",
+            m.other_phone || "",
+            m.email || "",
+            m.district || "",
+            m.address || "",
+            m.occupation || "",
+            m.source || "",
+            m.source_note || "",
+            m.join_date || "",
+            m.last_purchase_date || "",
+            m.follow_staff_name || "",
+            m.receive_promo || "",
+            m.referrer || "",
+            m.notes || "",
+          ]);
+        });
+        
+        // 組裝CSV內容
+        let csv = [];
+        csv.push(headers.join(","));
+        rows.forEach((row) => {
+          csv.push(
+            row
+              .map((cell) => '"' + (cell || "").replace(/"/g, '""') + '"')
+              .join(",")
+          );
+        });
+        const csvContent = csv.join("\r\n");
+        
+        // 文件名 customers_yyyymmdd_HHMMSS.csv
+        const now = new Date();
+        const pad = (n) => n.toString().padStart(2, "0");
+        const dateStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(
+          now.getDate()
+        )}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(
+          now.getSeconds()
+        )}`;
+        const filename = `customers_${dateStr}.csv`;
+        
+        // 下載
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      // 顯示成功訊息
+      alert(`成功匯出 ${data.members.length} 筆會員資料`);
+      
+      // 恢復按鈕狀態
+      originalBtn.disabled = false;
+      originalBtn.innerHTML = originalText;
+    })
+    .catch((error) => {
+      console.error("匯出會員資料失敗:", error);
+      alert(`匯出失敗: ${error.message}\n\n請打開瀏覽器開發者工具(F12)查看Console標籤獲取詳細錯誤信息`);
+      
+      // 恢復按鈕狀態
+      originalBtn.disabled = false;
+      originalBtn.innerHTML = originalText;
+    });
+  }
+
+  function deleteMember(memberId) {
+    if (!confirm("確定要刪除此會員嗎？")) return;
+    fetch("/api/members/" + memberId, {
+      method: "DELETE",
+    })
+      .then((res) => res.json())
+      .then((res) => {
+        if (res.success) {
+          alert("刪除成功");
+          location.reload();
+        } else {
+          alert("刪除失敗: " + (res.error || "未知錯誤"));
+        }
+      })
+      .catch((err) => {
+        alert("刪除失敗: " + err);
+      });
+  }
+
+  async function filterMembersServer(includeAll = true) {
+    const status = document.getElementById("filterStatus").value.trim();
+    const memberId = document.getElementById("filterMemberId").value.trim();
+    const nameZh = document.getElementById("filterNameZh").value.trim();
+    const nameEn = document.getElementById("filterNameEn").value.trim();
+    const phone = document.getElementById("filterPhone").value.trim();
+    const idNumber = document.getElementById("filterIdNumber").value.trim();
+
+    // 若尚未輸入任何搜尋條件，清空會員列表和相關記錄，恢復默認狀態
+    const noUserFilters = !status && !memberId && !nameZh && !nameEn && !phone && !idNumber;
+    if (noUserFilters) {
+      // 清空會員列表，恢復默認提示信息
+      const tbody = document.querySelector(".table-responsive tbody");
+      if (tbody) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" class="text-center py-5">
+              <i class="bi bi-search text-muted" style="font-size: 3rem"></i>
+              <p class="text-muted mt-3">
+                為了保護隱私，會員信息默認不顯示<br />
+                <small>請輸入查詢條件後點擊「篩選」按鈕，或點擊「顯示全部」按鈕查看所有會員</small>
+              </p>
+            </td>
+          </tr>
+        `;
+      }
+      // 清空預約記錄和消費記錄
+      const apptBodyInit = document.getElementById('appointmentRecordTableBody');
+      const billBodyInit = document.getElementById('consumptionRecordTableBody');
+      if (apptBodyInit) apptBodyInit.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暫無預約記錄</td></tr>';
+      if (billBodyInit) billBodyInit.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暫無消費記錄</td></tr>';
+      applyMemberCrudPermissions();
+      return; // 不調用 API，直接返回
+    }
+
+    const params = new URLSearchParams({
+      include_all: includeAll ? "1" : "0",
+      status,
+      member_id: memberId,
+      name_zh: nameZh,
+      name_en: nameEn,
+      phone,
+      id_number: idNumber,
+    });
+
+    const res = await fetch(`/api/members?${params.toString()}`);
+    const data = await res.json();
+    const tbody = document.querySelector(".table-responsive tbody");
+    if (!tbody) return;
+    if (data && data.members) {
+      tbody.innerHTML = data.members
+        .map(
+          (m) => `
+        <tr>
+          <td class="text-nowrap small">${m.member_id || ""}</td>
+          <td class="text-nowrap small">${m.id_number || ""}</td>
+          <td class="text-nowrap small">${m.member_name || ""}</td>
+          <td class="text-nowrap small">${m.name_en || ""}</td>
+          <td class="text-center small">${m.gender || ""}</td>
+          <td class="text-nowrap small">${m.birthday || ""}</td>
+          <td class="text-nowrap small">${m.phone || ""}</td>
+          <td class="text-nowrap small">${m.last_purchase_date || ""}</td>
+          <td class="text-nowrap small">${m.join_date || ""}</td>
+          <td class="text-center">
+            ${
+              m.status === "活躍" || m.status === "有效"
+                ? '<span class="badge bg-success" style="font-size:0.7rem">' +
+                  (m.status || "") +
+                  "</span>"
+                : '<span class="badge bg-secondary" style="font-size:0.7rem">' +
+                  (m.status || "") +
+                  "</span>"
+            }
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-outline-info btn-sm d-flex align-items-center justify-content-center flex-row" style="min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;" onclick="viewMemberRecords('${
+                m.member_id || ""
+              }')">
+                <i class="bi bi-journal-text" style="font-size:0.8em;"></i><span style="line-height:1">記錄</span>
+              </button>
+              <button class="btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row btn-edit-member" style="min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;" onclick="editMemberAsync('${
+                m.member_id || ""
+              }')">
+                <i class="bi bi-pencil" style="font-size:0.8em;"></i><span style="line-height:1">編輯</span>
+              </button>
+              <button class="btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row btn-delete-member" style="min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;" onclick="deleteMember('${
+                m.member_id || ""
+              }')">
+                <i class="bi bi-trash" style="font-size:0.8em;"></i><span style="line-height:1">刪除</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `
+        )
+        .join("");
+      // 僅在有輸入條件且明確唯一匹配時才自動載入其相關記錄
+      const matched = Array.isArray(data.members) ? data.members : [];
+      if (!noUserFilters) {
+        let chosen = '';
+        if (memberId) {
+          // 指定會員編號 → 直接使用
+          chosen = memberId;
+        } else if (matched.length === 1) {
+          // 只有一筆結果 → 自動載入
+          chosen = matched[0].member_id || '';
+        } else if (nameZh) {
+          // 多筆結果時，嘗試精準匹配中文姓名
+          const exact = matched.filter(m => (m.member_name || '').trim() === nameZh);
+          if (exact.length === 1) chosen = exact[0].member_id || '';
+        } else if (nameEn) {
+          const exact = matched.filter(m => (m.name_en || '').trim() === nameEn);
+          if (exact.length === 1) chosen = exact[0].member_id || '';
+        }
+
+        // 統一使用全域搜尋，以支援匯入記錄的模糊匹配
+        console.log('🔄 切換到全域搜尋模式');
+        await globalMemberSearch({ memberId, nameZh, nameEn, phone, idNumber });
+      }
+    } else {
+      tbody.innerHTML =
+        '<tr><td colspan="11" class="text-center text-muted">查無資料</td></tr>';
+    }
+    applyMemberCrudPermissions();
+  }
+
+  // 輔助函數：獲取狀態徽章
+  function getStatusBadge(status) {
+    const statusMap = {
+      '已確認': '<span class="badge bg-success">已確認</span>',
+      '待確認': '<span class="badge bg-warning">待確認</span>',
+      '已取消': '<span class="badge bg-danger">已取消</span>',
+      '已完成': '<span class="badge bg-info">已完成</span>'
+    };
+    return statusMap[status] || `<span class="badge bg-secondary">${status}</span>`;
+  }
+
+  function getBillingStatusBadge(status) {
+    const statusMap = {
+      '已付款': '<span class="badge bg-success">已付款</span>',
+      '待付款': '<span class="badge bg-warning">待付款</span>',
+      '已取消': '<span class="badge bg-danger">已取消</span>',
+      '部分付款': '<span class="badge bg-info">部分付款</span>'
+    };
+    return statusMap[status] || `<span class="badge bg-secondary">${status}</span>`;
+  }
+
+  // 全域會員搜尋：先找會員，再顯示其相關記錄
+  async function globalMemberSearch({ memberId = '', nameZh = '', nameEn = '', phone = '', idNumber = '' }) {
+    const apptBody = document.getElementById('appointmentRecordTableBody');
+    const billBody = document.getElementById('consumptionRecordTableBody');
+    const membersTable = document.querySelector('#membersTable tbody');
+    
+    // 顯示載入狀態
+    if (apptBody) apptBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">搜尋中...</td></tr>';
+    if (billBody) billBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">搜尋中...</td></tr>';
+
+    try {
+      // 調用全域搜尋API
+      const params = new URLSearchParams();
+      if (memberId) params.append('member_id', memberId);
+      if (nameZh) params.append('name_zh', nameZh);
+      if (nameEn) params.append('name_en', nameEn);
+      if (phone) params.append('phone', phone);
+      if (idNumber) params.append('id_number', idNumber);
+
+      const searchUrl = `/api/members/global_search?${params.toString()}`;
+      console.log('全域搜尋 URL:', searchUrl);
+      
+      const response = await fetch(searchUrl);
+      const data = await response.json();
+
+      if (data.success && data.members) {
+        // 更新會員列表顯示
+        if (membersTable && data.members.length > 0) {
+          let membersHtml = '';
+          data.members.forEach(member => {
+            const statusBadge = (member.status === '活躍' || member.status === '有效') ? 
+              '<span class="badge bg-success">' + (member.status || '活躍') + '</span>' : 
+              '<span class="badge bg-secondary">' + (member.status || '非活躍') + '</span>';
+            
+            membersHtml += `
+              <tr onclick="viewMemberRecords('${member.member_id}')">
+                <td class="text-nowrap small">${member.member_id || ''}</td>
+                <td class="text-nowrap small">${member.id_number || ''}</td>
+                <td class="text-nowrap small">${member.member_name || member.name_zh || ''}</td>
+                <td class="text-nowrap small">${member.name_en || ''}</td>
+                <td class="text-center small">${member.gender || ''}</td>
+                <td class="text-nowrap small">${member.birthday || ''}</td>
+                <td class="text-nowrap small">${member.phone || ''}</td>
+                <td class="text-nowrap small">${member.last_purchase_date || ''}</td>
+                <td class="text-nowrap small">${member.join_date || ''}</td>
+                <td class="text-center">${statusBadge}</td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <button class="btn btn-outline-info btn-sm d-flex align-items-center justify-content-center flex-row" style="min-width: 40px; gap: 1px; white-space: nowrap; flex-direction: row !important; font-size: 0.7rem;" onclick="event.stopPropagation(); viewMemberRecords('${member.member_id}')">
+                      <i class="bi bi-journal-text" style="font-size: 0.8em"></i><span style="line-height: 1">記錄</span>
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row btn-edit-member" style="min-width: 40px; gap: 1px; white-space: nowrap; flex-direction: row !important; font-size: 0.7rem;" onclick="event.stopPropagation(); editMemberAsync('${member.member_id}')">
+                      <i class="bi bi-pencil" style="font-size: 0.8em"></i><span style="line-height: 1">編輯</span>
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row btn-delete-member" style="min-width: 40px; gap: 1px; white-space: nowrap; flex-direction: row !important; font-size: 0.7rem;" onclick="event.stopPropagation(); deleteMember('${member.member_id}')">
+                      <i class="bi bi-trash" style="font-size: 0.8em"></i><span style="line-height: 1">刪除</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          });
+          membersTable.innerHTML = membersHtml;
+        }
+
+        // 合併所有找到會員的預約記錄
+        let allAppointments = [];
+        let allBillingRecords = [];
+        
+        data.members.forEach(member => {
+          if (member.appointments) {
+            allAppointments = allAppointments.concat(member.appointments);
+          }
+          if (member.billing_records) {
+            allBillingRecords = allBillingRecords.concat(member.billing_records);
+          }
+        });
+
+        // 顯示預約記錄
+        if (allAppointments.length > 0) {
+          let apptHtml = '';
+          allAppointments.forEach(apt => {
+            const statusBadge = getStatusBadge(apt.status || '');
+            apptHtml += `
+              <tr>
+                <td>${apt.appointment_date || ''}</td>
+                <td>${apt.appointment_time || ''}</td>
+                <td>${apt.store_name || apt.store_id || ''}</td>
+                <td>${apt.service_name || ''}</td>
+                <td>${apt.service_price ? 'HK$' + apt.service_price : ''}</td>
+                <td>${statusBadge}</td>
+                <td>
+                  <button class="btn btn-outline-primary btn-sm" onclick="openAppointmentRecord(${apt.id}, '${apt.member_id || ''}')">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </td>
+              </tr>
+            `;
+          });
+          if (apptBody) apptBody.innerHTML = apptHtml;
+        } else {
+          if (apptBody) apptBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">沒有找到相關預約記錄</td></tr>';
+        }
+
+        // 顯示消費記錄（使用現有的付款方式映射邏輯）
+        if (allBillingRecords.length > 0) {
+          const methodMap = await getPaymentMethodMap();
+          let billHtml = '';
+          allBillingRecords.forEach(bill => {
+            let itemNames = '';
+            try {
+              if (bill.items_data) {
+                const items = typeof bill.items_data === 'string' ? JSON.parse(bill.items_data) : bill.items_data;
+                if (Array.isArray(items)) {
+                  const names = items.map((it) => (it?.service_name || it?.item_name || it?.name || '').toString().trim()).filter(Boolean);
+                  itemNames = names.join(',');
+                }
+              }
+            } catch (e) {}
+            if (!itemNames) itemNames = bill.service_name || '';
+
+            let payNames = (bill.payment_method || '').trim();
+            try {
+              if (bill.payments_data) {
+                const pays = typeof bill.payments_data === 'string' ? JSON.parse(bill.payments_data) : bill.payments_data;
+                if (Array.isArray(pays) && pays.length) {
+                  const names = [];
+                  pays.forEach((p) => {
+                    const key = String(p?.method ?? '').trim();
+                    const nm = methodMap.get(key) || methodMap.get(String(Number(key))) || '';
+                    if (nm && !names.includes(nm)) names.push(nm);
+                  });
+                  if (names.length) payNames = names.join(' + ');
+                }
+              }
+            } catch (e) {}
+
+            billHtml += `
+              <tr>
+                <td>${bill.bill_date || ''}</td>
+                <td>${bill.total_amount != null ? bill.total_amount : ''}</td>
+                <td>${itemNames}</td>
+                <td>${payNames}</td>
+                <td>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary btn-sm" onclick="openBillingForMember('${bill.member_id || ''}', '${bill.id_number || ''}')">管理</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          });
+          if (billBody) billBody.innerHTML = billHtml;
+        } else {
+          if (billBody) billBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">沒有找到相關消費記錄</td></tr>';
+        }
+
+        // 顯示搜尋結果統計
+        console.log(`🔍 全域搜尋結果: ${data.members.length} 個會員，${allAppointments.length} 筆預約記錄，${allBillingRecords.length} 筆消費記錄`);
+        
+        // 顯示每個會員的記錄數量（調試用）
+        data.members.forEach((member, index) => {
+          const aptCount = member.appointments ? member.appointments.length : 0;
+          const billCount = member.billing_records ? member.billing_records.length : 0;
+          console.log(`  會員 ${index + 1}: ${member.member_name} (${member.member_id}) - ${aptCount} 預約, ${billCount} 消費`);
+          
+          // 🔍 添加后端调试信息输出
+          if (member._debug_billing_count !== undefined) {
+            console.log(`  🔍 [DEBUG] 后端直接查询账单数: ${member._debug_billing_count}`);
+          }
+          if (member._debug_database_path) {
+            console.log(`  🔍 [DEBUG] 使用的数据库路径: ${member._debug_database_path}`);
+          }
+          if (member.billing_records) {
+            console.log(`  🔍 [DEBUG] billing_records 数组长度: ${member.billing_records.length}`);
+            console.log(`  🔍 [DEBUG] billing_records 内容:`, member.billing_records);
+          } else {
+            console.log(`  🔍 [DEBUG] billing_records 为空或未定义`);
+          }
+        });
+        
+        // ✅ 如果只找到一个会员，加载该会员的服务记录和套票记录
+        if (data.members.length === 1) {
+          const firstMember = data.members[0];
+          const memberId = firstMember.member_id;
+          
+          // 加载服务记录
+          const serviceBody = document.getElementById('serviceRecordTableBody');
+          if (serviceBody) {
+            serviceBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">載入中...</td></tr>';
+            try {
+              const serviceResp = await fetch(`/api/member/${memberId}/services`);
+              const serviceJson = await serviceResp.json();
+              console.log('🔍 [DEBUG] 服务记录查询结果:', serviceJson);
+              
+              const services = (serviceJson && serviceJson.success && serviceJson.services) || [];
+              if (!services.length) {
+                serviceBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暫無服務記錄</td></tr>';
+              } else {
+                serviceBody.innerHTML = services
+                  .map((s) => `
+                    <tr>
+                      <td>${s.appointment_date || ''}</td>
+                      <td>${s.service_name || ''}</td>
+                      <td>${s.staff_name || ''}</td>
+                      <td><span class="badge bg-secondary">${s.status || ''}</span></td>
+                      <td>
+                        <div class="btn-group btn-group-sm">
+                          <button class="btn btn-outline-primary btn-sm" onclick="openAppointmentRecord(${s.id}, '${memberId}')">管理</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `)
+                  .join('');
+              }
+            } catch (e) {
+              console.error('載入服務記錄失敗:', e);
+              serviceBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">載入失敗: ' + e.message + '</td></tr>';
+            }
+          }
+          
+          // 加载套票记录
+          const packageBody = document.getElementById('packageRecordTableBody');
+          if (packageBody) {
+            packageBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">載入中...</td></tr>';
+            try {
+              const packageResp = await fetch(`/api/member/${memberId}/packages`);
+              const packageJson = await packageResp.json();
+              console.log('🔍 [DEBUG] 套票记录查询结果:', packageJson);
+              
+              const packages = (packageJson && packageJson.success && packageJson.packages) || [];
+              if (!packages.length) {
+                packageBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暫無套票記錄</td></tr>';
+              } else {
+                // ✅ 合并同一天购买的相同套票
+                const mergedPackages = {};
+                packages.forEach((p) => {
+                  const key = `${p.purchase_date || ''}_${p.package_name || ''}`;
+                  if (!mergedPackages[key]) {
+                    mergedPackages[key] = {
+                      purchase_date: p.purchase_date || '',
+                      package_name: p.package_name || '',
+                      expiry_date: p.expiry_date || '',
+                      total_services: 0,
+                      used_services: 0,
+                      remaining_services: 0
+                    };
+                  }
+                  // 累加总次数、已使用次数、剩余次数
+                  mergedPackages[key].total_services += (p.total_services || 0);
+                  mergedPackages[key].used_services += (p.used_services || 0);
+                  mergedPackages[key].remaining_services += (p.remaining_services || 0);
+                });
+                
+                // 转换为数组并渲染
+                const mergedList = Object.values(mergedPackages);
+                packageBody.innerHTML = mergedList
+                  .map((p) => `
+                    <tr>
+                      <td>${p.purchase_date || ''}</td>
+                      <td>${p.package_name || ''}</td>
+                      <td>${p.total_services || 0}</td>
+                      <td>${p.used_services || 0}</td>
+                      <td>${p.remaining_services || 0}</td>
+                      <td>${p.expiry_date || ''}</td>
+                      <td>
+                        <div class="btn-group btn-group-sm">
+                          <button class="btn btn-outline-primary btn-sm" onclick="openPackageForMember('${memberId}')">管理</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `)
+                  .join('');
+              }
+            } catch (e) {
+              console.error('載入套票記錄失敗:', e);
+              packageBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">載入失敗: ' + e.message + '</td></tr>';
+            }
+          }
+        } else {
+          // 如果找到多个会员，清空服务记录和套票记录
+          const serviceBody = document.getElementById('serviceRecordTableBody');
+          const packageBody = document.getElementById('packageRecordTableBody');
+          if (serviceBody) serviceBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">請選擇單個會員查看服務記錄</td></tr>';
+          if (packageBody) packageBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">請選擇單個會員查看套票記錄</td></tr>';
+        }
+
+      } else {
+        // 沒有找到結果
+        if (membersTable) {
+          membersTable.innerHTML = '<tr><td colspan="11" class="text-center text-muted">沒有找到符合條件的會員</td></tr>';
+        }
+        if (apptBody) apptBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">沒有找到相關預約記錄</td></tr>';
+        if (billBody) billBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">沒有找到相關消費記錄</td></tr>';
+      }
+
+    } catch (error) {
+      console.error('全域搜尋時發生錯誤:', error);
+      if (apptBody) apptBody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">搜尋失敗</td></tr>';
+      if (billBody) billBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">搜尋失敗</td></tr>';
+    }
+  }
+
+  // 舊版模糊查詢函數（保留作為備用）
+  async function searchAppointmentsAndBillingsByLooseCriteria({ nameZh = '', nameEn = '', phone = '', idNumber = '' }) {
+    const apptBody = document.getElementById('appointmentRecordTableBody');
+    const billBody = document.getElementById('consumptionRecordTableBody');
+    if (apptBody) apptBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">載入中...</td></tr>';
+    if (billBody) billBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">載入中...</td></tr>';
+
+    const apptParams = new URLSearchParams();
+    if (nameZh) apptParams.set('customer_name', nameZh);
+    if (phone) apptParams.set('phone', phone);
+    apptParams.set('view', 'all');
+    apptParams.set('source', 'members');
+
+    const billParams = new URLSearchParams();
+    const anyName = nameZh || nameEn;
+    if (anyName) billParams.set('name', anyName);
+    if (idNumber) billParams.set('id_number', idNumber);
+    if (phone) billParams.set('phone', phone);
+    billParams.set('source', 'members');
+
+    try {
+      const [apptRes, billRes] = await Promise.all([
+        fetch(`/api/appointments?${apptParams.toString()}`),
+        fetch(`/api/billing?${billParams.toString()}`),
+      ]);
+      const [apptJson, billJson] = await Promise.all([apptRes.json(), billRes.json()]);
+
+      if (apptBody) {
+        const appts = (apptJson && (apptJson.appointments || apptJson.data)) || [];
+        apptBody.innerHTML = appts.length
+          ? appts.map((a) => `
+              <tr>
+                <td>${a.appointment_date || ''}</td>
+                <td>${a.appointment_time || ''}</td>
+                <td>${a.store_name || a.store_id || ''}</td>
+                <td>${a.service_names_display || a.service_name || ''}</td>
+                <td>${a.total_service_price != null ? a.total_service_price : (a.service_price || '')}</td>
+                <td><span class=\"badge bg-secondary\">${a.status || ''}</span></td>
+                <td>
+                  <div class=\"btn-group btn-group-sm\">
+                    <button class=\"btn btn-outline-primary btn-sm\" onclick=\"openAppointmentRecord(${a.id}, '${a.member_id || ''}')\">管理</button>
+                  </div>
+                </td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="7" class="text-center text-muted">暫無預約記錄</td></tr>';
+      }
+
+      if (billBody) {
+        const bills = (billJson && billJson.data) || [];
+        if (!bills.length) {
+          billBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暫無消費記錄</td></tr>';
+        } else {
+          const methodMap = await getPaymentMethodMap();
+          billBody.innerHTML = bills.map((b) => {
+            let itemNames = '';
+            try {
+              if (b.items_data) {
+                const items = typeof b.items_data === 'string' ? JSON.parse(b.items_data) : b.items_data;
+                if (Array.isArray(items)) {
+                  const names = items.map((it) => (it?.service_name || it?.item_name || it?.name || '').toString().trim()).filter(Boolean);
+                  itemNames = names.join(',');
+                }
+              }
+            } catch (e) {}
+            if (!itemNames) itemNames = b.service_name || '';
+
+            let payNames = (b.payment_method || '').trim();
+            try {
+              if (b.payments_data) {
+                const pays = typeof b.payments_data === 'string' ? JSON.parse(b.payments_data) : b.payments_data;
+                if (Array.isArray(pays) && pays.length) {
+                  const names = [];
+                  pays.forEach((p) => {
+                    const key = String(p?.method ?? '').trim();
+                    const nm = methodMap.get(key) || methodMap.get(String(Number(key))) || '';
+                    if (nm && !names.includes(nm)) names.push(nm);
+                  });
+                  if (names.length) payNames = names.join(' + ');
+                }
+              }
+            } catch (e) {}
+
+            return `
+              <tr>
+                <td>${b.bill_date || ''}</td>
+                <td>${b.total_amount != null ? b.total_amount : ''}</td>
+                <td>${itemNames}</td>
+                <td>${payNames}</td>
+                <td>
+                  <div class=\"btn-group btn-group-sm\">\n                    <button class=\"btn btn-outline-primary btn-sm\" onclick=\"openBillingForMember('${b.member_id || ''}', '${b.id_number || ''}')\">管理</button>\n                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+    } catch (e) {
+      console.error('模糊查詢預約/消費失敗:', e);
+      if (apptBody) apptBody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">載入失敗</td></tr>';
+      if (billBody) billBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">載入失敗</td></tr>';
+    }
+  }
+
+  // 以會員編號載入該會員的預約與消費記錄
+  async function loadMemberAppointmentsAndBilling(memberId, idNumberFromFilter = '') {
+    // 清空表格為載入中
+    const apptBody = document.getElementById('appointmentRecordTableBody');
+    const billBody = document.getElementById('consumptionRecordTableBody');
+    const serviceBody = document.getElementById('serviceRecordTableBody');
+    const packageBody = document.getElementById('packageRecordTableBody');
+    
+    if (apptBody) apptBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">載入中...</td></tr>';
+    if (billBody) billBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">載入中...</td></tr>';
+    if (serviceBody) serviceBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">載入中...</td></tr>';
+    if (packageBody) packageBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">載入中...</td></tr>';
+
+    // 先拿到該會員的證件號碼/姓名/電話（備援用）
+    let idNumber = idNumberFromFilter || '';
+    let memberNameZh = '';
+    let memberNameEn = '';
+    let memberPhone = '';
+    try {
+      if (!idNumber) {
+        const resp = await fetch(`/api/member/${memberId}`);
+        const j = await resp.json();
+        if (j && j.success && j.member) {
+          idNumber = j.member.id_number || '';
+          memberNameZh = j.member.member_name || '';
+          memberNameEn = j.member.name_en || '';
+          memberPhone = j.member.phone || '';
+        }
+      }
+    } catch (e) {}
+
+    // 並行拉取兩個接口
+    const apptParams = new URLSearchParams();
+    apptParams.set('member_id', memberId);
+    if (idNumber) apptParams.set('id_number', idNumber);
+    // 從會員頁載入時，顯示該會員的所有預約
+    apptParams.set('view', 'all');
+
+    const billParams = new URLSearchParams();
+    billParams.set('member_id', memberId);
+    if (idNumber) billParams.set('id_number', idNumber);
+    // 備援：若舊資料缺少 member_id / id_number，嘗試用姓名/電話匹配
+    const anyName = memberNameZh || memberNameEn;
+    if (anyName) billParams.set('name', anyName);
+    if (memberPhone) billParams.set('phone', memberPhone);
+    billParams.set('source', 'members');
+
+    // 🔍 调试日志
+    console.log('🔍 [DEBUG] 查询会员消费记录:');
+    console.log('  会员ID:', memberId);
+    console.log('  证件号:', idNumber);
+    console.log('  姓名:', anyName);
+    console.log('  电话:', memberPhone);
+    console.log('  查询URL:', `/api/billing?${billParams.toString()}`);
+
+    try {
+      const [apptRes, billRes] = await Promise.all([
+        fetch(`/api/appointments?${apptParams.toString()}`),
+        fetch(`/api/billing?${billParams.toString()}`),
+      ]);
+      const [apptJson, billJson] = await Promise.all([apptRes.json(), billRes.json()]);
+      
+      // 🔍 调试日志
+      console.log('🔍 [DEBUG] 账单查询结果:');
+      console.log('  状态:', billRes.status);
+      console.log('  返回数据:', billJson);
+      console.log('  账单数量:', (billJson && billJson.data) ? billJson.data.length : 0);
+
+      // 渲染預約
+      if (apptBody) {
+        const appts = (apptJson && (apptJson.appointments || apptJson.data)) || [];
+        if (!appts.length) {
+          apptBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暫無預約記錄</td></tr>';
+        } else {
+          apptBody.innerHTML = appts
+            .map((a) => `
+              <tr>
+                <td>${a.appointment_date || ''}</td>
+                <td>${a.appointment_time || ''}</td>
+                <td>${a.store_name || a.store_id || ''}</td>
+                <td>${a.service_names_display || a.service_name || ''}</td>
+                <td>${a.total_service_price != null ? a.total_service_price : (a.service_price || '')}</td>
+                <td><span class="badge bg-secondary">${a.status || ''}</span></td>
+                <td>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary btn-sm" onclick="openAppointmentRecord(${a.id}, '${memberId}')">管理</button>
+                  </div>
+                </td>
+              </tr>
+            `)
+            .join('');
+        }
+      }
+
+      // 渲染消費
+      if (billBody) {
+        const bills = (billJson && billJson.data) || [];
+        if (!bills.length) {
+          billBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暫無消費記錄</td></tr>';
+        } else {
+          // 準備付款方式映射
+          const methodMap = await getPaymentMethodMap();
+          billBody.innerHTML = bills
+            .map((b) => {
+              // 解析項目名稱
+              let itemNames = '';
+              try {
+                if (b.items_data) {
+                  const items = typeof b.items_data === 'string' ? JSON.parse(b.items_data) : b.items_data;
+                  if (Array.isArray(items)) {
+                    const names = items
+                      .map((it) => (it?.service_name || it?.item_name || it?.name || '').toString().trim())
+                      .filter(Boolean);
+                    itemNames = names.join(',');
+                  }
+                }
+              } catch (e) {}
+              if (!itemNames) itemNames = b.service_name || '';
+
+              // 解析付款方式
+              let payNames = (b.payment_method || '').trim();
+              try {
+                if (b.payments_data) {
+                  const pays = typeof b.payments_data === 'string' ? JSON.parse(b.payments_data) : b.payments_data;
+                  if (Array.isArray(pays) && pays.length) {
+                    const names = [];
+                    pays.forEach((p) => {
+                      const key = String(p?.method ?? '').trim();
+                      const nm = methodMap.get(key) || methodMap.get(String(Number(key))) || '';
+                      if (nm && !names.includes(nm)) names.push(nm);
+                    });
+                    if (names.length) payNames = names.join(' + ');
+                  }
+                }
+              } catch (e) {}
+
+              return `
+                <tr>
+                  <td>${b.bill_date || ''}</td>
+                  <td>${b.total_amount != null ? b.total_amount : ''}</td>
+                  <td>${itemNames}</td>
+                  <td>${payNames}</td>
+                  <td>
+                    <div class="btn-group btn-group-sm">
+                      <button class="btn btn-outline-primary btn-sm" onclick="openBillingForMember('${memberId}', '${idNumber || ''}')">管理</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('');
+        }
+      }
+    } catch (e) {
+      console.error('拉取預約/消費記錄失敗:', e);
+      if (apptBody) apptBody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">載入失敗</td></tr>';
+      if (billBody) billBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">載入失敗</td></tr>';
+    }
+
+    // 載入服務記錄
+    try {
+      const serviceResp = await fetch(`/api/member/${memberId}/services`);
+      const serviceJson = await serviceResp.json();
+      
+      console.log('🔍 [DEBUG] 服务记录查询结果:', serviceJson);
+      
+      if (serviceBody) {
+        const services = (serviceJson && serviceJson.success && serviceJson.services) || [];
+        if (!services.length) {
+          serviceBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暫無服務記錄</td></tr>';
+        } else {
+          serviceBody.innerHTML = services
+            .map((s) => `
+              <tr>
+                <td>${s.appointment_date || ''}</td>
+                <td>${s.service_name || ''}</td>
+                <td>${s.staff_name || ''}</td>
+                <td><span class="badge bg-secondary">${s.status || ''}</span></td>
+                <td>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary btn-sm" onclick="openAppointmentRecord(${s.id}, '${memberId}')">管理</button>
+                  </div>
+                </td>
+              </tr>
+            `)
+            .join('');
+        }
+      }
+    } catch (e) {
+      console.error('載入服務記錄失敗:', e);
+      if (serviceBody) serviceBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">載入失敗: ' + e.message + '</td></tr>';
+    }
+
+    // 載入套票記錄
+    try {
+      const packageResp = await fetch(`/api/member/${memberId}/packages`);
+      const packageJson = await packageResp.json();
+      
+      console.log('🔍 [DEBUG] 套票记录查询结果:', packageJson);
+      
+      if (packageBody) {
+        const packages = (packageJson && packageJson.success && packageJson.packages) || [];
+        if (!packages.length) {
+          packageBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暫無套票記錄</td></tr>';
+        } else {
+          // ✅ 合并同一天购买的相同套票
+          const mergedPackages = {};
+          packages.forEach((p) => {
+            const key = `${p.purchase_date || ''}_${p.package_name || ''}`;
+            if (!mergedPackages[key]) {
+              mergedPackages[key] = {
+                purchase_date: p.purchase_date || '',
+                package_name: p.package_name || '',
+                expiry_date: p.expiry_date || '',
+                total_services: 0,
+                used_services: 0,
+                remaining_services: 0
+              };
+            }
+            // 累加总次数、已使用次数、剩余次数
+            mergedPackages[key].total_services += (p.total_services || 0);
+            mergedPackages[key].used_services += (p.used_services || 0);
+            mergedPackages[key].remaining_services += (p.remaining_services || 0);
+          });
+          
+          // 转换为数组并渲染
+          const mergedList = Object.values(mergedPackages);
+          packageBody.innerHTML = mergedList
+            .map((p) => `
+              <tr>
+                <td>${p.purchase_date || ''}</td>
+                <td>${p.package_name || ''}</td>
+                <td>${p.total_services || 0}</td>
+                <td>${p.used_services || 0}</td>
+                <td>${p.remaining_services || 0}</td>
+                <td>${p.expiry_date || ''}</td>
+                <td>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary btn-sm" onclick="openPackageForMember('${memberId}')">管理</button>
+                  </div>
+                </td>
+              </tr>
+            `)
+            .join('');
+        }
+      }
+    } catch (e) {
+      console.error('載入套票記錄失敗:', e);
+      if (packageBody) packageBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">載入失敗: ' + e.message + '</td></tr>';
+    }
+    
+    // 載入產品記錄（暫時顯示為空，因為還沒有產品記錄的API）
+    const productBody = document.getElementById('productRecordTableBody');
+    if (productBody) {
+      productBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暫無產品記錄（功能開發中）</td></tr>';
+    }
+  }
+  // 從會員頁打開預約記錄詳情：跳至 appointment_records 並攜帶 ID
+  function openAppointmentRecord(id, memberId) {
+    const url = new URL('/appointment_records', window.location.origin);
+    url.searchParams.set('id', id);
+    if (memberId) url.searchParams.set('member_id', memberId);
+    window.location.href = url.toString();
+  }
+
+  function openBillingForMember(memberId, idNumber) {
+    const url = new URL('/billing', window.location.origin);
+    if (memberId) url.searchParams.set('member_id', memberId);
+    if (idNumber) url.searchParams.set('id_number', idNumber);
+    window.location.href = url.toString();
+  }
+
+  function openPackageForMember(memberId) {
+    const url = new URL('/member_packages/' + memberId, window.location.origin);
+    window.location.href = url.toString();
+  }
+
+  // 付款方式映射（快取）
+  let __paymentMethodMap = null;
+  async function getPaymentMethodMap() {
+    if (__paymentMethodMap) return __paymentMethodMap;
+    try {
+      const resp = await fetch('/api/payment_methods');
+      const j = await resp.json();
+      const map = new Map();
+      if (j && j.success && Array.isArray(j.data)) {
+        j.data.forEach((m) => {
+          map.set(String(m.id), m.payment_method_name || '');
+        });
+      }
+      __paymentMethodMap = map;
+      return map;
+    } catch (e) {
+      __paymentMethodMap = new Map();
+      return __paymentMethodMap;
+    }
+  }
+  function resetMemberFilter() {
+    // 清空所有篩選條件
+    document.getElementById("filterStatus").value = "";
+    document.getElementById("filterMemberId").value = "";
+    document.getElementById("filterNameZh").value = "";
+    document.getElementById("filterNameEn").value = "";
+    document.getElementById("filterPhone").value = "";
+    document.getElementById("filterIdNumber").value = "";
+    
+    // 為了隱私問題，重置後清空會員列表，恢復默認不顯示狀態
+    const tbody = document.querySelector(".table-responsive tbody");
+    if (tbody) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="11" class="text-center py-5">
+            <i class="bi bi-search text-muted" style="font-size: 3rem"></i>
+            <p class="text-muted mt-3">
+              為了保護隱私，會員信息默認不顯示<br />
+              <small>請輸入查詢條件後點擊「篩選」按鈕，或點擊「顯示全部」按鈕查看所有會員</small>
+            </p>
+          </td>
+        </tr>
+      `;
+    }
+    
+    // 清空預約記錄和消費記錄
+    const apptBodyInit = document.getElementById('appointmentRecordTableBody');
+    const billBodyInit = document.getElementById('consumptionRecordTableBody');
+    if (apptBodyInit) apptBodyInit.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暫無預約記錄</td></tr>';
+    if (billBodyInit) billBodyInit.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暫無消費記錄</td></tr>';
+    
+    applyMemberCrudPermissions();
+  }
+
+  async function showAllMembers() {
+    // 為了隱私問題，只有點擊查詢後才顯示會員信息
+    // 當用戶點擊"顯示全部"時，執行查詢以顯示所有會員
+    const params = new URLSearchParams({
+      include_all: "1"
+    });
+    
+    const res = await fetch(`/api/members?${params.toString()}`);
+    const data = await res.json();
+    const tbody = document.querySelector(".table-responsive tbody");
+    if (!tbody) return;
+    
+    if (data && data.members && data.members.length > 0) {
+      tbody.innerHTML = data.members
+        .map(
+          (m) => `
+        <tr>
+          <td class="text-nowrap small">${m.member_id || ""}</td>
+          <td class="text-nowrap small">${m.id_number || ""}</td>
+          <td class="text-nowrap small">${m.member_name || ""}</td>
+          <td class="text-nowrap small">${m.name_en || ""}</td>
+          <td class="text-center small">${m.gender || ""}</td>
+          <td class="text-nowrap small">${m.birthday || ""}</td>
+          <td class="text-nowrap small">${m.phone || ""}</td>
+          <td class="text-nowrap small">${m.last_purchase_date || ""}</td>
+          <td class="text-nowrap small">${m.join_date || ""}</td>
+          <td class="text-center">
+            ${
+              m.status === "活躍" || m.status === "有效"
+                ? '<span class="badge bg-success" style="font-size:0.7rem">' +
+                  (m.status || "") +
+                  "</span>"
+                : '<span class="badge bg-secondary" style="font-size:0.7rem">' +
+                  (m.status || "") +
+                  "</span>"
+            }
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-outline-info btn-sm d-flex align-items-center justify-content-center flex-row" style="min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;" onclick="viewMemberRecords('${
+                m.member_id || ""
+              }')">
+                <i class="bi bi-journal-text" style="font-size:0.8em;"></i><span style="line-height:1">記錄</span>
+              </button>
+              <button class="btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row btn-edit-member" style="min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;" onclick="editMemberAsync('${
+                m.member_id || ""
+              }')">
+                <i class="bi bi-pencil" style="font-size:0.8em;"></i><span style="line-height:1">編輯</span>
+              </button>
+              <button class="btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row btn-delete-member" style="min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;" onclick="deleteMember('${
+                m.member_id || ""
+              }')">
+                <i class="bi bi-trash" style="font-size:0.8em;"></i><span style="line-height:1">刪除</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `
+        )
+        .join("");
+      applyMemberCrudPermissions();
+    } else {
+      tbody.innerHTML =
+        '<tr><td colspan="11" class="text-center text-muted">查無資料</td></tr>';
+    }
+  }
+
+  function applyMemberCrudPermissions() {
+    fetch("/api/my_permissions")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          const perms = data.permissions;
+          if (!perms.member || !perms.member.includes("create")) {
+            document
+              .querySelectorAll(".btn-create-member")
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!perms.member || !perms.member.includes("update")) {
+            document
+              .querySelectorAll(".btn-edit-member")
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+          if (!perms.member || !perms.member.includes("delete")) {
+            document
+              .querySelectorAll(".btn-delete-member")
+              .forEach((btn) =>
+                btn.style.setProperty("display", "none", "important")
+              );
+          }
+        }
+      });
+  }
+
+  // 匯入會員資料
+  function importMembers() {
+    const fileInput = document.getElementById("csvFile");
+    const file = fileInput.files[0];
+
+    if (!file) {
+      alert("請選擇CSV檔案");
+      return;
+    }
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      alert("請選擇CSV格式的檔案");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("csvFile", file);
+
+    // 顯示載入狀態
+    const importBtn = event.target;
+    const originalText = importBtn.innerHTML;
+    importBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> 匯入中...';
+    importBtn.disabled = true;
+
+    fetch("/api/members/import", {
+      method: "POST",
+      body: formData,
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        // 恢復按鈕狀態
+        importBtn.innerHTML = originalText;
+        importBtn.disabled = false;
+
+        // 關閉匯入模態框
+        const importModal = bootstrap.Modal.getInstance(
+          document.getElementById("importMembersModal")
+        );
+        importModal.hide();
+
+        // 顯示匯入結果
+        showImportResult(data);
+
+        // 如果有成功匯入的資料，提示用戶手動刷新
+        if (data.success_count > 0) {
+          console.log("匯入成功，用戶可以手動刷新頁面查看最新資料");
+        }
+      })
+      .catch((error) => {
+        console.error("匯入失敗:", error);
+
+        // 恢復按鈕狀態
+        importBtn.innerHTML = originalText;
+        importBtn.disabled = false;
+
+        alert("匯入失敗，請檢查檔案格式或聯繫系統管理員");
+      });
+  }
+
+  // 確認刪除所有會員
+  function confirmDeleteAllMembers() {
+    if (!confirm('⚠️ 危險操作警告！\n\n此操作將刪除所有會員記錄，此操作不可逆轉！\n\n請確認您真的要刪除所有會員記錄嗎？\n\n輸入 "DELETE ALL" 來確認：')) {
+      return;
+    }
+    
+    const confirmation = prompt('請輸入 "DELETE ALL" 來確認刪除所有會員記錄：');
+    if (confirmation !== 'DELETE ALL') {
+      alert('確認文字不匹配，操作已取消');
+      return;
+    }
+    
+    // 再次確認
+    if (!confirm('最後確認：您確定要刪除所有會員記錄嗎？此操作將無法撤銷！')) {
+      return;
+    }
+    
+    deleteAllMembers();
+  }
+
+  // 刪除所有會員
+  async function deleteAllMembers() {
+    try {
+      const response = await fetch('/api/members/delete_all', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        alert(`✅ ${data.message}\n\n頁面將自動刷新以顯示最新狀態。`);
+        location.reload();
+      } else {
+        alert(`❌ 刪除失敗：${data.error}`);
+      }
+    } catch (error) {
+      console.error('刪除所有會員時發生錯誤:', error);
+      alert('刪除失敗，請檢查網路連接或聯繫系統管理員');
+    }
+  }
+
+  // 顯示匯入結果
+  function showImportResult(data) {
+    const resultContent = document.getElementById("importResultContent");
+
+    let html = `
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <div class="card text-center">
+            <div class="card-body">
+              <h5 class="card-title text-success">${
+                data.success_count || 0
+              }</h5>
+              <p class="card-text">成功匯入</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card text-center">
+            <div class="card-body">
+              <h5 class="card-title text-warning">${data.error_count || 0}</h5>
+              <p class="card-text">匯入失敗</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card text-center">
+            <div class="card-body">
+              <h5 class="card-title text-info">${data.total_count || 0}</h5>
+              <p class="card-text">總筆數</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (data.errors && data.errors.length > 0) {
+      html += `
+                  <div class="alert alert-warning">
+            <h6><i class="bi bi-exclamation-triangle"></i> 匯入錯誤詳情</h6>
+            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+              <table class="table table-sm">
+                <thead>
+                  <tr>
+                    <th>行號</th>
+                    <th>會員編號</th>
+                    <th>錯誤類型</th>
+                    <th>錯誤訊息</th>
+                  </tr>
+                </thead>
+                <tbody>
+        `;
+
+      data.errors.forEach((error) => {
+        // 根據錯誤訊息判斷錯誤類型
+        let errorType = "其他";
+        let errorClass = "";
+
+        if (error.message.includes("CSV文件內部重複")) {
+          errorType = "CSV內部重複";
+          errorClass = "text-danger";
+        } else if (error.message.includes("已存在")) {
+          errorType = "資料庫重複";
+          errorClass = "text-warning";
+        } else if (error.message.includes("不能為空")) {
+          errorType = "必填欄位缺失";
+          errorClass = "text-info";
+        }
+
+        html += `
+            <tr>
+              <td>${error.row}</td>
+              <td>${error.member_id || "N/A"}</td>
+              <td><span class="badge bg-secondary ${errorClass}">${errorType}</span></td>
+              <td>${error.message}</td>
+            </tr>
+          `;
+      });
+
+      html += `
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+    }
+
+    if (data.success_count > 0) {
+      html += `
+        <div class="alert alert-success">
+          <i class="bi bi-check-circle"></i> 
+          成功匯入 ${data.success_count} 筆會員資料，您可以手動刷新頁面查看最新資料。
+        </div>
+      `;
+    }
+
+    resultContent.innerHTML = html;
+
+    // 顯示結果模態框
+    const resultModal = new bootstrap.Modal(
+      document.getElementById("importResultModal")
+    );
+    resultModal.show();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    applyMemberCrudPermissions();
+    // 不再自動載入第一筆，以免對用戶造成混淆
+    const apptBodyInit = document.getElementById('appointmentRecordTableBody');
+    const billBodyInit = document.getElementById('consumptionRecordTableBody');
+    if (apptBodyInit) apptBodyInit.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暫無預約記錄</td></tr>';
+    if (billBodyInit) billBodyInit.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暫無消費記錄</td></tr>';
+  });
+
+  // 打印會員標籤
+  function printMemberLabel() {
+    console.log("Printing member label...");
+
+    // 先確保會員編號已載入
+    const memberIdField = document.getElementById("memberId");
+    console.log("Current member ID field value:", memberIdField.value);
+    console.log(
+      "Current member ID field defaultValue:",
+      memberIdField.defaultValue
+    );
+
+    if (!memberIdField.value && !memberIdField.defaultValue) {
+      console.log("Member ID not loaded, loading it first...");
+      // 重新載入會員編號
+      fetch("/api/members/next_id")
+        .then((res) => res.json())
+        .then((res) => {
+          console.log("API response:", res);
+          if (res.next_id) {
+            const memberIdField = document.getElementById("memberId");
+            memberIdField.value = res.next_id;
+            memberIdField.defaultValue = res.next_id;
+            console.log("Member ID set to:", res.next_id);
+
+            // 等待一下讓會員編號載入完成
+            setTimeout(() => {
+              const formData = collectMemberFormData();
+              console.log("Form data after loading member ID:", formData);
+              if (!validateMemberFormData(formData)) {
+                return;
+              }
+              showMemberPrintPreview(formData);
+            }, 100);
+          } else {
+            console.error("API returned no next_id");
+          }
+        })
+        .catch(() => {
+          console.error("Failed to load member ID");
+        });
+    } else {
+      console.log("Member ID already loaded, proceeding with print...");
+      // 收集表單數據
+      const formData = collectMemberFormData();
+
+      // 驗證必填字段
+      if (!validateMemberFormData(formData)) {
+        return;
+      }
+
+      // 顯示打印預覽
+      showMemberPrintPreview(formData);
+    }
+  }
+
+  // 收集會員表單數據
+  function collectMemberFormData() {
+    console.log("Collecting member form data...");
+
+    const memberIdField = document.getElementById("memberId");
+    const memberId = memberIdField.value || memberIdField.defaultValue || "";
+
+    const formData = {
+      member_id: memberId,
+      name_zh: document.getElementById("memberName").value || "",
+      name_en: document.getElementById("memberNameEn").value || "",
+      birthday: document.getElementById("memberBirthday").value || "",
+      gender:
+        document.querySelector('input[name="memberGender"]:checked')?.value ||
+        "",
+      id_number: document.getElementById("idNumber").value || "",
+      notes: document.getElementById("memberNotes").value || "",
+    };
+
+    console.log("Member form data collected:", formData);
+    return formData;
+  }
+
+  // 驗證會員表單數據
+  function validateMemberFormData(formData) {
+    console.log("Validating member form data:", formData);
+
+    // 必填欄位驗證
+    const requiredFields = [
+      { field: "name_zh", name: "姓名(中文)" },
+      { field: "name_en", name: "姓名(英文)" },
+      { field: "birthday", name: "出生日期" },
+      { field: "gender", name: "性別" },
+    ];
+
+    const missingFields = [];
+
+    requiredFields.forEach(({ field, name }) => {
+      const value = formData[field];
+      console.log(`Checking field ${field}:`, value);
+      if (!value || value.trim() === "") {
+        missingFields.push(name);
+      }
+    });
+
+    if (missingFields.length > 0) {
+      alert(`請填寫以下必填欄位：\n${missingFields.join("\n")}`);
+      return false;
+    }
+
+    return true;
+  }
+
+  // 顯示會員打印預覽
+  function showMemberPrintPreview(formData) {
+    console.log("Showing member print preview...");
+
+    const previewHTML = generateMemberPreviewHTML(formData);
+
+    // 創建打印預覽模態框
+    const modalHTML = `
+      <div class="modal fade" id="memberPrintPreviewModal" tabindex="-1" aria-labelledby="memberPrintPreviewModalLabel" aria-hidden="false">
+        <div class="modal-dialog modal-lg">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="memberPrintPreviewModalLabel">打印標籤預覽</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div id="memberPrintPreviewContent">
+                ${previewHTML}
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                取消
+              </button>
+              <button type="button" class="btn btn-primary" onclick="executeMemberPrint()">
+                <i class="bi bi-printer"></i> 打印
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // 移除舊的模態框（如果存在）
+    const oldModal = document.getElementById("memberPrintPreviewModal");
+    if (oldModal) {
+      oldModal.remove();
+    }
+
+    // 添加新的模態框到頁面
+    document.body.insertAdjacentHTML("beforeend", modalHTML);
+
+    // 顯示模態框
+    const modal = new bootstrap.Modal(
+      document.getElementById("memberPrintPreviewModal")
+    );
+    modal.show();
+  }
+
+  // 生成會員預覽HTML
+  function generateMemberPreviewHTML(formData) {
+    // 初始化变量
+    let ageText = "";
+    let formattedBirthday = "N/A";
+    let genderText = "";
+
+    // 处理出生日期和年龄计算
+    if (formData.birthday) {
+      let birthday = new Date(formData.birthday);
+      let today = new Date();
+      let age = today.getFullYear() - birthday.getFullYear();
+      let monthDiff = today.getMonth() - birthday.getMonth();
+
+      if (
+        monthDiff < 0 ||
+        (monthDiff === 0 && today.getDate() < birthday.getDate())
+      ) {
+        age--;
+      }
+      ageText = `${age}歲`;
+
+      // 格式化出生日期为 yyyy-mm-dd
+      formattedBirthday = `${birthday.getFullYear()}-${String(
+        birthday.getMonth() + 1
+      ).padStart(2, "0")}-${String(birthday.getDate()).padStart(2, "0")}`;
+    }
+
+    // 处理性别转换
+    if (formData.gender === "男") {
+      genderText = "M";
+    } else if (formData.gender === "女") {
+      genderText = "F";
+    }
+
+    return `
+      <div class="print-preview" style="font-family: Arial, sans-serif; max-width: 400px; margin: 0 auto; padding: 15px;">
+        <div style="font-size: 14px; line-height: 1.6; text-align: left;">
+          <!-- 1. 會員編號 -->
+          <div style="margin-bottom: 4px;">
+            ${formData.member_id || "N/A"}
+          </div>
+
+          <!-- 2. 姓名(中文) 姓名(英文) -->
+          <div style="margin-bottom: 4px;">
+            ${formData.name_zh || "N/A"}  ${formData.name_en || "N/A"}
+          </div>
+
+          <!-- 3. 出生日期 年齡(x歲) 性別 -->
+          <div style="margin-bottom: 4px;">
+            ${formattedBirthday}  ${ageText}  ${genderText || "N/A"}
+          </div>
+
+          <!-- 4. 證件號碼 -->
+          <div style="margin-bottom: 4px;">
+            ${formData.id_number || "N/A"}
+          </div>
+
+          <!-- 5. 備註 -->
+          <div style="margin-bottom: 4px;">
+            ${formData.notes || ""}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // 執行會員打印
+  function executeMemberPrint() {
+    console.log("Executing member print...");
+
+    // 獲取預覽內容
+    const printContent = document.getElementById(
+      "memberPrintPreviewContent"
+    ).innerHTML;
+
+    // 創建臨時打印頁面
+    const printPage = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>E-PLUS 會員標籤</title>
+            <style>
+                @page {
+                    size: A4;
+                    margin: 10mm;
+                }
+
+                body {
+                    font-family: Arial, sans-serif;
+                    margin: 0;
+                    padding: 20px;
+                    background: white;
+                }
+
+                .print-preview {
+                    max-width: 400px;
+                    margin: 0 auto;
+                }
+
+                @media print {
+                    body {
+                        margin: 0;
+                        padding: 0;
+                    }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="print-preview">
+                ${printContent}
+            </div>
+        </body>
+        </html>
+    `;
+
+    // 創建臨時打印窗口
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(printPage);
+    printWindow.document.close();
+
+    // 等待頁面加載完成後自動打開打印對話框
+    printWindow.onload = function () {
+      printWindow.print();
+      // 打印完成後關閉窗口
+      printWindow.onafterprint = function () {
+        printWindow.close();
+      };
+    };
+
+    // 關閉預覽模態框
+    const modal = bootstrap.Modal.getInstance(
+      document.getElementById("memberPrintPreviewModal")
+    );
+    if (modal) {
+      modal.hide();
+    }
+
+    console.log("Print dialog opened");
+  }
+  // 验证出生日期年份必须是4位数
+  function validateBirthdayYear(input) {
+    if (!input.value) return;
+    
+    const dateValue = input.value;
+    const year = parseInt(dateValue.split('-')[0]);
+    
+    // 检查年份是否是4位数（1000-9999）
+    if (isNaN(year) || year < 1000 || year > 9999) {
+      input.setCustomValidity('年份必须是4位数（1000-9999）');
+      input.reportValidity();
+      // 清空无效值
+      input.value = '';
+    } else {
+      input.setCustomValidity('');
+    }
+  }
+</script>
+
+<!-- 新增預約記錄 Modal -->
+<div class="modal fade" id="addAppointmentRecordModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">新增預約記錄</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info">
+          <i class="bi bi-info-circle"></i>
+          此功能正在開發中，請前往預約管理頁面進行預約操作。
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          關閉
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="location.href='/appointment_management'"
+        >
+          前往預約管理
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增消費記錄 Modal -->
+<div class="modal fade" id="addConsumptionRecordModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">新增消費記錄</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info">
+          <i class="bi bi-info-circle"></i>
+          此功能正在開發中，請前往開單管理頁面進行開單操作。
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          關閉
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="location.href='/billing'"
+        >
+          前往開單管理
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增服務記錄 Modal -->
+<div class="modal fade" id="addServiceRecordModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">新增服務記錄</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info">
+          <i class="bi bi-info-circle"></i>
+          此功能正在開發中，請前往服務管理頁面管理服務。
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          關閉
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="location.href='/service_management'"
+        >
+          前往服務管理
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增套票記錄 Modal -->
+<div class="modal fade" id="addPackageRecordModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">新增套票記錄</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info">
+          <i class="bi bi-info-circle"></i>
+          此功能正在開發中，請前往套票管理頁面管理套票。
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          關閉
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="location.href='/packages'"
+        >
+          前往套票管理
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增產品記錄 Modal -->
+<div class="modal fade" id="addProductRecordModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">新增產品記錄</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info">
+          <i class="bi bi-info-circle"></i>
+          此功能正在開發中，請前往產品資料頁面管理產品。
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          關閉
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="location.href='/products'"
+        >
+          前往產品資料
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 匯入會員 Modal -->
+<div class="modal fade" id="importMembersModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">匯入會員資料</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="importMembersForm" enctype="multipart/form-data">
+          <div class="mb-3">
+            <label for="csvFile" class="form-label">選擇CSV檔案</label>
+            <input
+              type="file"
+              class="form-control"
+              id="csvFile"
+              name="csvFile"
+              accept=".csv"
+              required
+            />
+            <div class="form-text">請選擇包含會員資料的CSV檔案</div>
+          </div>
+
+          <div class="alert alert-info">
+            <h6><i class="bi bi-info-circle"></i> CSV檔案格式說明</h6>
+            <p class="mb-2">CSV檔案應包含以下欄位（按順序）：</p>
+            <div class="row">
+              <div class="col-md-6">
+                <ul class="mb-0 small">
+                  <li>加入日期</li>
+                  <li>加入分店</li>
+                  <li>會員名稱</li>
+                  <li>會員編號</li>
+                  <li>證件號碼</li>
+                  <li>會員類別</li>
+                  <li>性別</li>
+                  <li>出生日期</li>
+                  <li>手提</li>
+                  <li>其他電話</li>
+                </ul>
+              </div>
+              <div class="col-md-6">
+                <ul class="mb-0 small">
+                  <li>電郵</li>
+                  <li>地址</li>
+                  <li>居住地區</li>
+                  <li>來源</li>
+                  <li>職業</li>
+                  <li>介紹人編號</li>
+                  <li>介紹人名字</li>
+                  <li>學歷</li>
+                  <li>收入</li>
+                </ul>
+              </div>
+            </div>
+            <div class="mt-2">
+              <small class="text-muted"
+                >範例格式：佐敦, REX LI, C0002, A123456(7), 男, 9/3/1906, +852
+                66828818, ...</small
+              >
+            </div>
+          </div>
+
+          <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i>
+            <strong>注意：</strong
+            >如果會員編號已存在，系統會顯示錯誤訊息並跳過該筆資料。
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+        <button type="button" class="btn btn-primary" onclick="importMembers()">
+          <i class="bi bi-upload"></i> 開始匯入
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 匯入結果 Modal -->
+<div class="modal fade" id="importResultModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">匯入結果</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <div id="importResultContent">
+          <!-- 匯入結果將在這裡顯示 -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          關閉
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="location.reload()"
+        >
+          <i class="bi bi-arrow-clockwise"></i> 刷新頁面
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,559 @@
+<!-- 新增預約 Modal -->
+<div class="modal fade" id="newAppointmentModal" tabindex="-1">
+  <div class="modal-dialog modal-lg-110">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">新增預約</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="newAppointmentForm">
+          <div class="row g-3 mt-0">
+            <div class="col-md-3 position-relative">
+              <label class="form-label"
+                >客戶姓名(中文) <span class="text-danger">*</span></label
+              >
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="customer_name"
+                  id="appointmentCustomerName"
+                  placeholder="請輸入中文姓名搜尋"
+                  autocomplete="off"
+                  required
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="searchAppointmentNameZhBtn"
+                  style="display: none;"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="appointmentNameZhSearchResult"
+                class="list-group position-absolute w-100 member-search-result"
+                style="
+                  z-index: 9999;
+                  display: none;
+                  max-width: 320px;
+                  top: 100%;
+                  left: 0;
+                "
+              ></div>
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">客戶姓名(英文)</label>
+              <input
+                type="text"
+                class="form-control"
+                name="customer_name_en"
+                id="appointmentCustomerNameEn"
+                placeholder="請輸入英文姓名"
+                autocomplete="off"
+              />
+            </div>
+            <div class="col-md-2 position-relative">
+              <label class="form-label"
+                >性別 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                name="gender"
+                id="genderSelect"
+                required
+              >
+                <option value="">請選擇</option>
+                <option value="男">男</option>
+                <option value="女">女</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">預約類別</label>
+              <select
+                class="form-select"
+                name="appointment_category"
+                id="appointmentCategory"
+              >
+                <option value="報告">報告</option>
+                <option value="第一次">第一次</option>
+                <option value="診所套票">診所套票</option>
+                <option value="診所換領信">診所換領信</option>
+                <option value="體檢">體檢</option>
+              </select>
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">會員編號</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="member_id"
+                  id="appointmentMemberId"
+                  placeholder="請輸入會員編號搜尋"
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="searchAppointmentMemberIdBtn"
+                  style="display: none;"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="appointmentMemberIdSearchResult"
+                class="list-group position-absolute w-100 member-search-result"
+                style="
+                  z-index: 9999;
+                  display: none;
+                  max-width: 320px;
+                  top: 100%;
+                  left: 0;
+                "
+              ></div>
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label">聯絡電話 <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="phone"
+                  id="appointmentPhone"
+                  placeholder="請輸入電話搜尋"
+                  autocomplete="off"
+                  required
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="searchAppointmentPhoneBtn"
+                  style="display: none;"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="appointmentPhoneSearchResult"
+                class="list-group position-absolute w-100 member-search-result"
+                style="
+                  z-index: 9999;
+                  display: none;
+                  max-width: 320px;
+                  top: 100%;
+                  left: 0;
+                "
+              ></div>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label">證件類別</label>
+              <select class="form-select" name="id_type" id="appointmentIdType">
+                <option value="">請選擇</option>
+                <option value="香港身份證" selected>香港身份證</option>
+                <option value="澳門身份證">澳門身份證</option>
+                <option value="中國身份證">中國身份證</option>
+                <option value="護照">護照</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label">證件號碼</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="id_number"
+                  id="appointmentIdNumber"
+                  placeholder="請輸入證件號碼搜尋"
+                  autocomplete="off"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  id="searchAppointmentIdNumberBtn"
+                  style="display: none;"
+                >
+                  搜尋
+                </button>
+              </div>
+              <div
+                id="appointmentIdNumberSearchResult"
+                class="list-group position-absolute w-100 member-search-result"
+                style="
+                  z-index: 9999;
+                  display: none;
+                  max-width: 320px;
+                  top: 100%;
+                  left: 0;
+                "
+              ></div>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label">出生日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="birthday"
+                id="appointmentBirthday"
+                min="1000-01-01"
+                max="9999-12-31"
+                oninput="validateBirthdayYear(this)"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >分店 <span class="text-danger">*</span></label
+              >
+              <select
+                class="form-select"
+                name="store_id"
+                id="newAppointmentStoreSelect"
+                required
+              ></select>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >預約日期 <span class="text-danger">*</span></label
+              >
+              <input
+                type="date"
+                class="form-control"
+                name="appointment_date"
+                required
+              />
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label"
+                >預約時間 <span class="text-danger">*</span></label
+              >
+              <input
+                type="time"
+                class="form-control"
+                name="appointment_time"
+                required
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-12">
+              <label class="form-label">服務選擇</label>
+              <div class="border rounded p-3" id="servicesContainer">
+                <div class="row g-2 mb-2" id="serviceRow0">
+                  <div class="col-md-4 position-relative">
+                    <div class="input-group">
+                      <input
+                        type="text"
+                        class="form-control service-search"
+                        name="service_search_0"
+                        placeholder="請輸入服務編號或名稱搜尋"
+                        autocomplete="off"
+                        data-row="0"
+                      />
+                      <button
+                        class="btn btn-outline-secondary service-search-btn"
+                        type="button"
+                        data-row="0"
+                        style="display: none;"
+                      >
+                        搜尋
+                      </button>
+                    </div>
+                    <div
+                      class="list-group position-absolute w-100 member-search-result service-search-result"
+                      style="
+                        z-index: 9999;
+                        display: none;
+                        max-width: 320px;
+                        top: 100%;
+                        left: 0;
+                      "
+                      data-row="0"
+                    ></div>
+                  </div>
+                  <div class="col-md-3">
+                    <input
+                      type="text"
+                      class="form-control service-name"
+                      name="service_name_0"
+                      placeholder="服務名稱"
+                      readonly
+                    />
+                  </div>
+                  <div class="col-md-2">
+                    <input
+                      type="number"
+                      class="form-control service-price"
+                      name="service_price_0"
+                      placeholder="價格"
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+                  <div class="col-md-2">
+                    <input
+                      type="hidden"
+                      class="service-id"
+                      name="service_id_0"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger btn-sm remove-service"
+                      data-row="0"
+                      style="display: none"
+                    >
+                      <i class="bi bi-trash"></i> 移除
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-2">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  id="addServiceBtn"
+                >
+                  <i class="bi bi-plus"></i> 新增服務
+                </button>
+              </div>
+              <div class="mt-2"></div>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-3 position-relative">
+              <label class="form-label">交付訂金日期</label>
+              <input type="date" class="form-control" name="deposit_date" />
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">訂金/預付</label>
+              <input
+                type="number"
+                class="form-control"
+                name="deposit_amount"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">代收</label>
+              <input
+                type="number"
+                class="form-control"
+                name="collection_amount"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <div class="col-md-3 position-relative">
+              <label class="form-label">餘額</label>
+              <input
+                type="number"
+                class="form-control"
+                name="balance"
+                min="0"
+                step="0.01"
+              />
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-6">
+              <label class="form-label">source</label>
+              <div class="position-relative">
+                <input
+                  type="text"
+                  class="form-control"
+                  name="referrer_name"
+                  id="referrerNameInput"
+                  placeholder="請輸入source姓名搜尋"
+                  autocomplete="off"
+                />
+                <div
+                  id="referrerNameSearchResult"
+                  class="list-group position-absolute w-100 member-search-result"
+                  style="z-index: 1050; display: none; max-height: 220px; overflow-y: auto; top: 100%; left: 0; background: white; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-top: 2px;"
+                ></div>
+              </div>
+            </div>
+            <div class="col-md-6 position-relative">
+              <label class="form-label">登記日期</label>
+              <input
+                type="date"
+                class="form-control"
+                name="register_date"
+                id="registerDateInput"
+              />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">備註</label>
+            <textarea
+              class="form-control"
+              name="notes"
+              rows="2"
+              id="newNotes"
+            ></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="addAppointmentSaveBtn"
+        >
+          新增
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast 通知容器 -->
+<div id="toastContainer" style="position: fixed; top: 20px; right: 20px; z-index: 10000; max-width: 350px;"></div>
+
+<style>
+  .modal-dialog.modal-lg-110 {
+    max-width: 660px;
+  }
+  @media (min-width: 992px) {
+    .modal-dialog.modal-lg-110 {
+      max-width: 880px;
+    }
+  }
+
+  /* 會員搜尋結果樣式 */
+  .member-search-result {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 0.375rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  }
+
+  .member-search-result .list-group-item {
+    cursor: pointer;
+    border: none;
+    border-bottom: 1px solid #eee;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .member-search-result .list-group-item:hover {
+    background-color: #f8f9fa;
+  }
+
+  .member-search-result .list-group-item:last-child {
+    border-bottom: none;
+  }
+
+  .member-search-result .list-group-item strong {
+    color: #495057;
+    font-size: 0.9rem;
+  }
+
+  .member-search-result .list-group-item small {
+    font-size: 0.8rem;
+    color: #6c757d;
+  }
+  /* Toast 通知樣式 */
+  .toast-notification {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slideInRight 0.3s ease-out, fadeOut 0.3s ease-in 2.7s;
+    animation-fill-mode: forwards;
+    border-left: 4px solid #28a745;
+    min-width: 280px;
+  }
+  
+  .toast-notification.success {
+    border-left-color: #28a745;
+  }
+  
+  .toast-notification.warning {
+    border-left-color: #ffc107;
+  }
+  
+  .toast-notification.info {
+    border-left-color: #17a2b8;
+  }
+  
+  .toast-notification .toast-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  
+  .toast-notification.success .toast-icon {
+    color: #28a745;
+  }
+  
+  .toast-notification.warning .toast-icon {
+    color: #ffc107;
+  }
+  
+  .toast-notification.info .toast-icon {
+    color: #17a2b8;
+  }
+  
+  .toast-notification .toast-message {
+    flex: 1;
+    font-size: 14px;
+    color: #333;
+  }
+  
+  @keyframes slideInRight {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+  
+  @keyframes fadeOut {
+    to {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+  }
+  
+  /* 按鈕脈衝動畫 */
+  .pulse-animation {
+    animation: pulse 0.6s ease-in-out;
+  }
+  
+  @keyframes pulse {
+    0%, 100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+  }
+</style>
+

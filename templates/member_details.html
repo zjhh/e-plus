@@ -1,0 +1,488 @@
+{% extends "base.html" %}
+
+{% block title %}{{ member.member_name }} 詳細資料 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<!-- 成功更新提示 -->
+{% if request.args.get('updated') %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="bi bi-check-circle"></i> 會員資料已成功更新！
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1><i class="bi bi-person-circle"></i> {{ member.member_name }} 詳細資料</h1>
+        <p class="text-muted mb-0">會員編號：{{ member.member_id }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('members') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回會員列表
+        </a>
+        <a href="{{ url_for('member_packages', member_id=member.member_id) }}" class="btn btn-outline-info">
+            <i class="bi bi-ticket-perforated"></i> 套票管理
+        </a>
+        <button class="btn btn-primary" onclick="editMember('{{ member.member_id }}')">
+            <i class="bi bi-pencil"></i> 編輯資料
+        </button>
+    </div>
+</div>
+
+<!-- 會員基本資訊 -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-person-vcard"></i> 基本資訊
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="text-muted small">會員編號</label>
+                            <div class="fw-bold">{{ member.member_id }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">會員姓名</label>
+                            <div class="fw-bold">{{ member.member_name }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">電話</label>
+                            <div>{{ member.phone or '未提供' }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">身份證號碼</label>
+                            <div>{{ member.id_number or '未提供' }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="text-muted small">電子郵件</label>
+                            <div>{{ member.email or '未提供' }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">地址</label>
+                            <div>{{ member.address or '未提供' }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">出生日期</label>
+                            <div>{{ member.birthday or '未提供' }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">性別</label>
+                            <div>{{ member.gender or '未提供' }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">會員狀態</label>
+                            <div>
+                                {% if member.status == '活躍' %}
+                                    <span class="badge bg-success">活躍</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ member.status }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% if member.notes %}
+                <div class="mb-0">
+                    <label class="text-muted small">備註</label>
+                    <div>{{ member.notes }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-dollar" style="font-size: 2rem;"></i>
+                <h5 class="card-title mt-2">總消費金額</h5>
+                <h2 class="mb-0">${{ "{:,.0f}".format(member.total_amount or 0) }}</h2>
+                <small>累計至今</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增：显示该会员的预约时程 -->
+{% if member_appointments %}
+<div class="card mt-4">
+  <div class="card-header">
+    <h5 class="mb-0"><i class="bi bi-calendar-check"></i> 預約時程</h5>
+  </div>
+  <div class="card-body">
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>日期</th>
+          <th>時間</th>
+          <th>客戶姓名</th>
+          <th>服務資料</th>
+          <th>服務師</th>
+          <th>狀態</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for appt in member_appointments %}
+        <tr>
+          <td>{{ appt.appointment_date }}</td>
+          <td>{{ appt.appointment_time }}</td>
+          <td>{{ appt.customer_name }}</td>
+          <td>{{ appt.service_name }}</td>
+          <td>{{ appt.staff_name }}</td>
+          <td>{{ appt.status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- 統計資訊 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">總訂單數</h5>
+                <h2>{{ payment_stats.total_orders or 0 }}</h2>
+                <small>筆訂單</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">消費次數</h5>
+                <h2>{{ member.visit_count or 0 }}</h2>
+                <small>次來店</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">套票數量</h5>
+                <h2>{{ package_stats.total_packages or 0 }}</h2>
+                <small>{{ package_stats.active_packages or 0 }} 張有效</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">首次消費</h5>
+                <h2>{{ payment_stats.first_visit_date[:4] if payment_stats.first_visit_date else '-' }}</h2>
+                <small>年開始</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tab導航 -->
+<div class="card">
+    <div class="card-header">
+        <ul class="nav nav-tabs card-header-tabs" id="memberDetailTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="payment-tab" data-bs-toggle="tab" data-bs-target="#payment" type="button" role="tab">
+                    <i class="bi bi-credit-card"></i> 付款記錄 ({{ payment_history|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="packages-tab" data-bs-toggle="tab" data-bs-target="#packages" type="button" role="tab">
+                    <i class="bi bi-ticket-perforated"></i> 套票記錄 ({{ member_packages|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="items-tab" data-bs-toggle="tab" data-bs-target="#items" type="button" role="tab">
+                    <i class="bi bi-receipt"></i> 消費項目 ({{ invoice_items|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats" type="button" role="tab">
+                    <i class="bi bi-bar-chart"></i> 消費分析
+                </button>
+            </li>
+        </ul>
+    </div>
+    
+    <div class="card-body">
+        <div class="tab-content" id="memberDetailTabsContent">
+            <!-- 付款記錄 -->
+            <div class="tab-pane fade show active" id="payment" role="tabpanel">
+                {% if payment_history %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>單據編號</th>
+                                <th>日期</th>
+                                <th>付款方式</th>
+                                <th>單據總金額</th>
+                                <th>付款金額</th>
+                                <th>找零</th>
+                                <th>備註</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payment_history %}
+                            <tr>
+                                <td><code>{{ payment.單據編號 }}</code></td>
+                                <td>{{ payment.日期 }}</td>
+                                <td>
+                                    <span class="badge bg-primary">{{ payment.付款方式 }}</span>
+                                </td>
+                                <td>${{ "{:,.0f}".format(payment.單據總金額 or 0) }}</td>
+                                <td><strong>${{ "{:,.0f}".format(payment.付款金額 or 0) }}</strong></td>
+                                <td>${{ "{:,.0f}".format(payment.找零 or 0) }}</td>
+                                <td>{{ payment.備註 or '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-credit-card" style="font-size: 2rem;"></i>
+                    <p class="mt-2">暫無付款記錄</p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- 套票記錄 -->
+            <div class="tab-pane fade" id="packages" role="tabpanel">
+                {% if member_packages %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>套票名稱</th>
+                                <th>購買日期</th>
+                                <th>到期日期</th>
+                                <th>總次數</th>
+                                <th>已使用</th>
+                                <th>剩餘</th>
+                                <th>購買金額</th>
+                                <th>狀態</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for package in member_packages %}
+                            <tr>
+                                <td>
+                                    <strong>{{ package.package_name }}</strong>
+                                    {% if package.package_description %}
+                                    <br><small class="text-muted">{{ package.package_description }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ package.purchase_date.strftime('%Y-%m-%d') if package.purchase_date else '-' }}</td>
+                                <td>{{ package.expiry_date.strftime('%Y-%m-%d') if package.expiry_date else '-' }}</td>
+                                <td><span class="badge bg-primary">{{ package.total_services }}</span></td>
+                                <td><span class="badge bg-secondary">{{ package.used_services }}</span></td>
+                                <td>
+                                    {% if package.remaining_services > 0 %}
+                                    <span class="badge bg-success">{{ package.remaining_services }}</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">0</span>
+                                    {% endif %}
+                                </td>
+                                <td>${{ "{:,.0f}".format(package.purchase_amount or 0) }}</td>
+                                <td>
+                                    {% if package.status == '有效' %}
+                                        <span class="badge bg-success">有效</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ package.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-ticket-perforated" style="font-size: 2rem;"></i>
+                    <p class="mt-2">暫無套票記錄</p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- 消費項目 -->
+            <div class="tab-pane fade" id="items" role="tabpanel">
+                {% if invoice_items %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>單據編號</th>
+                                <th>日期</th>
+                                <th>項目名稱</th>
+                                <th>分類</th>
+                                <th>數量</th>
+                                <th>單價</th>
+                                <th>項目金額</th>
+                                <th>實收金額</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in invoice_items %}
+                            <tr>
+                                <td><code>{{ item.單據編號 }}</code></td>
+                                <td>{{ item.日期 }}</td>
+                                <td>{{ item.項目名稱 }}</td>
+                                <td>
+                                    <span class="badge bg-info">{{ item.項目分類 }}</span>
+                                </td>
+                                <td>{{ item.數量 }}</td>
+                                <td>${{ "{:,.0f}".format(item.單價 or 0) }}</td>
+                                <td>${{ "{:,.0f}".format(item.項目金額 or 0) }}</td>
+                                <td><strong>${{ "{:,.0f}".format(item.實收金額 or 0) }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-receipt" style="font-size: 2rem;"></i>
+                    <p class="mt-2">暫無消費項目記錄</p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- 消費分析 -->
+            <div class="tab-pane fade" id="stats" role="tabpanel">
+                <div class="row">
+                    <!-- 消費分類統計 -->
+                    <div class="col-md-6">
+                        <h6 class="mb-3"><i class="bi bi-pie-chart"></i> 消費分類統計</h6>
+                        {% if category_stats %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>分類</th>
+                                        <th>項目數</th>
+                                        <th>金額</th>
+                                        <th>佔比</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% set total_amount = category_stats|sum(attribute='category_amount') %}
+                                    {% for stat in category_stats %}
+                                    <tr>
+                                        <td><span class="badge bg-info">{{ stat.項目分類 }}</span></td>
+                                        <td>{{ stat.item_count }}</td>
+                                        <td>${{ "{:,.0f}".format(stat.category_amount) }}</td>
+                                        <td>
+                                            {% if total_amount > 0 %}
+                                            {{ "{:.1f}%".format((stat.category_amount / total_amount) * 100) }}
+                                            {% else %}
+                                            0%
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">暫無分類統計數據</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- 付款方式統計 -->
+                    <div class="col-md-6">
+                        <h6 class="mb-3"><i class="bi bi-credit-card"></i> 付款方式統計</h6>
+                        {% if payment_method_stats %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>付款方式</th>
+                                        <th>使用次數</th>
+                                        <th>金額</th>
+                                        <th>佔比</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% set total_payment = payment_method_stats|sum(attribute='payment_amount') %}
+                                    {% for stat in payment_method_stats %}
+                                    <tr>
+                                        <td><span class="badge bg-primary">{{ stat.付款方式 }}</span></td>
+                                        <td>{{ stat.payment_count }}</td>
+                                        <td>${{ "{:,.0f}".format(stat.payment_amount) }}</td>
+                                        <td>
+                                            {% if total_payment > 0 %}
+                                            {{ "{:.1f}%".format((stat.payment_amount / total_payment) * 100) }}
+                                            {% else %}
+                                            0%
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">暫無付款方式統計數據</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- 其他統計訊息 -->
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <h6 class="mb-3"><i class="bi bi-info-circle"></i> 其他統計資訊</h6>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="bg-light p-3 rounded text-center">
+                                    <div class="fw-bold">{{ payment_stats.first_visit_date }}</div>
+                                    <small class="text-muted">首次消費日期</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="bg-light p-3 rounded text-center">
+                                    <div class="fw-bold">{{ payment_stats.last_visit_date }}</div>
+                                    <small class="text-muted">最後消費日期</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="bg-light p-3 rounded text-center">
+                                    <div class="fw-bold">{{ payment_stats.payment_methods_used }}</div>
+                                    <small class="text-muted">使用付款方式數</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="bg-light p-3 rounded text-center">
+                                    <div class="fw-bold">
+                                        {% if payment_stats.total_orders > 0 %}
+                                        ${{ "{:,.0f}".format((payment_stats.total_paid or 0) / payment_stats.total_orders) }}
+                                        {% else %}
+                                        $0
+                                        {% endif %}
+                                    </div>
+                                    <small class="text-muted">平均消費金額</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editMember(memberId) {
+    window.location.href = '/member_edit/' + memberId;
+}
+</script>
+{% endblock %} 

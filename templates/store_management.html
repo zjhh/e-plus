@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}分店資料 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-shop"></i> 分店資料</h2>
+        <button class="btn btn-primary btn-create-store_management" data-bs-toggle="modal" data-bs-target="#newStoreModal">
+            <i class="bi bi-plus-circle"></i> 新增分店
+        </button>
+    </div>
+    <div class="card mt-4">
+        <div class="card-body">
+            <table class="table table-bordered table-hover" style="font-size: 0.75rem;">
+                <thead class="table-light">
+                    <tr>
+                        <th>分店名稱</th>
+                        <th>類型</th>
+                        <th>地址</th>
+                        <th>電話</th>
+                        <th>傳真</th>
+                        <th>電郵</th>
+                        <th style="width: 60px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for store in stores %}
+                    <tr data-id="{{ store.id }}" data-name="{{ store.store_name|e }}" data-type="{{ store.store_type|e }}" data-phone="{{ store.phone|e }}" data-address="{{ store.address|e }}" data-fax="{{ store.fax|e }}" data-email="{{ store.email|e }}">
+                        <td style="white-space: nowrap;">{{ store.store_name }}</td>
+                        <td>{{ store.store_type }}</td>
+                        <td>{{ store.address }}</td>
+                        <td>{{ store.phone }}</td>
+                        <td>{{ store.fax }}</td>
+                        <td style="word-break: break-all; white-space: normal;">{{ store.email }}</td>
+                        <td style="white-space: normal; min-width: 80px;">
+                            <div class="d-flex flex-row gap-2">
+                                <button class="btn btn-sm btn-outline-primary btn-edit-store_management d-flex align-items-center justify-content-center flex-row" style="min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;" onclick="openEditStoreModal(this)">
+                                    <i class="bi bi-pencil me-1"></i><span style="line-height:1;">編輯</span>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger btn-delete-store_management d-flex align-items-center justify-content-center flex-row" style="min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;" onclick="deleteStore(this)">
+                                    <i class="bi bi-trash me-1"></i><span style="line-height:1;">刪除</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not stores %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">暫無資料</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <!-- 新增分店模態窗 -->
+    <div class="modal fade" id="newStoreModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">新增分店</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newStoreForm">
+                        <div class="mb-3">
+                            <label class="form-label">分店名稱 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="store_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">類型</label>
+                            <select class="form-select" name="store_type" required>
+                                <option value="直營店">直營店</option>
+                                <option value="加盟店">加盟店</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">地址</label>
+                            <input type="text" class="form-control" name="address">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">電話</label>
+                            <input type="text" class="form-control" name="phone">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">傳真</label>
+                            <input type="text" class="form-control" name="fax">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">電郵</label>
+                            <input type="email" class="form-control" name="email">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveStore()">儲存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 編輯分店模態窗 -->
+    <div class="modal fade" id="editStoreModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">編輯分店</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editStoreForm">
+                        <input type="hidden" name="id" id="editStoreId">
+                        <div class="mb-3">
+                            <label class="form-label">分店名稱 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="store_name" id="editStoreName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">類型</label>
+                            <select class="form-select" name="store_type" id="editStoreType" required>
+                                <option value="直營店">直營店</option>
+                                <option value="加盟店">加盟店</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">地址</label>
+                            <input type="text" class="form-control" name="address" id="editStoreAddress">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">電話</label>
+                            <input type="text" class="form-control" name="phone" id="editStorePhone">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">傳真</label>
+                            <input type="text" class="form-control" name="fax" id="editStoreFax">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">電郵</label>
+                            <input type="email" class="form-control" name="email" id="editStoreEmail">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveEditStore()">儲存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+// 權限過濾函數
+function applySectionCrudPermissions(section) {
+    fetch('/api/my_permissions')
+        .then(response => response.json())
+        .then(data => {
+            console.log('權限 API 回傳:', data); // 調試信息
+            if (data.success) {
+                const permissions = data.permissions;
+                const sectionPermissions = permissions[section] || [];
+                console.log(`${section} 權限:`, sectionPermissions); // 調試信息
+                
+                // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+                const hasOnlyView = sectionPermissions.length === 1 && sectionPermissions.includes('view');
+                
+                // 檢查是否有權限，如果沒有則隱藏對應按鈕
+                if (!sectionPermissions.includes('create') || hasOnlyView) {
+                    console.log('隱藏新增按鈕 - 無創建權限或只有檢視權限'); // 調試信息
+                    document.querySelectorAll(`.btn-create-${section}_management`).forEach(btn => {
+                        btn.style.setProperty('display', 'none', 'important');
+                    });
+                } else {
+                    console.log('顯示新增按鈕 - 有創建權限'); // 調試信息
+                }
+                
+                if (!sectionPermissions.includes('update') || hasOnlyView) {
+                    console.log('隱藏編輯按鈕 - 無更新權限或只有檢視權限'); // 調試信息
+                    document.querySelectorAll(`.btn-edit-${section}_management`).forEach(btn => {
+                        btn.style.setProperty('display', 'none', 'important');
+                    });
+                } else {
+                    console.log('顯示編輯按鈕 - 有更新權限'); // 調試信息
+                }
+                
+                if (!sectionPermissions.includes('delete') || hasOnlyView) {
+                    console.log('隱藏刪除按鈕 - 無刪除權限或只有檢視權限'); // 調試信息
+                    document.querySelectorAll(`.btn-delete-${section}_management`).forEach(btn => {
+                        btn.style.setProperty('display', 'none', 'important');
+                    });
+                } else {
+                    console.log('顯示刪除按鈕 - 有刪除權限'); // 調試信息
+                }
+            }
+        })
+        .catch(error => {
+            console.error('獲取權限失敗:', error);
+        });
+}
+
+// 頁面載入時應用權限過濾
+document.addEventListener('DOMContentLoaded', function() {
+    applySectionCrudPermissions('store');
+});
+
+function saveStore() {
+    const form = document.getElementById('newStoreForm');
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+    fetch('/api/stores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('newStoreModal'));
+            modal.hide();
+            location.reload();
+        } else {
+            alert('新增失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        alert('新增失敗: ' + err);
+    });
+}
+function openEditStoreModal(btn) {
+    const tr = btn.closest('tr');
+    document.getElementById('editStoreId').value = tr.dataset.id;
+    document.getElementById('editStoreName').value = tr.dataset.name;
+    document.getElementById('editStoreType').value = tr.dataset.type;
+    document.getElementById('editStorePhone').value = tr.dataset.phone;
+    document.getElementById('editStoreAddress').value = tr.dataset.address;
+    document.getElementById('editStoreFax').value = tr.dataset.fax;
+    document.getElementById('editStoreEmail').value = tr.dataset.email;
+    const modal = new bootstrap.Modal(document.getElementById('editStoreModal'));
+    modal.show();
+}
+function saveEditStore() {
+    const form = document.getElementById('editStoreForm');
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+    fetch(`/api/stores/${data.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editStoreModal'));
+            modal.hide();
+            location.reload();
+        } else {
+            alert('編輯失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        alert('編輯失敗: ' + err);
+    });
+}
+function deleteStore(btn) {
+    const tr = btn.closest('tr');
+    if (!confirm(`確定要刪除分店「${tr.dataset.name}」嗎？`)) return;
+    fetch(`/api/stores/${tr.dataset.id}`, {
+        method: 'DELETE'
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            location.reload();
+        } else {
+            alert('刪除失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        alert('刪除失敗: ' + err);
+    });
+}
+</script>
+{% endblock %} 

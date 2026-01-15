@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}E-Plus 管理系統{% endblock %}</title>
+    <!-- 必須先載入 jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- 再載入 jQuery UI -->
+    <link
+      rel="stylesheet"
+      href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css"
+    />
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <!-- Bootstrap CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <!-- Bootstrap Icons -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css"
+      rel="stylesheet"
+    />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+      /* 侧边栏样式 */
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        width: 260px;
+        background: #ffffff;
+        color: #333;
+        transition: all 0.3s ease;
+        z-index: 1000;
+        box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        overflow-y: auto;
+        overflow-x: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      
+      .sidebar.collapsed {
+        width: 70px;
+      }
+      
+      .sidebar-header {
+        padding: 20px;
+        text-align: center;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        position: relative;
+        flex-shrink: 0;
+      }
+      
+      .sidebar-brand {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #3498db;
+        white-space: nowrap;
+        overflow: hidden;
+        transition: opacity 0.3s;
+      }
+      
+      .sidebar.collapsed .sidebar-brand {
+        opacity: 0;
+      }
+      
+      .sidebar-toggle {
+        position: absolute;
+        top: 15px;
+        right: -15px;
+        width: 30px;
+        height: 30px;
+        background: #3498db;
+        border: none;
+        border-radius: 50%;
+        color: white;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        transition: all 0.3s;
+      }
+      
+      .sidebar-toggle:hover {
+        background: #2980b9;
+        transform: scale(1.1);
+      }
+      
+      .sidebar-menu {
+        list-style: none;
+        padding: 0;
+        margin: 20px 0;
+        flex: 1;
+        overflow-y: auto;
+        padding-bottom: 20px;
+      }
+      
+      .sidebar-menu li {
+        margin: 5px 10px;
+      }
+      
+      .sidebar-menu a {
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        color: #555;
+        text-decoration: none;
+        border-radius: 8px;
+        transition: all 0.3s;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      
+      .sidebar-menu a:hover {
+        background: #e3f2fd;
+        color: #1976d2;
+        transform: translateX(5px);
+      }
+      
+      .sidebar-menu a.active {
+        background: #3498db;
+        color: white;
+      }
+      
+      .sidebar-menu a i {
+        min-width: 30px;
+        font-size: 1.2rem;
+        text-align: center;
+      }
+      
+      .sidebar-menu a span {
+        margin-left: 10px;
+        transition: opacity 0.3s;
+      }
+      
+      .sidebar.collapsed .sidebar-menu a span {
+        opacity: 0;
+        width: 0;
+      }
+      
+      /* 下拉菜单 */
+      .sidebar-submenu {
+        list-style: none;
+        padding-left: 0;
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+      }
+      
+      .sidebar-submenu.show {
+        max-height: 1000px;
+      }
+      
+      .sidebar-submenu a {
+        padding-left: 55px;
+        font-size: 0.9rem;
+      }
+      
+      .sidebar.collapsed .sidebar-submenu {
+        display: none;
+      }
+      
+      /* 用户信息 */
+      .sidebar-footer {
+        padding: 20px;
+        background: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+        flex-shrink: 0;
+      }
+      
+      .sidebar-user {
+        display: flex;
+        align-items: center;
+        color: #333;
+      }
+      
+      .sidebar-user i {
+        font-size: 2rem;
+        margin-right: 10px;
+        color: #3498db;
+      }
+      
+      .sidebar-user-info {
+        flex: 1;
+        overflow: hidden;
+      }
+      
+      .sidebar-user-name {
+        font-weight: bold;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: #333;
+        font-size: 0.9rem;
+      }
+      
+      .sidebar-logout {
+        margin-top: 10px;
+      }
+      
+      .sidebar.collapsed .sidebar-user-info,
+      .sidebar.collapsed .sidebar-logout {
+        display: none;
+      }
+      
+      /* 主内容区域 */
+      .main-content {
+        margin-left: 260px;
+        padding: 20px;
+        transition: margin-left 0.3s ease;
+        min-height: 100vh;
+        background: #f5f5f5;
+      }
+      
+      .sidebar.collapsed ~ .main-content {
+        margin-left: 70px;
+      }
+      
+      /* 滚动条样式 */
+      .sidebar::-webkit-scrollbar {
+        width: 6px;
+      }
+      
+      .sidebar::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+      
+      .sidebar::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 3px;
+      }
+      
+      .sidebar::-webkit-scrollbar-thumb:hover {
+        background: #a8a8a8;
+      }
+      
+      .sidebar-menu::-webkit-scrollbar {
+        width: 4px;
+      }
+      
+      .sidebar-menu::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      
+      .sidebar-menu::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 3px;
+      }
+      
+      /* 响应式 */
+      @media (max-width: 768px) {
+        .sidebar {
+          transform: translateX(-100%);
+        }
+        
+        .sidebar.show {
+          transform: translateX(0);
+        }
+        
+        .main-content {
+          margin-left: 0 !important;
+        }
+        
+        .mobile-menu-btn {
+          display: block !important;
+        }
+      }
+      
+      .mobile-menu-btn {
+        display: none;
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 999;
+        background: #3498db;
+        color: white;
+        border: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .card-stats {
+        border-left: 4px solid #007bff;
+      }
+      .table-container {
+        max-height: 600px;
+        overflow-y: auto;
+      }
+      .loading {
+        display: none;
+      }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+  </head>
+  <body>
+    <!-- 移动端菜单按钮 -->
+    <button class="mobile-menu-btn" onclick="toggleSidebarMobile()">
+      <i class="bi bi-list"></i>
+    </button>
+
+    <!-- 左侧侧边栏 -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h5 class="sidebar-brand">
+          <i class="bi bi-graph-up"></i> E-Plus v1.2
+        </h5>
+        <button class="sidebar-toggle" onclick="toggleSidebar()">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+      </div>
+
+      <ul class="sidebar-menu">
+        <!-- 首頁 -->
+        {% if session.role in ['manager', 'store manager', 'super_admin'] %}
+        <li data-module="index">
+          <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">
+            <i class="bi bi-house"></i>
+            <span>首頁</span>
+          </a>
+        </li>
+        {% endif %}
+
+        <!-- 會員管理 -->
+        <li data-module="member">
+          <a href="{{ url_for('members') }}" class="{% if request.endpoint == 'members' %}active{% endif %}">
+            <i class="bi bi-people"></i>
+            <span>會員管理</span>
+          </a>
+        </li>
+
+        <!-- 開單管理 -->
+        <li data-module="billing">
+          <a href="{{ url_for('billing') }}" class="{% if request.endpoint == 'billing' %}active{% endif %}">
+            <i class="bi bi-receipt-cutoff"></i>
+            <span>開單管理</span>
+          </a>
+        </li>
+
+        {% if is_super_admin() %}
+        <li data-module="sales_report">
+          <a href="{{ url_for('sales_report') }}" class="{% if request.endpoint == 'sales_report' %}active{% endif %}">
+            <i class="bi bi-bar-chart-line"></i>
+            <span>銷售報表</span>
+          </a>
+        </li>
+        {% endif %}
+
+        <!-- 庫存管理 -->
+        {% if session.role in ['manager', 'store manager', 'super_admin'] %}
+        <li data-module="inventory">
+          <a href="{{ url_for('inventory') }}" class="{% if request.endpoint == 'inventory' %}active{% endif %}">
+            <i class="bi bi-box-seam"></i>
+            <span>庫存管理</span>
+          </a>
+        </li>
+        {% endif %}
+
+        <!-- 預約記錄 -->
+        <li data-module="appointment_records">
+          <a href="{{ url_for('appointment_records') }}" class="{% if request.endpoint == 'appointment_records' %}active{% endif %}">
+            <i class="bi bi-journal-text"></i>
+            <span>預約記錄</span>
+          </a>
+        </li>
+
+        <!-- 等候區 -->
+        {% if has_permission('waiting_area.view') %}
+        <li data-module="waiting_area">
+          <a href="{{ url_for('waiting_area') }}" class="{% if request.endpoint == 'waiting_area' %}active{% endif %}">
+            <i class="bi bi-clock-history"></i>
+            <span>等候區</span>
+          </a>
+        </li>
+        {% endif %}
+
+        <!-- 預約管理 -->
+        <li data-module="appointment">
+          <a href="{{ url_for('appointment_management') }}" class="{% if request.endpoint == 'appointment_management' %}active{% endif %}">
+            <i class="bi bi-calendar-check"></i>
+            <span>預約管理</span>
+          </a>
+        </li>
+
+        <!-- 套票查詢 -->
+        <li data-module="package_query">
+          <a href="{{ url_for('package_query') }}" class="{% if request.endpoint == 'package_query' %}active{% endif %}">
+            <i class="bi bi-ticket-perforated"></i>
+            <span>套票查詢</span>
+          </a>
+        </li>
+
+        <!-- 打印標籤 -->
+        {% if session.role == 'super_admin' %}
+        <li data-module="print_labels">
+          <a href="{{ url_for('print_labels') }}" class="{% if request.endpoint == 'print_labels' %}active{% endif %}">
+            <i class="bi bi-printer"></i>
+            <span>打印標籤</span>
+          </a>
+        </li>
+        {% endif %}
+
+        <!-- 檢查記錄 -->
+        {% if session.role in ['manager', 'store manager', 'super_admin'] %}
+        <li data-module="inspection_records">
+          <a href="{{ url_for('inspection_records') }}" class="{% if request.endpoint == 'inspection_records' %}active{% endif %}">
+            <i class="bi bi-clipboard-check"></i>
+            <span>檢查記錄</span>
+          </a>
+        </li>
+        {% endif %}
+
+        <!-- 系統設定 -->
+        {% if not only_own_record %}
+        <li data-module="settings">
+          <a href="javascript:void(0)" onclick="toggleSubmenu(this)">
+            <i class="bi bi-gear"></i>
+            <span>系統設定</span>
+            <i class="bi bi-chevron-down ms-auto"></i>
+          </a>
+          <ul class="sidebar-submenu">
+            <li data-module="permission">
+              <a href="{{ url_for('permission_management') }}" class="{% if request.endpoint == 'permission_management' %}active{% endif %}">
+                <i class="bi bi-shield-lock"></i>
+                <span>權限管理</span>
+              </a>
+            </li>
+            <li data-module="store">
+              <a href="{{ url_for('store_management') }}" class="{% if request.endpoint == 'store_management' %}active{% endif %}">
+                <i class="bi bi-shop"></i>
+                <span>分店資料</span>
+              </a>
+            </li>
+            <li data-module="room">
+              <a href="{{ url_for('rooms') }}" class="{% if request.endpoint == 'rooms' %}active{% endif %}">
+                <i class="bi bi-door-closed"></i>
+                <span>房間資料</span>
+              </a>
+            </li>
+            <li data-module="service">
+              <a href="{{ url_for('service_management') }}" class="{% if request.endpoint == 'service_management' %}active{% endif %}">
+                <i class="bi bi-gear"></i>
+                <span>服務資料</span>
+              </a>
+            </li>
+            <li data-module="package">
+              <a href="{{ url_for('package_types') }}" class="{% if request.endpoint == 'package_types' %}active{% endif %}">
+                <i class="bi bi-collection"></i>
+                <span>套票資料</span>
+              </a>
+            </li>
+            <li data-module="product">
+              <a href="{{ url_for('products') }}" class="{% if request.endpoint == 'products' %}active{% endif %}">
+                <i class="bi bi-box"></i>
+                <span>產品資料</span>
+              </a>
+            </li>
+            <li data-module="staff">
+              <a href="{{ url_for('staff') }}" class="{% if request.endpoint == 'staff' %}active{% endif %}">
+                <i class="bi bi-person-lines-fill"></i>
+                <span>員工資料</span>
+              </a>
+            </li>
+            <li data-module="staff_leave">
+              <a href="{{ url_for('staff_management') }}" class="{% if request.endpoint == 'staff_management' %}active{% endif %}">
+                <i class="bi bi-person-vcard"></i>
+                <span>休假員工資料</span>
+              </a>
+            </li>
+          </ul>
+        </li>
+        {% endif %}
+      </ul>
+
+      <!-- 用户信息底部 -->
+      {% if session.username %}
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <i class="bi bi-person-circle"></i>
+          <div class="sidebar-user-info">
+            <p class="sidebar-user-name">{{ session.full_name or session.username }}</p>
+          </div>
+        </div>
+        <button class="btn btn-danger btn-sm w-100 sidebar-logout" onclick="logout()">
+          <i class="bi bi-box-arrow-right"></i> <span>登出</span>
+        </button>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- 主要內容區域 -->
+    <div class="main-content" id="mainContent">
+      {% block content %}{% endblock %}
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- 下拉菜單邊框修復 -->
+    <script src="{{ url_for('static', filename='js/dropdown-fix.js') }}"></script>
+    <!-- 回車鍵自動跳轉下一個輸入框功能 -->
+    <script src="{{ url_for('static', filename='js/enter-navigation.js') }}"></script>
+
+    <script>
+      // 切换侧边栏
+      function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const icon = document.querySelector('.sidebar-toggle i');
+        sidebar.classList.toggle('collapsed');
+        
+        if (sidebar.classList.contains('collapsed')) {
+          icon.className = 'bi bi-chevron-right';
+          localStorage.setItem('sidebarCollapsed', 'true');
+        } else {
+          icon.className = 'bi bi-chevron-left';
+          localStorage.setItem('sidebarCollapsed', 'false');
+        }
+      }
+
+      // 移动端切换
+      function toggleSidebarMobile() {
+        const sidebar = document.getElementById('sidebar');
+        sidebar.classList.toggle('show');
+      }
+
+      // 切换子菜单
+      function toggleSubmenu(element) {
+        const submenu = element.nextElementSibling;
+        const icon = element.querySelector('.bi-chevron-down, .bi-chevron-up');
+        
+        if (submenu.classList.contains('show')) {
+          submenu.classList.remove('show');
+          if (icon) icon.className = 'bi bi-chevron-down ms-auto';
+        } else {
+          // 关闭其他子菜单
+          document.querySelectorAll('.sidebar-submenu.show').forEach(sm => {
+            sm.classList.remove('show');
+            const prevIcon = sm.previousElementSibling.querySelector('.bi-chevron-up');
+            if (prevIcon) prevIcon.className = 'bi bi-chevron-down ms-auto';
+          });
+          
+          submenu.classList.add('show');
+          if (icon) icon.className = 'bi bi-chevron-up ms-auto';
+        }
+      }
+
+      // 页面加载时恢复侧边栏状态和权限过滤
+      document.addEventListener('DOMContentLoaded', function() {
+        const sidebar = document.getElementById('sidebar');
+        const collapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        
+        if (collapsed) {
+          sidebar.classList.add('collapsed');
+          const toggleIcon = document.querySelector('.sidebar-toggle i');
+          if (toggleIcon) toggleIcon.className = 'bi bi-chevron-right';
+        }
+
+        const isSuperAdmin = {{ 'true' if is_super_admin() else 'false' }};
+        if (isSuperAdmin) {
+          document.querySelectorAll("li[data-module]").forEach(item => {
+            item.style.display = "";
+          });
+          console.log("[權限過濾] 超級管理員，顯示所有模組");
+          return;
+        }
+
+        // 权限过滤功能
+        fetch("/api/my_modules")
+          .then((res) => res.json())
+          .then((data) => {
+            if (data.success) {
+              const allowed = (data.modules || []).map((m) =>
+                (m || "").toLowerCase()
+              );
+              document
+                .querySelectorAll("li[data-module]")
+                .forEach((item) => {
+                  const mod = (
+                    item.getAttribute("data-module") || ""
+                  ).toLowerCase();
+                  // 套票查詢模組不需要權限控制，始終顯示
+                  if (mod === "package_query") {
+                    item.style.display = "";
+                    console.log("[權限過濾] 始終顯示套票查詢模組");
+                  } else if (!allowed.includes(mod)) {
+                    item.style.display = "none";
+                    console.log("[權限過濾] 隱藏模組:", mod);
+                  } else {
+                    item.style.display = "";
+                    console.log("[權限過濾] 顯示模組:", mod);
+                  }
+                });
+              console.log("[權限過濾] 用戶有權限的模組:", allowed);
+            } else {
+              console.warn("[權限過濾] /api/my_modules 回傳失敗", data);
+            }
+          })
+          .catch((e) => {
+            console.error("[權限過濾] 請求 /api/my_modules 失敗", e);
+          });
+      });
+
+      // 顯示當前時間
+      function updateTime() {
+        const now = new Date();
+        var el = document.getElementById("current-time");
+        if (el) {
+          el.textContent = now.toLocaleString("zh-TW");
+        }
+      }
+      updateTime();
+      setInterval(updateTime, 1000);
+
+      // 重新載入資料
+      function reloadData() {
+        const btn = event.target;
+        const originalText = btn.innerHTML;
+        btn.innerHTML =
+          '<i class="bi bi-arrow-clockwise spinning"></i> 載入中...';
+        btn.disabled = true;
+
+        fetch("/reload")
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              location.reload();
+            } else {
+              alert("載入失敗：" + data.message);
+            }
+          })
+          .catch((error) => {
+            alert("發生錯誤：" + error);
+          })
+          .finally(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+          });
+      }
+
+      // 導入Excel到SQLite
+      function importExcelToSQLite() {
+        const btn = event.target;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-database-add spinning"></i> 導入中...';
+        btn.disabled = true;
+
+        fetch("/import-excel")
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              alert("成功：" + data.message);
+              location.reload();
+            } else {
+              alert("導入失敗：" + data.message);
+            }
+          })
+          .catch((error) => {
+            alert("發生錯誤：" + error);
+          })
+          .finally(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+          });
+      }
+
+      // 登出功能
+      function logout() {
+        if (confirm('確定要登出嗎？')) {
+          window.location.href = '{{ url_for("logout") }}';
+        }
+      }
+
+      // 添加旋轉動畫
+      const style = document.createElement("style");
+      style.textContent = `
+            .spinning {
+                animation: spin 1s linear infinite;
+            }
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+        `;
+      document.head.appendChild(style);
+    </script>
+
+    {% block extra_js %}{% endblock %} {% block scripts %}{% endblock %}
+
+
+  </body>
+</html>

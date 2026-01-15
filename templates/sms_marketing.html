@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}SMS推廣 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- 頁面標題 -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-chat-text"></i> SMS推廣</h2>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newCampaignModal">
+                    <i class="bi bi-plus-circle"></i> 建立推廣活動
+                </button>
+            </div>
+
+            <!-- 快速發送區 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-lightning"></i> 快速發送</h5>
+                </div>
+                <div class="card-body">
+                    <form>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="form-label">收件人群組</label>
+                                <select class="form-select">
+                                    <option value="">請選擇群組</option>
+                                    <option value="all">所有會員</option>
+                                    <option value="vip">VIP會員</option>
+                                    <option value="gold">金卡會員</option>
+                                    <option value="birthday">本月生日</option>
+                                    <option value="inactive">久未消費</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">預設範本</label>
+                                <select class="form-select">
+                                    <option value="">請選擇範本</option>
+                                    <option value="promotion">優惠活動</option>
+                                    <option value="birthday">生日祝福</option>
+                                    <option value="reminder">預約提醒</option>
+                                    <option value="care">關懷問候</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">簡訊內容 <span class="text-danger">*</span></label>
+                                <textarea class="form-control" rows="2" placeholder="請輸入簡訊內容..." maxlength="70"></textarea>
+                                <small class="text-muted">0/70 字</small>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="d-grid">
+                                    <button type="button" class="btn btn-primary">
+                                        <i class="bi bi-send"></i> 立即發送
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 推廣活動列表 -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">推廣活動</h5>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-secondary">
+                            <i class="bi bi-funnel"></i> 篩選
+                        </button>
+                        <button class="btn btn-outline-secondary">
+                            <i class="bi bi-download"></i> 匯出報告
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>活動名稱</th>
+                                    <th>類型</th>
+                                    <th>發送時間</th>
+                                    <th>目標群組</th>
+                                    <th>發送數量</th>
+                                    <th>送達率</th>
+                                    <th>回應率</th>
+                                    <th>狀態</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <div>
+                                            <strong>夏日美白特惠</strong>
+                                            <br><small class="text-muted">夏季限定美白療程85折優惠...</small>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-primary">促銷活動</span></td>
+                                    <td>2024-06-02 14:30</td>
+                                    <td>金卡會員</td>
+                                    <td>156</td>
+                                    <td><span class="text-success">96.2%</span></td>
+                                    <td><span class="text-info">18.5%</span></td>
+                                    <td><span class="badge bg-success">已完成</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" title="檢視詳情">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-info" title="查看報告">
+                                                <i class="bi bi-graph-up"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning" title="複製活動">
+                                                <i class="bi bi-copy"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <div>
+                                            <strong>會員生日祝福</strong>
+                                            <br><small class="text-muted">祝您生日快樂！專屬生日禮...</small>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-info">生日關懷</span></td>
+                                    <td>2024-06-01 09:00</td>
+                                    <td>6月壽星</td>
+                                    <td>23</td>
+                                    <td><span class="text-success">100%</span></td>
+                                    <td><span class="text-info">39.1%</span></td>
+                                    <td><span class="badge bg-success">已完成</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" title="檢視詳情">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-info" title="查看報告">
+                                                <i class="bi bi-graph-up"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning" title="複製活動">
+                                                <i class="bi bi-copy"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="table-warning">
+                                    <td>
+                                        <div>
+                                            <strong>預約提醒通知</strong>
+                                            <br><small class="text-muted">明日預約提醒：請準時到達...</small>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-warning">預約提醒</span></td>
+                                    <td>預計 2024-06-03 18:00</td>
+                                    <td>明日預約客戶</td>
+                                    <td>12</td>
+                                    <td>-</td>
+                                    <td>-</td>
+                                    <td><span class="badge bg-warning">待發送</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-secondary" title="編輯">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success" title="立即發送">
+                                                <i class="bi bi-send"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger" title="取消">
+                                                <i class="bi bi-x-circle"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 簡訊範本庫 -->
+            <div class="card mt-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">簡訊範本庫</h5>
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addTemplateModal">
+                        <i class="bi bi-plus"></i> 新增範本
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card border-primary">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="card-title text-primary">優惠活動範本</h6>
+                                            <p class="card-text text-muted small">
+                                                親愛的{姓名}，{店名}推出限時優惠！{活動內容}，優惠至{截止日期}，立即預約：{電話}
+                                            </p>
+                                        </div>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" title="使用範本">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                            <button class="btn btn-outline-secondary" title="編輯">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-info">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="card-title text-info">生日祝福範本</h6>
+                                            <p class="card-text text-muted small">
+                                                {姓名}生日快樂！{店名}準備了專屬生日禮，憑此簡訊享{折扣}折優惠，有效期至{截止日期}
+                                            </p>
+                                        </div>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" title="使用範本">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                            <button class="btn btn-outline-secondary" title="編輯">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 建立推廣活動模態窗 -->
+<div class="modal fade" id="newCampaignModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">建立推廣活動</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">活動名稱 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">活動類型</label>
+                                <select class="form-select">
+                                    <option value="promotion">促銷活動</option>
+                                    <option value="birthday">生日關懷</option>
+                                    <option value="reminder">預約提醒</option>
+                                    <option value="care">關懷問候</option>
+                                    <option value="notice">重要通知</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">目標群組 <span class="text-danger">*</span></label>
+                                <select class="form-select" required>
+                                    <option value="">請選擇群組</option>
+                                    <option value="all">所有會員</option>
+                                    <option value="vip">VIP會員</option>
+                                    <option value="gold">金卡會員</option>
+                                    <option value="silver">銀卡會員</option>
+                                    <option value="birthday">本月生日</option>
+                                    <option value="inactive">久未消費</option>
+                                    <option value="custom">自訂群組</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">發送時間</label>
+                                <select class="form-select">
+                                    <option value="now">立即發送</option>
+                                    <option value="schedule">預約發送</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label class="form-label">簡訊內容 <span class="text-danger">*</span></label>
+                                <textarea class="form-control" rows="4" maxlength="70" required></textarea>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">支援變數：{姓名} {店名} {電話}</small>
+                                    <small class="text-muted">0/70 字</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 預覽區 -->
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6>預覽效果</h6>
+                            <div class="border p-3 bg-white rounded">
+                                <small class="text-muted">簡訊預覽將在此顯示...</small>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-outline-primary">儲存草稿</button>
+                <button type="button" class="btn btn-primary">建立活動</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

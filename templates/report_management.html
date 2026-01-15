@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+
+{% block title %}報告管理 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- 頁面標題 -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-file-earmark-text"></i> 報告管理</h2>
+                <div class="btn-group">
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateReportModal">
+                        <i class="bi bi-plus-circle"></i> 生成新報告
+                    </button>
+                    <button class="btn btn-outline-success">
+                        <i class="bi bi-calendar"></i> 定期報告設定
+                    </button>
+                </div>
+            </div>
+
+            <!-- 快速報告生成 -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h5><i class="bi bi-lightning"></i> 快速報告生成</h5>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-people display-4 text-primary"></i>
+                            <h6 class="mt-2">會員報表</h6>
+                            <p class="small text-muted">會員統計與分析</p>
+                            <button class="btn btn-outline-primary btn-sm" onclick="quickReport('member')">
+                                <i class="bi bi-download"></i> 生成
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-cash-stack display-4 text-success"></i>
+                            <h6 class="mt-2">財務報表</h6>
+                            <p class="small text-muted">收支與利潤分析</p>
+                            <button class="btn btn-outline-success btn-sm" onclick="quickReport('financial')">
+                                <i class="bi bi-download"></i> 生成
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-calendar-check display-4 text-warning"></i>
+                            <h6 class="mt-2">預約報表</h6>
+                            <p class="small text-muted">預約統計與分析</p>
+                            <button class="btn btn-outline-warning btn-sm" onclick="quickReport('appointment')">
+                                <i class="bi bi-download"></i> 生成
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-boxes display-4 text-info"></i>
+                            <h6 class="mt-2">庫存報表</h6>
+                            <p class="small text-muted">庫存分析與預警</p>
+                            <button class="btn btn-outline-info btn-sm" onclick="quickReport('inventory')">
+                                <i class="bi bi-download"></i> 生成
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 報告篩選 -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label for="report_type" class="form-label">報告類型</label>
+                            <select class="form-select" id="report_type" name="report_type">
+                                <option value="">全部類型</option>
+                                <option value="會員報表" {% if request.args.get('report_type') == '會員報表' %}selected{% endif %}>會員報表</option>
+                                <option value="財務報表" {% if request.args.get('report_type') == '財務報表' %}selected{% endif %}>財務報表</option>
+                                <option value="預約報表" {% if request.args.get('report_type') == '預約報表' %}selected{% endif %}>預約報表</option>
+                                <option value="庫存報表" {% if request.args.get('report_type') == '庫存報表' %}selected{% endif %}>庫存報表</option>
+                                <option value="銷售報表" {% if request.args.get('report_type') == '銷售報表' %}selected{% endif %}>銷售報表</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="status" class="form-label">狀態</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="">全部狀態</option>
+                                <option value="已完成" {% if request.args.get('status') == '已完成' %}selected{% endif %}>已完成</option>
+                                <option value="處理中" {% if request.args.get('status') == '處理中' %}selected{% endif %}>處理中</option>
+                                <option value="等待中" {% if request.args.get('status') == '等待中' %}selected{% endif %}>等待中</option>
+                                <option value="失敗" {% if request.args.get('status') == '失敗' %}selected{% endif %}>失敗</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="date_from" class="form-label">生成日期（從）</label>
+                            <input type="date" class="form-control" id="date_from" name="date_from" 
+                                   value="{{ request.args.get('date_from', '') }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="date_to" class="form-label">生成日期（到）</label>
+                            <input type="date" class="form-control" id="date_to" name="date_to" 
+                                   value="{{ request.args.get('date_to', '') }}">
+                        </div>
+                        <div class="col-md-12">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search"></i> 搜索
+                            </button>
+                            <a href="{{ url_for('report_management') }}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-clockwise"></i> 重置
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 報告列表 -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">報告列表</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>報告編號</th>
+                                    <th>報告名稱</th>
+                                    <th>報告類型</th>
+                                    <th>生成日期</th>
+                                    <th>數據期間</th>
+                                    <th>檔案大小</th>
+                                    <th>下載次數</th>
+                                    <th>狀態</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 示例數據 -->
+                                <tr>
+                                    <td>RPT001</td>
+                                    <td>2024年12月會員分析報告</td>
+                                    <td>會員報表</td>
+                                    <td>2024-12-31</td>
+                                    <td>2024-12-01 ~ 2024-12-31</td>
+                                    <td>2.5 MB</td>
+                                    <td>15</td>
+                                    <td><span class="badge bg-success">已完成</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="viewReport('RPT001')">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success" onclick="downloadReport('RPT001')">
+                                            <i class="bi bi-download"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-info" onclick="shareReport('RPT001')">
+                                            <i class="bi bi-share"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteReport('RPT001')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>RPT002</td>
+                                    <td>2024年Q4財務季報</td>
+                                    <td>財務報表</td>
+                                    <td>2024-12-30</td>
+                                    <td>2024-10-01 ~ 2024-12-31</td>
+                                    <td>1.8 MB</td>
+                                    <td>28</td>
+                                    <td><span class="badge bg-success">已完成</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="viewReport('RPT002')">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success" onclick="downloadReport('RPT002')">
+                                            <i class="bi bi-download"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-info" onclick="shareReport('RPT002')">
+                                            <i class="bi bi-share"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteReport('RPT002')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>RPT003</td>
+                                    <td>2025年1月預約統計</td>
+                                    <td>預約報表</td>
+                                    <td>2025-01-15</td>
+                                    <td>2025-01-01 ~ 2025-01-15</td>
+                                    <td>-</td>
+                                    <td>0</td>
+                                    <td><span class="badge bg-warning text-dark">處理中</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-secondary" disabled>
+                                            <i class="bi bi-hourglass-split"></i> 處理中
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>RPT004</td>
+                                    <td>2024年度庫存盤點報告</td>
+                                    <td>庫存報表</td>
+                                    <td>2024-12-25</td>
+                                    <td>2024-01-01 ~ 2024-12-31</td>
+                                    <td>3.2 MB</td>
+                                    <td>12</td>
+                                    <td><span class="badge bg-success">已完成</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="viewReport('RPT004')">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success" onclick="downloadReport('RPT004')">
+                                            <i class="bi bi-download"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-info" onclick="shareReport('RPT004')">
+                                            <i class="bi bi-share"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteReport('RPT004')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 分頁 -->
+                    <nav aria-label="分頁導航">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item disabled">
+                                <span class="page-link">上一頁</span>
+                            </li>
+                            <li class="page-item active">
+                                <span class="page-link">1</span>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">2</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">下一頁</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 生成新報告 Modal -->
+<div class="modal fade" id="generateReportModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">生成新報告</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="generateReportForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="report_name" class="form-label">報告名稱 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="report_name" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="report_type_generate" class="form-label">報告類型 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="report_type_generate" required>
+                                    <option value="">請選擇類型</option>
+                                    <option value="會員報表">會員報表</option>
+                                    <option value="財務報表">財務報表</option>
+                                    <option value="預約報表">預約報表</option>
+                                    <option value="庫存報表">庫存報表</option>
+                                    <option value="銷售報表">銷售報表</option>
+                                    <option value="自定義報表">自定義報表</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="data_from" class="form-label">數據期間（從） <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="data_from" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="data_to" class="form-label">數據期間（到） <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="data_to" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="output_format" class="form-label">輸出格式</label>
+                                <select class="form-select" id="output_format">
+                                    <option value="excel">Excel (.xlsx)</option>
+                                    <option value="pdf">PDF (.pdf)</option>
+                                    <option value="csv">CSV (.csv)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="schedule_type" class="form-label">排程類型</label>
+                                <select class="form-select" id="schedule_type">
+                                    <option value="once">立即生成</option>
+                                    <option value="daily">每日生成</option>
+                                    <option value="weekly">每週生成</option>
+                                    <option value="monthly">每月生成</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="report_description" class="form-label">報告描述</label>
+                        <textarea class="form-control" id="report_description" rows="3" placeholder="選填：描述報告內容和用途"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="include_charts">
+                            <label class="form-check-label" for="include_charts">
+                                包含圖表和視覺化
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="auto_email">
+                            <label class="form-check-label" for="auto_email">
+                                完成後自動發送郵件通知
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="generateReport()">生成報告</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function quickReport(type) {
+    const typeMap = {
+        'member': '會員報表',
+        'financial': '財務報表', 
+        'appointment': '預約報表',
+        'inventory': '庫存報表'
+    };
+    
+    if (confirm(`確定要生成${typeMap[type]}嗎？`)) {
+        // 快速生成報告邏輯
+        alert(`${typeMap[type]}生成功能開發中...`);
+    }
+}
+
+function generateReport() {
+    // 生成自定義報告邏輯
+    alert('生成自定義報告功能開發中...');
+}
+
+function viewReport(reportId) {
+    // 查看報告邏輯
+    alert(`查看報告 ${reportId} 功能開發中...`);
+}
+
+function downloadReport(reportId) {
+    // 下載報告邏輯
+    alert(`下載報告 ${reportId} 功能開發中...`);
+}
+
+function shareReport(reportId) {
+    // 分享報告邏輯
+    alert(`分享報告 ${reportId} 功能開發中...`);
+}
+
+function deleteReport(reportId) {
+    if (confirm('確定要刪除這個報告嗎？')) {
+        // 刪除報告邏輯
+        alert(`刪除報告 ${reportId} 功能開發中...`);
+    }
+}
+
+// 設置默認日期範圍
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date();
+    const lastMonth = new Date();
+    lastMonth.setMonth(lastMonth.getMonth() - 1);
+    
+    document.getElementById('data_from').value = lastMonth.toISOString().split('T')[0];
+    document.getElementById('data_to').value = today.toISOString().split('T')[0];
+});
+</script>
+
+{% endblock %} 

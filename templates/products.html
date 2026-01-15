@@ -1,0 +1,1267 @@
+{% extends "base.html" %}
+
+{% block title %}產品資料 - E-Plus 管理系統{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-box"></i> 產品資料</h2>
+        <div>
+            <button class="btn btn-success me-2 btn-create-product_management" data-bs-toggle="modal" data-bs-target="#importProductsModal">
+                <i class="bi bi-upload"></i> 匯入CSV
+            </button>
+            <button class="btn btn-primary btn-create-product_management" data-bs-toggle="modal" data-bs-target="#newProductModal">
+                <i class="bi bi-plus-circle"></i> 新增產品
+            </button>
+        </div>
+    </div>
+    <div class="mb-3">
+        <form class="row g-2 align-items-end" id="productFilterForm" onsubmit="filterProducts(); return false;">
+            <div class="col-auto">
+                <label class="form-label mb-0">主類別</label>
+                <select class="form-select form-select-sm" id="filterMainCategory"><option value="">全部</option></select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0">次類別</label>
+                <select class="form-select form-select-sm" id="filterSubCategory"><option value="">全部</option></select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0">狀態</label>
+                <select class="form-select form-select-sm" id="filterStatus">
+                    <option value="">全部</option>
+                    <option value="發售中">發售中</option>
+                    <option value="停售">停售</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0">產品編號</label>
+                <input type="text" class="form-control form-control-sm" id="filterProductId" placeholder="產品編號">
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0">產品名稱</label>
+                <input type="text" class="form-control form-control-sm" id="filterProductName" placeholder="產品名稱">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-primary">搜尋</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-1" onclick="resetProductFilter()">重置</button>
+            </div>
+        </form>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-bordered table-hover" style="font-size: 0.9rem;">
+                <thead class="table-light">
+                    <tr>
+                        <th>產品編號</th>
+                        <th>產品名稱</th>
+                        <th>主類別</th>
+                        <th>次類別</th>
+                        <th>服務碼</th>
+                        <th>售價</th>
+                        <th>狀態</th>
+                        <th style="width: 60px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="productTableBody">
+                    <tr><td colspan="8" class="text-center text-muted">暫無產品資料</td></tr>
+                </tbody>
+            </table>
+            <!-- 分頁控制區域 -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <span class="text-muted" id="productRecordInfo">顯示第 1-8 筆，共 0 筆記錄</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted" id="productPaginationInfo">第 1 頁，共 1 頁</span>
+                    <button class="btn btn-outline-secondary btn-sm" id="productPrevBtn" onclick="changeProductPage(-1)">
+                        <i class="bi bi-chevron-left"></i> 上一頁
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" id="productNextBtn" onclick="changeProductPage(1)">
+                        下一頁 <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card mt-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="bi bi-tags"></i> 產品類別</h5>
+        </div>
+        <div class="card-body">
+            <div class="mb-2">
+                <button class="btn btn-outline-primary btn-create-product_category_management btn-sm me-2" data-bs-toggle="modal" data-bs-target="#addProductCategoryModal"><i class="bi bi-plus"></i> 新增主次類別</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0" style="font-size: 0.9rem;" id="productCategoryTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width:120px;">主類別</th>
+                            <th style="min-width:120px;">次類別</th>
+                            <th style="width:80px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productCategoryTableBody">
+                        <!-- 由 JS 動態渲染 -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- 分頁控制區域 -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <span class="text-muted" id="productCategoryRecordInfo">顯示第 1-8 筆，共 0 筆記錄</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted" id="productCategoryPaginationInfo">第 1 頁，共 1 頁</span>
+                    <button class="btn btn-outline-secondary btn-sm" id="productCategoryPrevBtn" onclick="changeProductCategoryPage(-1)">
+                        <i class="bi bi-chevron-left"></i> 上一頁
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" id="productCategoryNextBtn" onclick="changeProductCategoryPage(1)">
+                        下一頁 <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 新增主次類別 Modal -->
+    <div class="modal fade" id="addProductCategoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">新增產品類別</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newProductCategoryForm">
+                        <div class="mb-3">
+                            <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="main_category" id="addProductCategoryMainInput" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">次類別 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="sub_category" id="addProductCategorySubInput" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="addProductCategoryBtn">新增</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 編輯產品類別 Modal -->
+    <div class="modal fade" id="editProductCategoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">編輯產品類別</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editProductCategoryForm">
+                        <div class="mb-3">
+                            <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="main_category" id="editMainCategoryInput" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">次類別 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="sub_category" id="editSubCategoryInput" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="saveEditProductCategoryBtn">儲存</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增產品 Modal -->
+<div class="modal fade" id="newProductModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增產品</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newProductForm">
+                    <div class="mb-3">
+                        <label class="form-label">產品編號 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="product_id" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">產品名稱 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="product_name" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="main_category" id="newProductMainCategory" required></select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">次類別</label>
+                            <select class="form-select" name="sub_category" id="newProductSubCategory"></select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">服務碼 (Code)</label>
+                        <input type="text" class="form-control" name="service_code" placeholder="例如: BXT USLV +USUA LFT">
+                        <small class="form-text text-muted">對應 eplus product and code.csv 中的 Code 欄位</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">售價 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="price" min="0" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">狀態</label>
+                        <select class="form-select" name="status">
+                            <option value="發售中">發售中</option>
+                            <option value="停售">停售</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="addProductBtn">新增</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 產品類別子區塊（主類別、次類別、操作） -->
+<!-- 產品類別子區塊結束 -->
+
+<!-- 產品類別設定 Modal -->
+<div class="modal fade" id="categoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">設定產品類別</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <button class="btn btn-outline-primary btn-sm me-2" id="addMainCategoryBtn" type="button"><i class="bi bi-plus"></i> 新增主類別</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle mb-0" id="categoryTable">
+                        <thead class="table-warning">
+                            <tr>
+                                <th style="width:48px;"></th>
+                                <th style="width:48px;"></th>
+                                <th style="min-width:120px;">類別
+                                    <!-- 新增次類別按鈕已移除 -->
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoryTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">關閉</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 編輯產品 Modal -->
+<div class="modal fade" id="editProductModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯產品</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editProductForm">
+                    <input type="hidden" name="id" id="editProductId">
+                    <div class="mb-3">
+                        <label class="form-label">產品編號 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="product_id" id="editProductIdInput" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">產品名稱 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="product_name" id="editProductName" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="main_category" id="editMainCategory" required></select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">次類別</label>
+                            <select class="form-select" name="sub_category" id="editSubCategory"></select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">服務碼 (Code)</label>
+                        <input type="text" class="form-control" name="service_code" id="editServiceCode" placeholder="例如: BXT USLV +USUA LFT">
+                        <small class="form-text text-muted">對應 eplus product and code.csv 中的 Code 欄位</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">售價 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="price" id="editPrice" min="0" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">狀態</label>
+                        <select class="form-select" name="status" id="editStatus">
+                            <option value="發售中">發售中</option>
+                            <option value="停售">停售</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="saveEditProduct()">儲存</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 匯入產品資料 Modal -->
+<div class="modal fade" id="importProductsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">匯入產品資料</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="importProductsForm" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="productsCsvFile" class="form-label">選擇CSV檔案</label>
+                        <input type="file" class="form-control" id="productsCsvFile" name="csvFile" accept=".csv" required>
+                        <div class="form-text">請選擇包含產品資料的CSV檔案</div>
+                    </div>
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> CSV 格式說明</h6>
+                        <p class="mb-2">CSV 檔案應包含以下欄位：</p>
+                        <ul class="mb-0">
+                            <li>產品編號（必填）</li>
+                            <li>產品名稱（必填）</li>
+                            <li>主類別（必填）</li>
+                            <li>次類別（選填）</li>
+                            <li>售價（必填，數字）</li>
+                            <li>狀態（選填：發售中/停售，預設：發售中）</li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="importProducts()">
+                    <i class="bi bi-upload"></i> 開始匯入
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 匯入結果 Modal -->
+<div class="modal fade" id="importProductsResultModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">匯入結果</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="importProductsResultContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">關閉</button>
+                <button type="button" class="btn btn-primary" onclick="location.reload()">
+                    <i class="bi bi-arrow-clockwise"></i> 刷新頁面
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 新增產品類別按鈕
+    var addProductCategoryBtn = document.getElementById('addProductCategoryBtn');
+    if (addProductCategoryBtn) {
+        addProductCategoryBtn.onclick = function() {
+            const form = document.getElementById('newProductCategoryForm');
+            const main = form.main_category.value.trim();
+            const sub = form.sub_category.value.trim();
+            if (!main || !sub) {
+                alert('主類別與次類別皆為必填');
+                return;
+            }
+            fetch('/api/product_categories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ main_category: main, sub_category: sub })
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('addProductCategoryModal')).hide();
+                    form.reset();
+                    // 新增後保持當前頁面，如果新增後總頁數增加且當前頁是最後一頁，則跳轉到新頁面
+                    fetch('/api/product_categories')
+                        .then(res => res.json())
+                        .then(res => {
+                            if (res.success) {
+                                const newTotalPages = Math.ceil(res.data.length / productCategoryPageSize);
+                                const currentTotalPages = Math.ceil(productCategoryData.length / productCategoryPageSize);
+                                if (newTotalPages > currentTotalPages && productCategoryCurrentPage === currentTotalPages) {
+                                    productCategoryCurrentPage = newTotalPages;
+                                }
+                                renderProductCategoryTable(res.data);
+                            }
+                        });
+                } else {
+                    alert('新增失敗: ' + (res.error || '未知錯誤'));
+                }
+            });
+        };
+    }
+    // 只保留存在的id的事件綁定
+    var addMainCategoryBtn = document.getElementById('addMainCategoryBtn');
+    if (addMainCategoryBtn) {
+        addMainCategoryBtn.onclick = addMainCategoryRow;
+    }
+    // 其他初始化
+    renderCategoryTable();
+    renderProductCategoryTable([]);
+    loadProductCategories();
+    document.getElementById('productFilterForm').addEventListener('submit', filterProducts);
+    loadProducts();
+    fillCategoryDropdowns();
+    var addProductBtn = document.getElementById('addProductBtn');
+    if (addProductBtn) {
+        addProductBtn.onclick = function() {
+            const form = document.getElementById('newProductForm');
+            const data = Object.fromEntries(new FormData(form).entries());
+            if (!data.product_id || !data.product_name || !data.main_category || !data.price) {
+                alert('請填寫必填欄位');
+                return;
+            }
+            fetch('/api/products', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('newProductModal')).hide();
+                    form.reset();
+                    // 新增後保持當前頁面，如果新增後總頁數增加且當前頁是最後一頁，則跳轉到新頁面
+                    const newTotalPages = Math.ceil((productData.length + 1) / productPageSize);
+                    const currentTotalPages = Math.ceil(productData.length / productPageSize);
+                    if (newTotalPages > currentTotalPages && productCurrentPage === currentTotalPages) {
+                        productCurrentPage = newTotalPages;
+                    }
+                    loadProducts();
+                } else {
+                    alert('新增失敗: ' + (res.error || '未知錯誤'));
+                }
+            });
+        };
+    }
+    applySectionCrudPermissions('product');
+    applySectionCrudPermissions('product_category');
+});
+
+function loadProducts() {
+    const params = new URLSearchParams({
+        product_id: document.getElementById('filterProductId').value.trim(),
+        product_name: document.getElementById('filterProductName').value.trim(),
+        main_category: document.getElementById('filterMainCategory').value.trim(),
+        sub_category: document.getElementById('filterSubCategory').value.trim(),
+        status: document.getElementById('filterStatus').value.trim()
+    });
+    fetch(`/api/products?${params}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                productData = data.products || [];
+                renderProductTable();
+            } else {
+                productData = [];
+                renderProductTable();
+            }
+        });
+}
+
+function renderProductTable() {
+    const tbody = document.getElementById('productTableBody');
+    tbody.innerHTML = '';
+    
+    // 計算分頁
+    const startIndex = (productCurrentPage - 1) * productPageSize;
+    const endIndex = startIndex + productPageSize;
+    const pageData = productData.slice(startIndex, endIndex);
+    
+    if (!pageData.length) {
+        tbody.innerHTML = `<tr><td colspan='8' class='text-center text-muted'>暫無產品資料</td></tr>`;
+        updateProductPagination();
+        return;
+    }
+    
+    pageData.forEach(p => {
+        tbody.innerHTML += `<tr>
+            <td>${p.product_id}</td>
+            <td>${p.product_name}</td>
+            <td>${p.main_category}</td>
+            <td>${p.sub_category||''}</td>
+            <td>${p.service_code || ''}</td>
+            <td>${p.price}</td>
+            <td>
+                <span class="badge ${p.status === '發售中' ? 'bg-success' : 'bg-secondary'}">
+                    ${p.status}
+                </span>
+            </td>
+            <td>
+                <div class='d-flex gap-2'>
+                    <button class='btn btn-outline-primary btn-edit-product_management d-flex align-items-center flex-row' style='white-space:nowrap;' onclick='editProduct(${p.id})'><i class='bi bi-pencil me-1'></i>編輯</button>
+                    <button class='btn btn-outline-danger btn-delete-product_management d-flex align-items-center flex-row' style='white-space:nowrap;' onclick='deleteProduct(${p.id})'><i class='bi bi-trash me-1'></i>刪除</button>
+                </div>
+            </td>
+        </tr>`;
+    });
+    
+    updateProductPagination();
+    applySectionCrudPermissions('product');
+}
+function filterProducts() {
+    productCurrentPage = 1; // 篩選時重置到第一頁
+    loadProducts();
+    return false;
+}
+function resetProductFilter() {
+    document.getElementById('productFilterForm').reset();
+    productCurrentPage = 1; // 重置篩選時重置到第一頁
+    loadProducts();
+}
+
+// 產品主次類別對應
+let productMainToSubMap = {};
+function updateProductModalCategoryOptions() {
+    return fetch('/api/product_categories')
+        .then(res => res.json())
+        .then(res => {
+            const data = res.data || res.data?.data || [];
+            const mainSet = new Set();
+            const subSet = new Set();
+            productMainToSubMap = {};
+            data.forEach(row => {
+                if (row.main_category) mainSet.add(row.main_category);
+                if (row.sub_category) subSet.add(row.sub_category);
+                if (!productMainToSubMap[row.main_category]) productMainToSubMap[row.main_category] = [];
+                if (row.sub_category) productMainToSubMap[row.main_category].push(row.sub_category);
+            });
+            // 新增產品
+            const newMain = document.getElementById('newProductMainCategory');
+            const newSub = document.getElementById('newProductSubCategory');
+            if (newMain && newSub) {
+                const mainVal = newMain.value;
+                const subVal = newSub.value;
+                newMain.innerHTML = Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+                let subOptions = [];
+                if (mainVal && productMainToSubMap[mainVal]) {
+                    subOptions = productMainToSubMap[mainVal];
+                } else {
+                    subOptions = [];
+                }
+                newSub.innerHTML = subOptions.map(s => `<option value="${s}">${s}</option>`).join('');
+                newMain.value = mainVal;
+                newSub.value = subVal;
+            }
+            // 編輯產品
+            const editMain = document.getElementById('editMainCategory');
+            const editSub = document.getElementById('editSubCategory');
+            if (editMain && editSub) {
+                const mainVal = editMain.value;
+                const subVal = editSub.value;
+                editMain.innerHTML = Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+                let subOptions = [];
+                if (mainVal && productMainToSubMap[mainVal]) {
+                    subOptions = productMainToSubMap[mainVal];
+                } else {
+                    subOptions = [];
+                }
+                editSub.innerHTML = subOptions.map(s => `<option value="${s}">${s}</option>`).join('');
+                editMain.value = mainVal;
+                editSub.value = subVal;
+            }
+            return true;
+        });
+}
+// 主類別選擇時動態刷新次類別
+function bindProductCategoryChange() {
+    const newMain = document.getElementById('newProductMainCategory');
+    const newSub = document.getElementById('newProductSubCategory');
+    if (newMain && newSub) {
+        newMain.onchange = function() {
+            const mainVal = newMain.value;
+            let subOptions = [];
+            if (mainVal && productMainToSubMap[mainVal]) {
+                subOptions = productMainToSubMap[mainVal];
+            } else {
+                subOptions = [];
+            }
+            newSub.innerHTML = subOptions.map(s => `<option value="${s}">${s}</option>`).join('');
+        };
+    }
+    const editMain = document.getElementById('editMainCategory');
+    const editSub = document.getElementById('editSubCategory');
+    if (editMain && editSub) {
+        editMain.onchange = function() {
+            const mainVal = editMain.value;
+            let subOptions = [];
+            if (mainVal && productMainToSubMap[mainVal]) {
+                subOptions = productMainToSubMap[mainVal];
+            } else {
+                subOptions = [];
+            }
+            editSub.innerHTML = subOptions.map(s => `<option value="${s}">${s}</option>`).join('');
+        };
+    }
+}
+// 彈窗開啟時刷新主次類別下拉
+['newProductModal','editProductModal'].forEach(id => {
+    const modal = document.getElementById(id);
+    if (modal) {
+        modal.addEventListener('show.bs.modal', function(){
+            // 新增產品時，主類別、次類別預設為空
+            if(id==='newProductModal'){
+                document.getElementById('newProductMainCategory').selectedIndex = -1;
+                document.getElementById('newProductSubCategory').selectedIndex = -1;
+            }
+            let lastMain = '';
+            let lastSub = '';
+            if(id==='newProductModal'){
+                lastMain = document.getElementById('newProductMainCategory').value;
+                lastSub = document.getElementById('newProductSubCategory').value;
+            }
+            updateProductModalCategoryOptions().then(()=>{
+                if(id==='newProductModal'){
+                    if(lastMain){
+                        document.getElementById('newProductMainCategory').value = lastMain;
+                        let subOptions = [];
+                        if (lastMain && productMainToSubMap[lastMain]) {
+                            subOptions = productMainToSubMap[lastMain];
+                        } else {
+                            subOptions = [];
+                        }
+                        document.getElementById('newProductSubCategory').innerHTML = subOptions.map(s => `<option value=\"${s}\">${s}</option>`).join('');
+                        document.getElementById('newProductSubCategory').value = lastSub;
+                    }
+                }
+            });
+            bindProductCategoryChange();
+        });
+    }
+});
+// 編輯產品時自動選中主次類別
+function editProduct(id) {
+    fetch(`/api/products?`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const p = data.products.find(x => x.id == id);
+                if (!p) return alert('找不到產品資料');
+                // 先記錄要選的主次類別
+                const targetMain = p.main_category || '';
+                const targetSub = p.sub_category || '';
+                updateProductModalCategoryOptions().then(function() {
+                    const editMain = document.getElementById('editMainCategory');
+                    const editSub = document.getElementById('editSubCategory');
+                    // 設主類別
+                    editMain.value = targetMain;
+                    // 觸發主類別onchange刷新次類別
+                    let subOptions = [];
+                    if (targetMain && productMainToSubMap[targetMain]) {
+                        subOptions = productMainToSubMap[targetMain];
+                    } else {
+                        subOptions = [];
+                    }
+                    editSub.innerHTML = subOptions.map(s => `<option value="${s}">${s}</option>`).join('');
+                    // 強制設次類別（即使不在 options 也設）
+                    editSub.value = targetSub;
+                    if(editSub.value !== targetSub && targetSub){
+                        // 若次類別不在 options，強制插入
+                        editSub.innerHTML += `<option value="${targetSub}">${targetSub}</option>`;
+                        editSub.value = targetSub;
+                    }
+                });
+                document.getElementById('editProductId').value = p.id;
+                document.getElementById('editProductIdInput').value = p.product_id;
+                document.getElementById('editProductName').value = p.product_name;
+                document.getElementById('editServiceCode').value = p.service_code || '';
+                document.getElementById('editPrice').value = p.price;
+                document.getElementById('editStatus').value = p.status;
+                new bootstrap.Modal(document.getElementById('editProductModal')).show();
+            }
+        });
+}
+function saveEditProduct() {
+    const form = document.getElementById('editProductForm');
+    const id = form.id.value;
+    const data = Object.fromEntries(new FormData(form).entries());
+    if (!data.product_id || !data.product_name || !data.main_category) {
+        alert('請填寫必填欄位'); return;
+    }
+    fetch(`/api/products/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    }).then(res => res.json()).then(res => {
+        if (res.success) {
+            bootstrap.Modal.getInstance(document.getElementById('editProductModal')).hide();
+            // 保持當前頁面，只重新載入資料
+            loadProducts();
+        } else {
+            alert(res.error || '更新失敗');
+        }
+    });
+}
+function deleteProduct(id) {
+    if (!confirm('確定要刪除此產品？')) return;
+    fetch(`/api/products/${id}`, { method: 'DELETE' })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                // 計算刪除後是否需要調整頁面
+                const totalPages = Math.ceil((productData.length - 1) / productPageSize);
+                if (productCurrentPage > totalPages && totalPages > 0) {
+                    productCurrentPage = totalPages;
+                }
+                loadProducts();
+            } else {
+                alert(res.error || '刪除失敗');
+            }
+        });
+}
+let categoryRows = [
+    { type: 'main', name: 'EPH' },
+    { type: 'sub', name: '肝臟' }
+];
+let initialCategoryRows = [];
+
+// 產品類別分頁變數
+let productCategoryCurrentPage = 1;
+let productCategoryPageSize = 8;
+let productCategoryData = [];
+
+// 產品資料分頁變數
+let productCurrentPage = 1;
+let productPageSize = 8;
+let productData = [];
+
+// 彈窗開啟時記錄初始狀態
+const categoryModal = document.getElementById('categoryModal');
+categoryModal.addEventListener('show.bs.modal', function() {
+    initialCategoryRows = JSON.parse(JSON.stringify(categoryRows));
+    renderCategoryTable();
+});
+// 關閉時恢復初始狀態
+categoryModal.addEventListener('hide.bs.modal', function() {
+    categoryRows = JSON.parse(JSON.stringify(initialCategoryRows));
+    renderCategoryTable();
+});
+
+function getCurrentCategoryRows() {
+    const trs = document.querySelectorAll('#categoryTableBody tr');
+    const rows = [];
+    trs.forEach(tr => {
+        const type = tr.querySelector('td:nth-child(2) button') ? 'main' : 'sub';
+        const name = tr.querySelector('td:nth-child(3) input').value || '';
+        rows.push({ type, name });
+    });
+    return rows;
+}
+function renderCategoryTable() {
+    const tbody = document.getElementById('categoryTableBody');
+    tbody.innerHTML = '';
+    categoryRows.forEach((row, idx) => {
+        tbody.innerHTML += `<tr>
+            <td><button class='btn btn-sm btn-outline-secondary' onclick='removeCategoryRow(${idx})' title='刪除'><i class='bi bi-x-lg'></i></button></td>
+            <td>${row.type==='main'?`<button class='btn btn-sm btn-outline-secondary' onclick='addSubCategoryRow(${idx})' title='新增次類別'><i class='bi bi-plus'></i></button>`:''}</td>
+            <td><input type='text' class='form-control form-control-sm' value='${row.name}'></td>
+        </tr>`;
+    });
+}
+function addMainCategoryRow() {
+    categoryRows = getCurrentCategoryRows();
+    categoryRows.push({ type: 'main', name: '' });
+    renderCategoryTable();
+}
+function addSubCategoryRow(idx) {
+    categoryRows = getCurrentCategoryRows();
+    categoryRows.splice(idx+1, 0, { type: 'sub', name: '' });
+    renderCategoryTable();
+}
+function removeCategoryRow(idx) {
+    categoryRows = getCurrentCategoryRows();
+    categoryRows.splice(idx, 1);
+    renderCategoryTable();
+}
+function renderProductCategoryTable(data) {
+    const tbody = document.getElementById('productCategoryTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    
+    // 儲存完整資料
+    productCategoryData = data || [];
+    
+    // 計算分頁
+    const startIndex = (productCategoryCurrentPage - 1) * productCategoryPageSize;
+    const endIndex = startIndex + productCategoryPageSize;
+    const pageData = productCategoryData.slice(startIndex, endIndex);
+    
+    if (!pageData.length) {
+        tbody.innerHTML = `<tr><td colspan='3' class='text-center text-muted'>暫無產品類別資料</td></tr>`;
+        updateProductCategoryPagination();
+        return;
+    }
+    
+    pageData.forEach((row, pageIdx) => {
+        const actualIdx = startIndex + pageIdx; // 計算實際索引
+        tbody.innerHTML += `<tr>
+            <td>${row.main_category}</td>
+            <td>${row.sub_category}</td>
+            <td>
+                <div class='d-flex gap-2'>
+                    <button class='btn btn-outline-primary btn-edit-product_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;' onclick='editProductCategoryRow(${actualIdx})' title='編輯'><i class='bi bi-pencil me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>編輯</span></button>
+                    <button class='btn btn-outline-danger btn-delete-product_category_management btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:60px;gap:4px;white-space:nowrap;flex-direction:row !important;' onclick='removeProductCategoryRow(${actualIdx})' title='刪除'><i class='bi bi-trash me-1' style='font-size:1.2em;'></i><span style='line-height:1;'>刪除</span></button>
+                </div>
+            </td>
+        </tr>`;
+    });
+    
+    window._productCategoryData = productCategoryData; // 暫存完整資料供編輯用
+    updateProductCategoryPagination();
+    // 渲染完畢後呼叫權限過濾
+    applySectionCrudPermissions('product_category', 'product');
+}
+
+// 更新產品類別分頁資訊
+function updateProductCategoryPagination() {
+    const totalRecords = productCategoryData.length;
+    const totalPages = Math.ceil(totalRecords / productCategoryPageSize);
+    const startRecord = totalRecords > 0 ? (productCategoryCurrentPage - 1) * productCategoryPageSize + 1 : 0;
+    const endRecord = Math.min(productCategoryCurrentPage * productCategoryPageSize, totalRecords);
+    
+    // 更新記錄範圍顯示
+    document.getElementById('productCategoryRecordInfo').textContent = 
+        `顯示第 ${startRecord}-${endRecord} 筆，共 ${totalRecords} 筆記錄`;
+    
+    // 更新分頁資訊
+    document.getElementById('productCategoryPaginationInfo').textContent = 
+        `第 ${productCategoryCurrentPage} 頁，共 ${totalPages} 頁`;
+    
+    // 更新按鈕狀態
+    document.getElementById('productCategoryPrevBtn').disabled = productCategoryCurrentPage <= 1;
+    document.getElementById('productCategoryNextBtn').disabled = productCategoryCurrentPage >= totalPages;
+}
+
+// 切換產品類別頁面
+function changeProductCategoryPage(direction) {
+    const totalPages = Math.ceil(productCategoryData.length / productCategoryPageSize);
+    const newPage = productCategoryCurrentPage + direction;
+    
+    if (newPage >= 1 && newPage <= totalPages) {
+        productCategoryCurrentPage = newPage;
+        renderProductCategoryTable(productCategoryData);
+    }
+}
+
+// 更新產品分頁資訊
+function updateProductPagination() {
+    const totalRecords = productData.length;
+    const totalPages = Math.ceil(totalRecords / productPageSize);
+    const startRecord = totalRecords > 0 ? (productCurrentPage - 1) * productPageSize + 1 : 0;
+    const endRecord = Math.min(productCurrentPage * productPageSize, totalRecords);
+    
+    // 更新記錄範圍顯示
+    document.getElementById('productRecordInfo').textContent = 
+        `顯示第 ${startRecord}-${endRecord} 筆，共 ${totalRecords} 筆記錄`;
+    
+    // 更新分頁資訊
+    document.getElementById('productPaginationInfo').textContent = 
+        `第 ${productCurrentPage} 頁，共 ${totalPages} 頁`;
+    
+    // 更新按鈕狀態
+    document.getElementById('productPrevBtn').disabled = productCurrentPage <= 1;
+    document.getElementById('productNextBtn').disabled = productCurrentPage >= totalPages;
+}
+
+// 切換產品頁面
+function changeProductPage(direction) {
+    const totalPages = Math.ceil(productData.length / productPageSize);
+    const newPage = productCurrentPage + direction;
+    
+    if (newPage >= 1 && newPage <= totalPages) {
+        productCurrentPage = newPage;
+        renderProductTable();
+    }
+}
+function addProductCategoryRow() {
+    categoryRows.push({ type: 'main', name: '', main: '', sub: '' });
+    renderCategoryTable();
+    renderProductCategoryTable();
+}
+function removeProductCategoryRow(idx) {
+    const data = window._productCategoryData || [];
+    const row = data[idx];
+    if (!row || !row.id) return;
+    if (!confirm('確定要刪除此產品類別？')) return;
+    fetch(`/api/product_categories/${row.id}`, { method: 'DELETE' })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                // 計算刪除後是否需要調整頁面
+                const totalPages = Math.ceil((data.length - 1) / productCategoryPageSize);
+                if (productCategoryCurrentPage > totalPages && totalPages > 0) {
+                    productCategoryCurrentPage = totalPages;
+                }
+                // 只移除該行
+                data.splice(idx, 1);
+                renderProductCategoryTable(data);
+            } else {
+                alert(res.error || '刪除失敗');
+            }
+        });
+}
+function updateProductCategory(idx, field, value) {
+    if (field === 'main') {
+        categoryRows[idx].main = value;
+        if (categoryRows[idx].type === 'main') categoryRows[idx].name = value;
+    } else if (field === 'sub') {
+        categoryRows[idx].sub = value;
+        if (categoryRows[idx].type === 'sub') categoryRows[idx].name = value;
+    }
+}
+function loadProductCategories() {
+    fetch('/api/product_categories')
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                productCategoryCurrentPage = 1; // 重置到第一頁
+                renderProductCategoryTable(res.data);
+                // 動態填充主類別、次類別下拉選單（filter區域）
+                const mainSet = new Set();
+                const subSet = new Set();
+                res.data.forEach(row => {
+                    if (row.main_category) mainSet.add(row.main_category);
+                    if (row.sub_category) subSet.add(row.sub_category);
+                });
+                const mainSelect = document.getElementById('filterMainCategory');
+                const subSelect = document.getElementById('filterSubCategory');
+                if (mainSelect) {
+                    const val = mainSelect.value;
+                    mainSelect.innerHTML = '<option value="">全部</option>' + Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+                    mainSelect.value = val;
+                }
+                if (subSelect) {
+                    const val = subSelect.value;
+                    subSelect.innerHTML = '<option value="">全部</option>' + Array.from(subSet).map(s => `<option value="${s}">${s}</option>`).join('');
+                    subSelect.value = val;
+                }
+            } else {
+                alert('載入產品類別失敗');
+            }
+        });
+}
+window.editProductCategoryRow = function(idx) {
+    const data = window._productCategoryData || [];
+    const row = data[idx];
+    if (!row) return;
+    document.getElementById('editMainCategoryInput').value = row.main_category;
+    document.getElementById('editSubCategoryInput').value = row.sub_category;
+    document.getElementById('saveEditProductCategoryBtn').onclick = function() {
+        const main = document.getElementById('editMainCategoryInput').value.trim();
+        const sub = document.getElementById('editSubCategoryInput').value.trim();
+        if (!main || !sub) {
+            alert('主類別與次類別皆為必填');
+            return;
+        }
+        fetch(`/api/product_categories/${row.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ main_category: main, sub_category: sub })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                bootstrap.Modal.getInstance(document.getElementById('editProductCategoryModal')).hide();
+                // 保持當前頁面，只重新載入資料
+                fetch('/api/product_categories')
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.success) {
+                            renderProductCategoryTable(res.data);
+                        }
+                    });
+            } else {
+                alert('更新失敗: ' + (res.error || '未知錯誤'));
+            }
+        });
+    };
+    new bootstrap.Modal(document.getElementById('editProductCategoryModal')).show();
+}
+function fillCategoryDropdowns() {
+    return fetch('/api/product_categories')
+        .then(res => res.json())
+        .then(res => {
+            // 兼容API回傳格式
+            const data = res.data || res.data?.data || [];
+            if (data && data.length) {
+                const mainSet = new Set();
+                const subSet = new Set();
+                data.forEach(row => {
+                    if (row.main_category) mainSet.add(row.main_category);
+                    if (row.sub_category) subSet.add(row.sub_category);
+                });
+                const mainOptions = Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+                const subOptions = Array.from(subSet).map(s => `<option value="${s}">${s}</option>`).join('');
+                // 新增產品
+                const newMain = document.getElementById('newProductMainCategory');
+                const newSub = document.getElementById('newProductSubCategory');
+                if (newMain) newMain.innerHTML = mainOptions;
+                if (newSub) newSub.innerHTML = subOptions;
+                // 編輯產品
+                const editMain = document.getElementById('editMainCategory');
+                const editSub = document.getElementById('editSubCategory');
+                if (editMain) editMain.innerHTML = mainOptions;
+                if (editSub) editSub.innerHTML = subOptions;
+                // 新增產品類別
+                const addMain = document.getElementById('addProductCategoryMain');
+                const addSub = document.getElementById('addProductCategorySub');
+                if (addMain) addMain.innerHTML = mainOptions;
+                if (addSub) addSub.innerHTML = subOptions;
+            }
+        });
+}
+// 新增產品類別 Modal 下拉選單自動填充
+function fillCategoryDropdownsForAdd() {
+    fetch('/api/product_categories')
+        .then(res => res.json())
+        .then(res => {
+            const data = res.data || res.data?.data || [];
+            const mainSet = new Set();
+            const subSet = new Set();
+            data.forEach(row => {
+                if (row.main_category) mainSet.add(row.main_category);
+                if (row.sub_category) subSet.add(row.sub_category);
+            });
+            const mainSelect = document.getElementById('addProductCategoryMain');
+            const subSelect = document.getElementById('addProductCategorySub');
+            if (mainSelect) mainSelect.innerHTML = Array.from(mainSet).map(m => `<option value="${m}">${m}</option>`).join('');
+            if (subSelect) subSelect.innerHTML = Array.from(subSet).map(s => `<option value="${s}">${s}</option>`).join('');
+        });
+}
+document.getElementById('addProductCategoryModal').addEventListener('show.bs.modal', fillCategoryDropdownsForAdd);
+
+// 權限過濾函數
+function applySectionCrudPermissions(section, fallbackSection) {
+    console.log(`[產品權限] 檢查模組: ${section}`);
+    fetch('/api/my_permissions')
+        .then(response => response.json())
+        .then(data => {
+            console.log('[產品權限] API 返回:', data);
+            if (data.success) {
+                const permissions = data.permissions;
+                let sectionPermissions = permissions[section];
+                console.log(`[產品權限] ${section} 模組權限:`, sectionPermissions);
+                
+                if (!sectionPermissions || sectionPermissions.length === 0) {
+                    sectionPermissions = fallbackSection ? (permissions[fallbackSection] || []) : [];
+                    console.log(`[產品權限] 使用 fallback ${fallbackSection}:`, sectionPermissions);
+                }
+                
+                // 如果沒有任何權限，默認顯示按鈕（管理員應該有權限）
+                if (!sectionPermissions || sectionPermissions.length === 0) {
+                    console.warn(`[產品權限] ${section} 模組無權限，默認顯示按鈕`);
+                    document.querySelectorAll(`.btn-create-${section}_management, .btn-edit-${section}_management, .btn-delete-${section}_management`).forEach(btn => {
+                        btn.style.setProperty('display', '', 'important');
+                    });
+                    return;
+                }
+                
+                // 如果只有 view 權限，隱藏所有 CRUD 按鈕
+                const hasOnlyView = sectionPermissions.length === 1 && sectionPermissions.includes('view');
+                
+                // create
+                document.querySelectorAll(`.btn-create-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('create') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                        console.log('[產品權限] 顯示 create 按鈕');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                        console.log('[產品權限] 隱藏 create 按鈕');
+                    }
+                });
+                // update
+                document.querySelectorAll(`.btn-edit-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('update') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+                // delete
+                document.querySelectorAll(`.btn-delete-${section}_management`).forEach(btn => {
+                    if (sectionPermissions.includes('delete') && !hasOnlyView) {
+                        btn.style.setProperty('display', '', 'important');
+                    } else {
+                        btn.style.setProperty('display', 'none', 'important');
+                    }
+                });
+            } else {
+                // 如果API返回失敗，顯示所有按鈕（避免因權限API問題導致功能不可用）
+                console.warn('[產品權限] API返回失敗，顯示所有按鈕');
+                document.querySelectorAll(`.btn-create-${section}_management, .btn-edit-${section}_management, .btn-delete-${section}_management`).forEach(btn => {
+                    btn.style.setProperty('display', '', 'important');
+                });
+            }
+        })
+        .catch(error => {
+            console.error('[產品權限] 獲取權限失敗:', error);
+            // 權限檢查失敗時顯示所有按鈕（避免因網絡問題導致功能不可用）
+            document.querySelectorAll(`.btn-create-${section}_management, .btn-edit-${section}_management, .btn-delete-${section}_management`).forEach(btn => {
+                btn.style.setProperty('display', '', 'important');
+            });
+        });
+}
+
+// 匯入產品資料
+function importProducts() {
+    const fileInput = document.getElementById('productsCsvFile');
+    const file = fileInput.files[0];
+
+    if (!file) {
+        alert('請選擇CSV檔案');
+        return;
+    }
+
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+        alert('請選擇CSV格式的檔案');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('csvFile', file);
+
+    // 顯示載入狀態
+    const importBtn = event.target;
+    const originalText = importBtn.innerHTML;
+    importBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> 匯入中...';
+    importBtn.disabled = true;
+
+    fetch('/api/products/import', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        // 恢復按鈕狀態
+        importBtn.innerHTML = originalText;
+        importBtn.disabled = false;
+
+        // 關閉匯入模態框
+        const importModal = bootstrap.Modal.getInstance(document.getElementById('importProductsModal'));
+        importModal.hide();
+
+        // 顯示匯入結果
+        showImportProductsResult(data);
+
+        // 如果有成功匯入的資料，重新載入產品列表
+        if (data.success_count > 0) {
+            loadProducts();
+            loadProductCategories();
+        }
+    })
+    .catch(error => {
+        console.error('匯入失敗:', error);
+        
+        // 恢復按鈕狀態
+        importBtn.innerHTML = originalText;
+        importBtn.disabled = false;
+
+        alert('匯入失敗，請檢查檔案格式或聯繫系統管理員');
+    });
+}
+
+// 顯示匯入結果
+function showImportProductsResult(data) {
+    const resultContent = document.getElementById('importProductsResultContent');
+    
+    let html = `
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-success">${data.success_count || 0}</h5>
+                        <p class="card-text">成功匯入</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-warning">${data.error_count || 0}</h5>
+                        <p class="card-text">匯入失敗</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-info">${data.total_count || 0}</h5>
+                        <p class="card-text">總筆數</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    if (data.errors && data.errors.length > 0) {
+        html += `
+            <div class="alert alert-warning">
+                <h6><i class="bi bi-exclamation-triangle"></i> 匯入錯誤詳情</h6>
+                <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>行號</th>
+                                <th>錯誤訊息</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.errors.map(err => `
+                                <tr>
+                                    <td>${err.row || '-'}</td>
+                                    <td>${err.error || '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    }
+
+    resultContent.innerHTML = html;
+    
+    // 顯示結果模態框
+    const resultModal = new bootstrap.Modal(document.getElementById('importProductsResultModal'));
+    resultModal.show();
+}
+</script>
+{% endblock %} 

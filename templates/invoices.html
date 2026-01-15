@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}發票項目 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-receipt"></i> 發票項目報表</h1>
+    <div>
+        <span class="badge bg-success">總計 {{ "{:,}".format(total_records) }} 筆項目</span>
+    </div>
+</div>
+
+<!-- 搜尋和篩選 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form class="row g-3" id="searchForm">
+            <div class="col-md-3">
+                <label for="search_member" class="form-label">會員搜尋</label>
+                <input type="text" class="form-control" id="search_member" placeholder="會員編號或姓名">
+            </div>
+            <div class="col-md-3">
+                <label for="search_item" class="form-label">項目名稱</label>
+                <input type="text" class="form-control" id="search_item" placeholder="項目名稱或編號">
+            </div>
+            <div class="col-md-2">
+                <label for="search_category" class="form-label">項目分類</label>
+                <select class="form-select" id="search_category">
+                    <option value="">全部</option>
+                    <option value="套票">套票</option>
+                    <option value="產品">產品</option>
+                    <option value="服務">服務</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="search_store" class="form-label">購買分店</label>
+                <select class="form-select" id="search_store">
+                    <option value="">全部</option>
+                    <option value="佐敦">佐敦</option>
+                    <option value="銅鑼灣">銅鑼灣</option>
+                    <option value="旺角">旺角</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid">
+                    <button type="button" class="btn btn-primary" onclick="filterInvoices()">
+                        <i class="bi bi-search"></i> 搜尋
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 發票項目表格 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">發票項目明細</h5>
+        <div>
+            <button class="btn btn-outline-success btn-sm" onclick="exportToCSV()">
+                <i class="bi bi-download"></i> 匯出CSV
+            </button>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="invoicesTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>單據日期</th>
+                        <th>單據編號</th>
+                        <th>購買分店</th>
+                        <th>會員資訊</th>
+                        <th>項目分類</th>
+                        <th>項目編號</th>
+                        <th>項目名稱</th>
+                        <th>單價</th>
+                        <th>數量</th>
+                        <th>折扣</th>
+                        <th>項目金額</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in invoices %}
+                    <tr>
+                        <td>
+                            {% if invoice['單據日期'] %}
+                                {{ invoice['單據日期'].strftime('%Y-%m-%d') if invoice['單據日期'] != '' else '' }}
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-info">{{ invoice['單據編號'] }}</span></td>
+                        <td>{{ invoice['購買分店'] }}</td>
+                        <td>
+                            <div class="small">
+                                <strong>{{ invoice['會員編號'] }}</strong><br>
+                                {{ invoice['會員名稱'] }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge 
+                                {% if invoice['項目分類'] == '套票' %}bg-primary
+                                {% elif invoice['項目分類'] == '產品' %}bg-success
+                                {% elif invoice['項目分類'] == '服務' %}bg-warning
+                                {% else %}bg-secondary{% endif %}">
+                                {{ invoice['項目分類'] }}
+                            </span>
+                        </td>
+                        <td><code>{{ invoice['項目編號'] }}</code></td>
+                        <td>
+                            <div class="small" style="max-width: 200px;">
+                                {{ invoice['項目名稱'] }}
+                            </div>
+                        </td>
+                        <td class="text-end">
+                            {% if invoice['單價'] %}
+                                ${{ "{:,}".format(invoice['單價']) if invoice['單價'] != '' else '0' }}
+                            {% else %}
+                                $0
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-light text-dark">{{ invoice['數量'] or 0 }}</span>
+                        </td>
+                        <td class="text-end">
+                            {% if invoice['折扣'] and invoice['折扣'] != 0 %}
+                                <span class="text-danger">
+                                    -${{ "{:,}".format(abs(invoice['折扣'])) }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted">$0</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end fw-bold">
+                            {% if invoice['項目金額'] %}
+                                ${{ "{:,.0f}".format(invoice['項目金額']) if invoice['項目金額'] != '' else '0' }}
+                            {% else %}
+                                $0
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- 分頁 -->
+    <div class="card-footer">
+        <nav aria-label="分頁導覽">
+            <ul class="pagination justify-content-center mb-0">
+                {% if current_page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ current_page - 1 }}">
+                            <i class="bi bi-chevron-left"></i> 上一頁
+                        </a>
+                    </li>
+                {% endif %}
+                
+                {% for page_num in range(1, total_pages + 1) %}
+                    {% if page_num <= 3 or page_num > total_pages - 3 or (page_num >= current_page - 1 and page_num <= current_page + 1) %}
+                        <li class="page-item {% if page_num == current_page %}active{% endif %}">
+                            <a class="page-link" href="?page={{ page_num }}">{{ page_num }}</a>
+                        </li>
+                    {% elif page_num == 4 or page_num == total_pages - 3 %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if current_page < total_pages %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ current_page + 1 }}">
+                            下一頁 <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        
+        <div class="text-center text-muted mt-2">
+            顯示第 {{ (current_page - 1) * 50 + 1 }} - 
+            {% if current_page * 50 < total_records %}
+                {{ current_page * 50 }}
+            {% else %}
+                {{ total_records }}
+            {% endif %}
+            筆，共 {{ "{:,}".format(total_records) }} 筆記錄
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 篩選發票項目
+    function filterInvoices() {
+        const member = document.getElementById('search_member').value;
+        const item = document.getElementById('search_item').value;
+        const category = document.getElementById('search_category').value;
+        const store = document.getElementById('search_store').value;
+        
+        if (member || item || category || store) {
+            alert('搜尋功能開發中...\n搜尋條件：\n會員: ' + member + '\n項目: ' + item + '\n分類: ' + category + '\n分店: ' + store);
+        }
+    }
+    
+    // 匯出CSV
+    function exportToCSV() {
+        // 顯示處理中提示
+        const originalBtn = event.target;
+        const originalText = originalBtn.innerHTML;
+        originalBtn.disabled = true;
+        originalBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> 處理中...';
+        
+        const table = document.getElementById('invoicesTable');
+        const rows = table.rows;
+        let csv = [];
+        
+        // 表頭
+        const headers = [];
+        for (let i = 0; i < rows[0].cells.length; i++) {
+            headers.push(rows[0].cells[i].textContent.trim());
+        }
+        csv.push(headers.join(','));
+        
+        // 資料行
+        for (let i = 1; i < rows.length; i++) {
+            const row = [];
+            for (let j = 0; j < rows[i].cells.length; j++) {
+                let cellData = rows[i].cells[j].textContent
+                    .replace(/,/g, '')
+                    .replace(/\n/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                row.push('"' + cellData + '"');
+            }
+            csv.push(row.join(','));
+        }
+        
+        // 下載檔案
+        const csvContent = csv.join('\n');
+        const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            const filename = '發票項目報表_' + new Date().toISOString().slice(0,10).replace(/-/g, '') + '.csv';
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            alert(`成功匯出 ${rows.length - 1} 筆記錄\n\n提示：如需匯出所有記錄，請先點擊"顯示全部"按鈕查看所有數據後再匯出`);
+        }
+        
+        // 恢復按鈕狀態
+        originalBtn.disabled = false;
+        originalBtn.innerHTML = originalText;
+    }
+    
+    // Enter鍵搜尋
+    document.getElementById('searchForm').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            filterInvoices();
+        }
+    });
+</script>
+{% endblock %} 

@@ -1,0 +1,722 @@
+{% extends 'base.html' %}
+{% block title %}員工資料{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-person-lines-fill"></i> 員工資料</h2>
+        <div>
+            <button class="btn btn-primary btn-create-staff_management" id="addStaffBtn">
+                <i class="bi bi-plus-circle"></i> 新增員工
+            </button>
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <label for="positionFilter" class="form-label mb-1">職位</label>
+            <select class="form-select form-select-sm" id="positionFilter">
+                <option value="">全部職位</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end gap-2">
+            <button class="btn btn-outline-primary btn-sm" id="searchStaffBtn" type="button">搜尋</button>
+            <button class="btn btn-outline-secondary btn-sm" id="resetStaffBtn" type="button">重置</button>
+        </div>
+    </div>
+    <div class="card mt-4">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0" style="font-size: 0.85rem;">
+                    <thead class="table-light">
+                        <tr>
+                            <th>員工編號</th>
+                            <th>姓名(中文)</th>
+                            <th>姓名(英文)</th>
+                            <th>性別</th>
+                            <th>職位</th>
+                            <th>出生日期</th>
+                            <th>聯絡電話</th>
+                            <th>加入日期</th>
+                            <th>離職日期</th>
+                            <th style="width:90px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffTableBody">
+                        <!-- 由 JS 動態渲染 -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- 分頁控制區域 -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <span class="text-muted" id="staffRecordInfo">顯示第 1-8 筆，共 0 筆記錄</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted" id="staffPaginationInfo">第 1 頁，共 1 頁</span>
+                    <button class="btn btn-outline-secondary btn-sm" id="staffPrevBtn" onclick="changeStaffPage(-1)">
+                        <i class="bi bi-chevron-left"></i> 上一頁
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" id="staffNextBtn" onclick="changeStaffPage(1)">
+                        下一頁 <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 職位管理區塊 -->
+    <div class="card mt-5">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="bi bi-briefcase"></i> 職位</h5>
+        </div>
+        <div class="card-body">
+            <button class="btn btn-outline-primary btn-create-staff_category btn-sm mb-3" id="addPositionBtn" type="button">
+                <i class="bi bi-plus"></i> 新增職位
+            </button>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0" id="positionTable" style="font-size: 0.95rem;">
+                    <thead class="table-light">
+                        <tr>
+                            <th>職位名稱</th>
+                            <th style="width:120px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="positionTableBody">
+                        <!-- 由 JS 動態渲染 -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- 分頁控制區域 -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <span class="text-muted" id="positionRecordInfo">顯示第 1-8 筆，共 0 筆記錄</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted" id="positionPaginationInfo">第 1 頁，共 1 頁</span>
+                    <button class="btn btn-outline-secondary btn-sm" id="positionPrevBtn" onclick="changePositionPage(-1)">
+                        <i class="bi bi-chevron-left"></i> 上一頁
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" id="positionNextBtn" onclick="changePositionPage(1)">
+                        下一頁 <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/編輯員工 Modal -->
+    <div class="modal fade" id="staffModal" tabindex="-1" aria-labelledby="staffModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form id="staffForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="staffModalLabel">新增/編輯員工</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="container-fluid">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="staffCode" class="form-label">員工編號 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="staffCode" name="staff_code" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="idNumber" class="form-label">身份證號碼</label>
+                                    <input type="text" class="form-control" id="idNumber" name="id_number">
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="nameZh" class="form-label">姓名(中文) <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="nameZh" name="name_zh" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="nameEn" class="form-label">姓名(英文)</label>
+                                    <input type="text" class="form-control" id="nameEn" name="name_en">
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">性別</label><br>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="gender" id="genderMale" value="男">
+                                        <label class="form-check-label" for="genderMale">男</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="gender" id="genderFemale" value="女">
+                                        <label class="form-check-label" for="genderFemale">女</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="birth" class="form-label">出生日期</label>
+                                    <input type="date" class="form-control" id="birth" name="birth">
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="phone" class="form-label">聯絡電話</label>
+                                    <input type="text" class="form-control" id="phone" name="phone">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="email" class="form-label">電郵</label>
+                                    <input type="email" class="form-control" id="email" name="email">
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="address" class="form-label">地址</label>
+                                    <input type="text" class="form-control" id="address" name="address">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="position" class="form-label">職位</label>
+                                    <select class="form-select" id="position" name="position">
+                                        <option value="">請選擇職位</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="joinDate" class="form-label">加入日期</label>
+                                    <input type="date" class="form-control" id="joinDate" name="join_date">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="leaveDate" class="form-label">離職日期</label>
+                                    <input type="date" class="form-control" id="leaveDate" name="leave_date">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">儲存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let editingStaffId = null;
+let staffCurrentPage = 1;
+let staffPageSize = 8;
+// 載入職位 filter options
+function loadPositionFilter() {
+    fetch('/api/positions').then(res=>res.json()).then(res=>{
+        if(res.success) {
+            const sel = document.getElementById('positionFilter');
+            sel.innerHTML = '<option value="">全部職位</option>';
+            res.data.forEach(pos=>{
+                sel.innerHTML += `<option value="${pos.name}">${pos.name}</option>`;
+            });
+        }
+    });
+}
+// 員工資料篩選
+let staffRawData = [];
+function filterStaffTable() {
+    const pos = document.getElementById('positionFilter').value;
+    let data = staffRawData;
+    if(pos) data = data.filter(row=>row.position===pos);
+    staffCurrentPage = 1;
+    renderStaffTable(data);
+}
+// 修改 loadStaff 以保存原始資料
+function loadStaff() {
+    fetch('/api/staff').then(res=>res.json()).then(res=>{
+        if(res.success) {
+            staffRawData = res.data;
+            filterStaffTable();
+        } else alert('載入失敗');
+    });
+}
+function renderStaffTable(data) {
+    const tbody = document.getElementById('staffTableBody');
+    tbody.innerHTML = '';
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan='10' class='text-center text-muted'>暫無資料</td></tr>`;
+        updateStaffPagination(data);
+        return;
+    }
+    // 分頁
+    const total = data.length;
+    const startIndex = (staffCurrentPage - 1) * staffPageSize;
+    const endIndex = Math.min(startIndex + staffPageSize, total);
+    const pageData = data.slice(startIndex, endIndex);
+
+    pageData.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${row.staff_code||''}</td>
+            <td>${row.name_zh||''}</td>
+            <td>${row.name_en||''}</td>
+            <td>${row.gender||''}</td>
+            <td>${row.position||''}</td>
+            <td>${row.birth||''}</td>
+            <td>${row.phone||''}</td>
+            <td>${row.join_date||''}</td>
+            <td>${row.leave_date||''}</td>
+            <td>
+                <div class='d-flex gap-2'>
+                    <button class='btn btn-outline-primary btn-edit-staff_management btn-sm d-flex align-items-center flex-row' style='white-space:nowrap;' onclick='editStaff("${row.id}")'><i class='bi bi-pencil me-1'></i>編輯</button>
+                    <button class='btn btn-outline-danger btn-delete-staff_management btn-sm d-flex align-items-center flex-row' style='white-space:nowrap;' onclick='deleteStaff("${row.id}")'><i class='bi bi-trash me-1'></i>刪除</button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+    // 渲染完畢後呼叫權限過濾
+    applySectionCrudPermissions('staff_management', 'staff');
+    updateStaffPagination(data);
+}
+
+function updateStaffPagination(data) {
+    const total = data.length;
+    const totalPages = Math.ceil(total / staffPageSize);
+    const paginationInfo = document.getElementById('staffPaginationInfo');
+    const prevBtn = document.getElementById('staffPrevBtn');
+    const nextBtn = document.getElementById('staffNextBtn');
+    const recordInfo = document.getElementById('staffRecordInfo');
+
+    paginationInfo.textContent = `第 ${staffCurrentPage} 頁，共 ${totalPages} 頁`;
+
+    let start = total === 0 ? 0 : (staffCurrentPage - 1) * staffPageSize + 1;
+    let end = Math.min(staffCurrentPage * staffPageSize, total);
+    recordInfo.textContent = `顯示第 ${start}-${end} 筆，共 ${total} 筆記錄`;
+
+    prevBtn.disabled = staffCurrentPage <= 1;
+    nextBtn.disabled = staffCurrentPage >= totalPages;
+}
+
+function changeStaffPage(direction) {
+    const total = staffRawData.length;
+    const totalPages = Math.ceil(total / staffPageSize);
+    const newPage = staffCurrentPage + direction;
+    if (newPage >= 1 && newPage <= totalPages) {
+        staffCurrentPage = newPage;
+        renderStaffTable(staffRawData);
+    }
+}
+// 新增員工
+function bindAddStaffButton() {
+    const addStaffBtn = document.getElementById('addStaffBtn');
+    if (addStaffBtn) {
+        addStaffBtn.onclick = function() {
+            editingStaffId = null;
+            document.getElementById('staffModalLabel').textContent = '新增員工';
+            document.getElementById('staffForm').reset();
+            new bootstrap.Modal(document.getElementById('staffModal')).show();
+        };
+    }
+}
+// 儲存員工（用 form submit 攔截）
+document.getElementById('staffForm').onsubmit = function(e) {
+    e.preventDefault();
+    const data = {
+        staff_code: document.getElementById('staffCode').value.trim(),
+        name_zh: document.getElementById('nameZh').value.trim(),
+        name_en: document.getElementById('nameEn').value.trim(),
+        id_number: document.getElementById('idNumber').value.trim(),
+        birth: document.getElementById('birth').value,
+        position: document.getElementById('position').value.trim(),
+        gender: document.querySelector('input[name="gender"]:checked')?.value,
+        phone: document.getElementById('phone').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        join_date: document.getElementById('joinDate').value,
+        leave_date: document.getElementById('leaveDate').value
+    };
+    if(!data.staff_code || !data.name_zh) {
+        alert('員工編號與姓名(中文)為必填'); return;
+    }
+    if(editingStaffId) {
+        fetch('/api/staff/' + editingStaffId, {
+            method:'PUT',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(data)
+        }).then(res=>res.json()).then(res=>{
+            if(res.success) {
+                bootstrap.Modal.getInstance(document.getElementById('staffModal')).hide();
+                loadStaff();
+            } else {
+                alert(res.error||'更新失敗');
+            }
+        });
+    } else {
+        fetch('/api/staff', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(data)
+        }).then(res=>res.json()).then(res=>{
+            if(res.success) {
+                bootstrap.Modal.getInstance(document.getElementById('staffModal')).hide();
+                loadStaff();
+            } else {
+                alert(res.error||'新增失敗');
+            }
+        });
+    }
+};
+// 編輯員工
+window.editStaff = function(id) {
+    fetch('/api/staff').then(res=>res.json()).then(res=>{
+        if(!res.success) return alert('載入失敗');
+        const staff = res.data.find(x=>x.id==id);
+        if(!staff) return alert('找不到資料');
+        editingStaffId = staff.id;
+        // 保存当前员工的职位信息到全局变量，供Modal打开时使用
+        window.editingStaffPosition = staff.position||'';
+        document.getElementById('staffModalLabel').textContent = '編輯員工';
+        document.getElementById('staffCode').value = staff.staff_code||'';
+        document.getElementById('nameZh').value = staff.name_zh||'';
+        document.getElementById('nameEn').value = staff.name_en||'';
+        document.getElementById('idNumber').value = staff.id_number||'';
+        document.getElementById('birth').value = staff.birth||'';
+        // 不在此时设置position，等Modal打开时下拉框加载完成后再设置
+        // 性別 radio 防呆
+        document.getElementById('genderMale').checked = false;
+        document.getElementById('genderFemale').checked = false;
+        if(staff.gender === '男') document.getElementById('genderMale').checked = true;
+        else if(staff.gender === '女') document.getElementById('genderFemale').checked = true;
+        document.getElementById('phone').value = staff.phone||'';
+        document.getElementById('email').value = staff.email||'';
+        document.getElementById('address').value = staff.address||'';
+        document.getElementById('joinDate').value = staff.join_date||'';
+        document.getElementById('leaveDate').value = staff.leave_date||'';
+        new bootstrap.Modal(document.getElementById('staffModal')).show();
+    });
+};
+// 刪除員工
+window.deleteStaff = function(id) {
+    if(!confirm('確定要刪除此員工？')) return;
+    fetch('/api/staff/' + id, {method:'DELETE'}).then(res=>res.json()).then(res=>{
+        if(res.success) loadStaff();
+        else alert(res.error||'刪除失敗');
+    });
+};
+// 頁面初始化時載入
+window.addEventListener('DOMContentLoaded',()=>{
+    console.log('頁面載入完成，開始初始化');
+    loadPositionFilter();
+    loadStaff();
+    // 延遲執行權限過濾，確保所有元素都已載入
+    setTimeout(() => {
+        applySectionCrudPermissions('staff_management', 'staff');
+        // 權限過濾完成後綁定按鈕事件
+        bindAddStaffButton();
+    }, 100);
+});
+document.getElementById('searchStaffBtn').addEventListener('click', function() {
+    filterStaffTable();
+});
+document.getElementById('resetStaffBtn').addEventListener('click', function() {
+    document.getElementById('positionFilter').value = '';
+    filterStaffTable();
+});
+// 載入職位下拉選單（for 新增/編輯員工彈窗）
+async function loadPositionDropdown(selected) {
+    const res = await fetch('/api/positions');
+    const data = await res.json();
+    const sel = document.getElementById('position');
+    if(data.data && data.data.length) {
+        sel.innerHTML = '<option value="">請選擇職位</option>';
+        data.data.forEach(pos=>{
+            const isSelected = String(selected)===String(pos.name) ? ' selected' : '';
+            sel.innerHTML += `<option value="${pos.name}"${isSelected}>${pos.name}</option>`;
+        });
+        // 确保selected值被正确设置（如果存在）
+        if(selected && sel.value !== selected) {
+            sel.value = selected;
+        }
+    } else {
+        sel.innerHTML = '<option value="">請選擇職位（無資料）</option>';
+    }
+}
+// Fallback: Use plain JS to ensure position dropdown is loaded on modal open
+document.addEventListener('DOMContentLoaded', function() {
+    var staffModal = document.getElementById('staffModal');
+    if (staffModal) {
+        staffModal.addEventListener('show.bs.modal', async function() {
+            let selected = '';
+            const sel = document.getElementById('position');
+            if(sel) sel.innerHTML = '<option value="">請選擇職位</option>';
+            if(window.editingStaffId) {
+                // 优先使用全局变量中的职位，如果没有则从staffRawData中查找
+                if(window.editingStaffPosition !== undefined) {
+                    selected = window.editingStaffPosition;
+                } else {
+                    const row = window.staffRawData.find(r=>r.id==window.editingStaffId);
+                    if(row) selected = row.position;
+                }
+            }
+            await loadPositionDropdown(selected);
+            // 确保职位下拉框的值被正确设置
+            if(sel && selected) {
+                // 等待一小段时间确保DOM更新完成
+                setTimeout(() => {
+                    if(sel.value !== selected) {
+                        sel.value = selected;
+                    }
+                }, 100);
+            }
+        });
+        // 当Modal隐藏时，清除编辑状态
+        staffModal.addEventListener('hidden.bs.modal', function() {
+            window.editingStaffId = null;
+            window.editingStaffPosition = undefined;
+        });
+    }
+});
+</script>
+
+<!-- 職位新增/編輯 Modal -->
+<div class="modal fade" id="positionModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="positionModalLabel">新增職位</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="positionNameInput" class="form-label">職位名稱 <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="positionNameInput" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-primary" onclick="savePosition()">儲存</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 職位資料串接 API
+let positions = [];
+let editingPositionId = null;
+let editingPositionIdx = null;
+let positionCurrentPage = 1;
+let positionPageSize = 8; // 每頁顯示8筆
+
+function loadPositions() {
+    fetch('/api/positions').then(res=>res.json()).then(res=>{
+        if(res.success) {
+            positions = res.data;
+            renderPositionTable();
+            updatePositionPagination();
+        } else {
+            alert('載入職位失敗');
+        }
+    });
+}
+
+function renderPositionTable() {
+    const tbody = document.getElementById('positionTableBody');
+    tbody.innerHTML = '';
+    
+    if (!positions.length) {
+        tbody.innerHTML = `<tr><td colspan='2' class='text-center text-muted'>暫無職位資料</td></tr>`;
+        return;
+    }
+    
+    // 計算分頁
+    const startIndex = (positionCurrentPage - 1) * positionPageSize;
+    const endIndex = startIndex + positionPageSize;
+    const pageData = positions.slice(startIndex, endIndex);
+    
+    pageData.forEach((pos, idx) => {
+        const actualIndex = startIndex + idx; // 實際在原始資料中的索引
+        tbody.innerHTML += `
+            <tr>
+                <td>${pos.name}</td>
+                <td>
+                    <div class='d-flex gap-2'>
+                        <button class='btn btn-outline-primary btn-edit-staff_category btn-sm d-flex align-items-center flex-row' style='white-space:nowrap;' title='編輯' onclick='openEditPositionModal(${actualIndex})'>
+                            <i class='bi bi-pencil me-1'></i>編輯
+                        </button>
+                        <button class='btn btn-outline-danger btn-delete-staff_category btn-sm d-flex align-items-center flex-row' style='white-space:nowrap;' title='刪除' onclick='deletePosition(${actualIndex})'>
+                            <i class='bi bi-trash me-1'></i>刪除
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+    // 渲染完畢後呼叫權限過濾
+    applySectionCrudPermissions('staff_category', 'staff');
+}
+
+function updatePositionPagination() {
+    const total = positions.length;
+    const totalPages = Math.ceil(total / positionPageSize);
+    const paginationInfo = document.getElementById('positionPaginationInfo');
+    const prevBtn = document.getElementById('positionPrevBtn');
+    const nextBtn = document.getElementById('positionNextBtn');
+    const recordInfo = document.getElementById('positionRecordInfo');
+
+    paginationInfo.textContent = `第 ${positionCurrentPage} 頁，共 ${totalPages} 頁`;
+
+    // 計算顯示範圍
+    let start = total === 0 ? 0 : (positionCurrentPage - 1) * positionPageSize + 1;
+    let end = Math.min(positionCurrentPage * positionPageSize, total);
+    recordInfo.textContent = `顯示第 ${start}-${end} 筆，共 ${total} 筆記錄`;
+
+    // 控制按鈕狀態
+    prevBtn.disabled = positionCurrentPage <= 1;
+    nextBtn.disabled = positionCurrentPage >= totalPages;
+}
+
+function changePositionPage(direction) {
+    const totalPages = Math.ceil(positions.length / positionPageSize);
+    const newPage = positionCurrentPage + direction;
+    
+    if (newPage >= 1 && newPage <= totalPages) {
+        positionCurrentPage = newPage;
+        renderPositionTable();
+        updatePositionPagination();
+    }
+}
+
+function openAddPositionModal() {
+    editingPositionId = null;
+    editingPositionIdx = null;
+    document.getElementById('positionModalLabel').textContent = '新增職位';
+    document.getElementById('positionNameInput').value = '';
+    const modal = new bootstrap.Modal(document.getElementById('positionModal'));
+    modal.show();
+}
+
+function openEditPositionModal(idx) {
+    editingPositionIdx = idx;
+    editingPositionId = positions[idx].id;
+    document.getElementById('positionModalLabel').textContent = '編輯職位';
+    document.getElementById('positionNameInput').value = positions[idx].name;
+    const modal = new bootstrap.Modal(document.getElementById('positionModal'));
+    modal.show();
+}
+
+function savePosition() {
+    const name = document.getElementById('positionNameInput').value.trim();
+    if (!name) {
+        alert('請輸入職位名稱');
+        return;
+    }
+    if (editingPositionId === null) {
+        // 新增
+        fetch('/api/positions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        }).then(res=>res.json()).then(res=>{
+            if(res.success) {
+                // 新增後保持在當前頁面
+                const currentPage = positionCurrentPage;
+                loadPositions();
+                // 如果新增後總頁數增加，且當前頁是最後一頁，則跳轉到新頁面
+                const totalPages = Math.ceil((positions.length + 1) / positionPageSize);
+                if (currentPage === Math.ceil(positions.length / positionPageSize) && totalPages > currentPage) {
+                    positionCurrentPage = totalPages;
+                } else {
+                    positionCurrentPage = currentPage;
+                }
+                renderPositionTable();
+                updatePositionPagination();
+                bootstrap.Modal.getInstance(document.getElementById('positionModal')).hide();
+            } else {
+                alert(res.error||'新增失敗');
+            }
+        });
+    } else {
+        // 編輯
+        fetch('/api/positions/' + editingPositionId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        }).then(res=>res.json()).then(res=>{
+            if(res.success) {
+                // 編輯後保持在當前頁面
+                const currentPage = positionCurrentPage;
+                loadPositions();
+                positionCurrentPage = currentPage;
+                renderPositionTable();
+                updatePositionPagination();
+                bootstrap.Modal.getInstance(document.getElementById('positionModal')).hide();
+            } else {
+                alert(res.error||'更新失敗');
+            }
+        });
+    }
+}
+
+function deletePosition(idx) {
+    if (!confirm('確定要刪除此職位嗎？')) return;
+    const id = positions[idx].id;
+    fetch('/api/positions/' + id, { method: 'DELETE' })
+        .then(res=>res.json()).then(res=>{
+            if(res.success) {
+                // 刪除後調整頁面
+                const totalPages = Math.ceil(positions.length / positionPageSize);
+                if (positionCurrentPage > totalPages && totalPages > 0) {
+                    positionCurrentPage = totalPages;
+                }
+                loadPositions();
+                renderPositionTable();
+                updatePositionPagination();
+            } else {
+                alert(res.error||'刪除失敗');
+            }
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('addPositionBtn').onclick = openAddPositionModal;
+    positionCurrentPage = 1; // 初始化時重置到第一頁
+    loadPositions();
+    applySectionCrudPermissions('staff_category', 'staff');
+});
+
+// 權限過濾函數
+function applySectionCrudPermissions(section, fallbackSection) {
+    fetch('/api/my_permissions')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const permissions = data.permissions;
+                let sectionPermissions = permissions[section];
+                if (!sectionPermissions || sectionPermissions.length === 0) {
+                    sectionPermissions = fallbackSection ? (permissions[fallbackSection] || []) : [];
+                }
+                // Fallback: 若還是找不到權限，直接隱藏所有 CRUD 按鈕
+                if (!sectionPermissions || sectionPermissions.length === 0 || (sectionPermissions.length === 1 && sectionPermissions[0] === 'view')) {
+                    document.querySelectorAll(`.btn-create-${section}, .btn-edit-${section}, .btn-delete-${section}`).forEach(btn => {
+                        btn.style.display = 'none';
+                        btn.style.setProperty('display', 'none', 'important');
+                        btn.classList.add('d-none');
+                    });
+                    return;
+                }
+                // 根據權限顯示/隱藏按鈕
+                if (!sectionPermissions.includes('create')) {
+                    document.querySelectorAll(`.btn-create-${section}`).forEach(btn => {
+                        btn.style.display = 'none';
+                        btn.style.setProperty('display', 'none', 'important');
+                        btn.classList.add('d-none');
+                    });
+                }
+                if (!sectionPermissions.includes('update')) {
+                    document.querySelectorAll(`.btn-edit-${section}`).forEach(btn => {
+                        btn.style.display = 'none';
+                        btn.style.setProperty('display', 'none', 'important');
+                        btn.classList.add('d-none');
+                    });
+                }
+                if (!sectionPermissions.includes('delete')) {
+                    document.querySelectorAll(`.btn-delete-${section}`).forEach(btn => {
+                        btn.style.display = 'none';
+                        btn.style.setProperty('display', 'none', 'important');
+                        btn.classList.add('d-none');
+                    });
+                }
+            }
+        });
+}
+</script>
+{% endblock %} 

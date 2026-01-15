@@ -1,0 +1,254 @@
+/* 產品類別 table header & body 背景色 */
+#productCategoryTable thead {
+    background-color: #f8f9fa !important;
+}
+#productCategoryTable thead th {
+    background-color: #f8f9fa !important;
+}
+#productCategoryTable tbody {
+    background-color: #fff8e1;
+} 
+
+/* 套票類別 table header 背景色，與產品類別一致 */
+#packageCategoryTable thead {
+    background-color: #f8f9fa !important;
+}
+#packageCategoryTable thead th {
+    background-color: #f8f9fa !important;
+} 
+
+/* 修復下拉菜單底部邊框問題 */
+.dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+/* 確保下拉菜單項目的最後一項有正確的圓角 */
+.dropdown-menu .dropdown-item:last-child {
+    border-bottom-left-radius: 0.375rem !important;
+    border-bottom-right-radius: 0.375rem !important;
+}
+
+/* 覆蓋可能影響下拉菜單的樣式 */
+.dropdown-menu .dropdown-item:last-child {
+    border-bottom: none !important; /* 移除項目間的邊框 */
+}
+
+/* 確保下拉菜單本身有完整的邊框 */
+.dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden !important; /* 確保內容不會超出邊框 */
+}
+
+/* 確保select元素的下拉菜單也有正確的邊框 */
+select.form-select {
+    border: 1px solid #ced4da !important;
+}
+
+select.form-select:focus {
+    border-color: #86b7fe !important;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+}
+
+/* 修復所有下拉選擇器的邊框問題 */
+select, .form-select, .dropdown-toggle {
+    border: 1px solid #ced4da !important;
+}
+
+/* 確保下拉菜單在各種情況下都有正確的邊框 */
+.dropdown-menu, 
+.modal .dropdown-menu,
+.form-select + .dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden !important;
+}
+
+/* 修復Bootstrap 5的下拉菜單邊框問題 */
+.dropdown-menu.show {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+/* 修復Bootstrap modal中的下拉菜單 */
+.modal .dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+/* 全局修復下拉菜單邊框問題 - 最高優先級 */
+.dropdown-menu,
+.dropdown-menu.show,
+.modal .dropdown-menu,
+.form-select + .dropdown-menu,
+[class*="dropdown-menu"] {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden !important;
+}
+
+/* 確保下拉菜單項目有正確的樣式 */
+.dropdown-menu .dropdown-item,
+.dropdown-menu .dropdown-item:last-child {
+    border-bottom: none !important;
+}
+
+.dropdown-menu .dropdown-item:last-child {
+    border-bottom-left-radius: 0.375rem !important;
+    border-bottom-right-radius: 0.375rem !important;
+}
+
+/* 修復可能的z-index問題 */
+.dropdown-menu {
+    z-index: 1050 !important;
+}
+
+/* 強制修復所有下拉菜單的邊框問題 - 最高優先級 */
+.dropdown-menu,
+.dropdown-menu.show,
+.modal .dropdown-menu,
+.form-select + .dropdown-menu,
+[class*="dropdown-menu"],
+select + .dropdown-menu,
+.form-control + .dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden !important;
+    outline: 1px solid rgba(0, 0, 0, 0.15) !important;
+}
+
+/* 確保下拉菜單的每個邊都有邊框 */
+.dropdown-menu::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* 修復Bootstrap select元素的下拉菜單 */
+select.form-select:focus + .dropdown-menu,
+select.form-select + .dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+/* 修復所有可能的select下拉菜單 */
+select:focus + .dropdown-menu,
+select + .dropdown-menu,
+.form-select:focus + .dropdown-menu,
+.form-select + .dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden !important;
+}
+
+/* 修復HTML select元素的原生下拉菜單 */
+select {
+    border: 1px solid #ced4da !important;
+    border-radius: 0.375rem !important;
+}
+
+select:focus {
+    border-color: #86b7fe !important;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+}
+
+/* 強制修復所有下拉菜單的邊框 - 使用更強制的方法 */
+.dropdown-menu,
+.dropdown-menu.show,
+.modal .dropdown-menu,
+.form-select + .dropdown-menu,
+[class*="dropdown-menu"],
+select + .dropdown-menu,
+.form-control + .dropdown-menu,
+#memberStore + .dropdown-menu,
+#idType + .dropdown-menu,
+#memberStatus + .dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden !important;
+    outline: 1px solid rgba(0, 0, 0, 0.15) !important;
+}
+
+/* 使用CSS變數確保邊框顏色一致 */
+:root {
+    --dropdown-border-color: rgba(0, 0, 0, 0.15);
+    --dropdown-border-radius: 0.375rem;
+    --dropdown-box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.dropdown-menu {
+    border: 1px solid var(--dropdown-border-color) !important;
+    border-radius: var(--dropdown-border-radius) !important;
+    box-shadow: var(--dropdown-box-shadow) !important;
+    overflow: hidden !important;
+}
+
+/* 最終修復：確保所有下拉菜單都有完整的邊框 */
+.dropdown-menu,
+.dropdown-menu.show,
+.modal .dropdown-menu,
+.form-select + .dropdown-menu,
+[class*="dropdown-menu"],
+select + .dropdown-menu,
+.form-control + .dropdown-menu,
+#memberStore + .dropdown-menu,
+#idType + .dropdown-menu,
+#memberStatus + .dropdown-menu,
+select option {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden !important;
+    outline: 1px solid rgba(0, 0, 0, 0.15) !important;
+}
+
+/* 強制修復特定下拉菜單的邊框問題 */
+#idType,
+#memberDistrict,
+select[name="id_type"],
+select[name="district"] {
+    border: 1px solid #ced4da !important;
+    border-radius: 0.375rem !important;
+}
+
+#idType:focus,
+#memberDistrict:focus,
+select[name="id_type"]:focus,
+select[name="district"]:focus {
+    border-color: #86b7fe !important;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+}
+
+/* 確保所有select元素的下拉菜單都有邊框 */
+select:focus + .dropdown-menu,
+select + .dropdown-menu,
+.form-select:focus + .dropdown-menu,
+.form-select + .dropdown-menu,
+#idType:focus + .dropdown-menu,
+#idType + .dropdown-menu,
+#memberDistrict:focus + .dropdown-menu,
+#memberDistrict + .dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 0.375rem !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden !important;
+    outline: 1px solid rgba(0, 0, 0, 0.15) !important;
+} 

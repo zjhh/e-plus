@@ -1,0 +1,908 @@
+{% extends "base.html" %}
+
+{% block title %}套票查詢 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-search"></i> 套票查詢</h2>
+    <div>
+        <button type="button" class="btn btn-success me-2" onclick="exportPackages()">
+            <i class="bi bi-download"></i> 匯出Excel
+        </button>
+        <button type="button" class="btn btn-info" onclick="showImportModal()">
+            <i class="bi bi-upload"></i> 匯入Excel
+        </button>
+    </div>
+</div>
+
+<!-- 查詢條件區域 -->
+<div class="card">
+    <div class="card-header bg-light">
+        <h5 class="mb-0"><i class="bi bi-filter"></i> 查詢條件</h5>
+    </div>
+    <div class="card-body">
+        <form class="row g-3 align-items-end" id="packageQueryForm" onsubmit="searchPackages(); return false;">
+            <div class="col-md-4">
+                <label class="form-label">會員編號</label>
+                <div class="position-relative">
+                    <input type="text" class="form-control" id="memberId" placeholder="輸入會員編號" autocomplete="off">
+                    <div class="dropdown-menu" id="memberIdDropdown" style="max-height: 200px; overflow-y: auto; z-index: 1050;">
+                        <!-- 會員編號模糊搜索結果 -->
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">會員姓名</label>
+                <div class="position-relative">
+                    <input type="text" class="form-control" id="memberName" placeholder="輸入會員姓名" autocomplete="off">
+                    <div class="dropdown-menu" id="memberNameDropdown" style="max-height: 200px; overflow-y: auto; z-index: 1050;">
+                        <!-- 會員姓名模糊搜索結果 -->
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">電話</label>
+                <div class="position-relative">
+                    <input type="text" class="form-control" id="phone" placeholder="輸入電話號碼" autocomplete="off">
+                    <div class="dropdown-menu" id="phoneDropdown" style="max-height: 200px; overflow-y: auto; z-index: 1050;">
+                        <!-- 電話模糊搜索結果 -->
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">套票名稱</label>
+                <input type="text" class="form-control" id="packageName" placeholder="輸入套票名稱">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">套票狀態</label>
+                <select class="form-select" id="packageStatus">
+                    <option value="">全部</option>
+                    <option value="有效">有效</option>
+                    <option value="已過期">已過期</option>
+                    <option value="已用完">已用完</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">購買日期 (從)</label>
+                <input type="date" class="form-control" id="purchaseDateFrom">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">購買日期 (至)</label>
+                <input type="date" class="form-control" id="purchaseDateTo">
+            </div>
+            <div class="col-md-12">
+                <div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> 查詢
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary ms-2" onclick="resetQuery()">重置</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 查詢結果區域 -->
+<div class="card mt-4">
+    <div class="card-header bg-light">
+        <h5 class="mb-0"><i class="bi bi-list"></i> 查詢結果</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle" id="packageQueryTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>會員編號</th>
+                        <th>會員姓名</th>
+                        <th>套票名稱</th>
+                        <th>購買日期</th>
+                        <th>到期日期</th>
+                        <th>總次數</th>
+                        <th>已使用</th>
+                        <th>剩餘次數</th>
+                        <th>狀態</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="packageQueryTableBody">
+                    <!-- 由 JS 動態渲染 -->
+                </tbody>
+            </table>
+        </div>
+        <div id="queryResultMessage" class="text-center text-muted mt-3">
+            請輸入查詢條件後點擊「查詢」按鈕
+        </div>
+        <!-- 分頁控件 -->
+        <div id="paginationContainer" class="mt-3" style="display: none;">
+            <nav aria-label="套票查詢分頁">
+                <ul class="pagination justify-content-center mb-0" id="paginationList">
+                    <!-- 分頁按鈕由 JS 動態生成 -->
+                </ul>
+            </nav>
+            <div class="text-center text-muted small mt-2" id="paginationInfo">
+                <!-- 分頁信息由 JS 動態生成 -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 套票詳情 Modal -->
+<div class="modal fade" id="packageDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">套票詳情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="packageDetailContent">
+                <!-- 詳情內容由 JS 動態載入 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">關閉</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 使用記錄 Modal -->
+<div class="modal fade" id="usageHistoryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">使用記錄</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="usageHistoryContent">
+                <!-- 使用記錄內容由 JS 動態載入 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">關閉</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 匯入Excel Modal -->
+<div class="modal fade" id="importPackageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">匯入套票資料</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="importPackageForm" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="packageCsvFile" class="form-label">選擇檔案（支援 Excel 或 CSV）</label>
+                        <input type="file" class="form-control" id="packageCsvFile" name="csvFile" accept=".xlsx,.xls,.csv" required>
+                        <div class="form-text">請選擇包含套票資料的檔案 (.xlsx、.xls 或 .csv)</div>
+                    </div>
+                    <div class="alert alert-info">
+                        <small>
+                            <strong>匯入格式說明：</strong><br>
+                            請確保檔案包含以下欄位（第一行為標題）：<br>
+                            會員號碼、購買日期、英文名、中文名、介紹人、電話、證件號碼、購買產品、購買數量、價錢、使用日期、註釋<br>
+                            <strong>可選欄位：</strong>發票編號（購買發票編號）、使用這張套票的發票編號（使用發票編號）
+                        </small>
+                    </div>
+                </form>
+                <div id="importResult" class="mt-3" style="display: none;">
+                    <!-- 匯入結果將顯示在這裡 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" onclick="deleteAllPackages()">刪除全部套票</button>
+                <button type="button" class="btn btn-primary" onclick="importPackages()">開始匯入</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 套票查詢功能（支持分頁）
+let currentPage = 1;
+const pageSize = 20; // 每页显示20条
+
+function searchPackages(page = 1) {
+    currentPage = page;
+    const queryData = {
+        member_id: $('#memberId').val(),
+        member_name: $('#memberName').val(),
+        phone: $('#phone').val(),
+        package_name: $('#packageName').val(),
+        status: $('#packageStatus').val(),
+        purchase_date_from: $('#purchaseDateFrom').val(),
+        purchase_date_to: $('#purchaseDateTo').val(),
+        page: page,
+        page_size: pageSize
+    };
+
+    // 顯示載入中
+    $('#packageQueryTableBody').html('<tr><td colspan="10" class="text-center"><div class="spinner-border" role="status"><span class="visually-hidden">載入中...</span></div></td></tr>');
+    $('#queryResultMessage').hide();
+    $('#paginationContainer').hide();
+
+    // 發送查詢請求
+    fetch('/api/package_query', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(queryData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            displayPackageResults(data.packages, data.pagination);
+        } else {
+            $('#packageQueryTableBody').html('<tr><td colspan="10" class="text-center text-danger">查詢失敗：' + data.error + '</td></tr>');
+        }
+    })
+    .catch(error => {
+        console.error('查詢錯誤:', error);
+        $('#packageQueryTableBody').html('<tr><td colspan="10" class="text-center text-danger">查詢時發生錯誤</td></tr>');
+    });
+}
+
+// 顯示查詢結果（支持分頁）
+function displayPackageResults(packages, pagination) {
+    const tbody = $('#packageQueryTableBody');
+    
+    if (packages.length === 0) {
+        tbody.html('<tr><td colspan="10" class="text-center text-muted">沒有找到符合條件的套票記錄</td></tr>');
+        $('#paginationContainer').hide();
+        return;
+    }
+    
+    // 顯示分頁信息
+    if (pagination && pagination.total_pages > 1) {
+        displayPagination(pagination);
+    } else {
+        $('#paginationContainer').hide();
+    }
+
+    let html = '';
+    packages.forEach(pkg => {
+        // 計算狀態
+        let status = '有效';
+        let statusClass = 'text-success';
+        
+        if (pkg.status === '已過期') {
+            status = '已過期';
+            statusClass = 'text-danger';
+        } else if (pkg.remaining_services <= 0) {
+            status = '已用完';
+            statusClass = 'text-warning';
+        }
+
+        html += `
+            <tr>
+                <td>${pkg.member_id || '-'}</td>
+                <td>${pkg.member_name || '-'}</td>
+                <td>${pkg.package_name || '-'}</td>
+                <td>${pkg.purchase_date || '-'}</td>
+                <td>${pkg.expiry_date || '-'}</td>
+                <td>${pkg.total_services || 0}</td>
+                <td>${pkg.used_services || 0}</td>
+                <td>${pkg.remaining_services || 0}</td>
+                <td><span class="${statusClass}">${status}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info" onclick="viewPackageDetail(${pkg.id})" title="查看詳情">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary ms-1" onclick="viewUsageHistory(${pkg.id})" title="使用記錄">
+                        <i class="bi bi-clock-history"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    tbody.html(html);
+}
+
+// 解析並顯示發票編號信息
+function extractInvoiceInfo(notes) {
+    if (!notes) {
+        return '<p><strong>備註：</strong> 無</p>';
+    }
+    
+    let html = '';
+    let purchaseInvoice = '';
+    let usageInvoice = '';
+    let otherNotes = [];
+    
+    // 解析notes字段，提取購買發票和使用發票編號
+    const parts = notes.split('|').map(p => p.trim());
+    parts.forEach(part => {
+        if (part.includes('購買發票:')) {
+            purchaseInvoice = part.replace('購買發票:', '').trim();
+        } else if (part.includes('使用發票:')) {
+            usageInvoice = part.replace('使用發票:', '').trim();
+        } else if (part && !part.includes('購買發票') && !part.includes('使用發票')) {
+            otherNotes.push(part);
+        }
+    });
+    
+    // 顯示發票編號信息
+    if (purchaseInvoice || usageInvoice) {
+        html += '<div class="mb-2">';
+        if (purchaseInvoice) {
+            html += `<p><strong>購買發票編號：</strong> <span class="badge bg-primary">${purchaseInvoice}</span></p>`;
+        }
+        if (usageInvoice) {
+            html += `<p><strong>使用發票編號：</strong> <span class="badge bg-info">${usageInvoice}</span></p>`;
+        }
+        html += '</div>';
+    }
+    
+    // 顯示其他備註
+    if (otherNotes.length > 0) {
+        html += `<p><strong>備註：</strong> ${otherNotes.join(' | ')}</p>`;
+    } else if (!purchaseInvoice && !usageInvoice) {
+        html += `<p><strong>備註：</strong> ${notes}</p>`;
+    }
+    
+    return html;
+}
+
+// 查看套票詳情
+function viewPackageDetail(packageId) {
+    fetch(`/api/package_detail/${packageId}`)
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const pkg = data.package;
+            const content = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>會員編號：</strong> ${pkg.member_id || '-'}</p>
+                        <p><strong>會員姓名：</strong> ${pkg.member_name || '-'}</p>
+                        <p><strong>套票名稱：</strong> ${pkg.package_name || '-'}</p>
+                        <p><strong>購買日期：</strong> ${pkg.purchase_date || '-'}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>到期日期：</strong> ${pkg.expiry_date || '-'}</p>
+                        <p><strong>總次數：</strong> ${pkg.total_services || 0}</p>
+                        <p><strong>已使用：</strong> ${pkg.used_services || 0}</p>
+                        <p><strong>剩餘次數：</strong> ${pkg.remaining_services || 0}</p>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12">
+                        ${(() => {
+                            let html = '';
+                            // ✅ 优先使用数据库字段中的发票编号
+                            if (pkg.purchase_invoice_number) {
+                                html += `<p><strong>購買發票編號：</strong> <span class="badge bg-primary">${pkg.purchase_invoice_number}</span></p>`;
+                            }
+                            // 如果没有数据库字段，尝试从notes解析（向后兼容）
+                            if (!pkg.purchase_invoice_number) {
+                                html += extractInvoiceInfo(pkg.notes);
+                            } else if (pkg.notes) {
+                                // 如果有发票编号，只显示其他备注
+                                const parts = (pkg.notes || '').split('|').map(p => p.trim()).filter(p => 
+                                    p && !p.includes('購買發票:') && !p.includes('使用發票:')
+                                );
+                                if (parts.length > 0) {
+                                    html += `<p><strong>備註：</strong> ${parts.join(' | ')}</p>`;
+                                }
+                            }
+                            return html;
+                        })()}
+                    </div>
+                </div>
+            `;
+            $('#packageDetailContent').html(content);
+            $('#packageDetailModal').modal('show');
+        } else {
+            alert('載入詳情失敗：' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('載入詳情錯誤:', error);
+        alert('載入詳情時發生錯誤');
+    });
+}
+
+// 查看使用記錄
+function viewUsageHistory(packageId) {
+    fetch(`/api/package_usage/${packageId}`)
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const usageRecords = data.usage_records;
+            let content = '';
+            
+            if (usageRecords.length === 0) {
+                content = '<p class="text-muted">暫無使用記錄</p>';
+            } else {
+                content = `
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>使用日期</th>
+                                    <th>服務描述</th>
+                                    <th>員工姓名</th>
+                                    <th>使用發票編號</th>
+                                    <th>備註</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                usageRecords.forEach(record => {
+                    // ✅ 优先使用数据库字段中的发票编号
+                    let usageInvoice = record.usage_invoice_number || '';
+                    
+                    // 清理 'nan' 字符串
+                    if (usageInvoice && (usageInvoice === 'nan' || usageInvoice.toLowerCase() === 'nan' || usageInvoice.trim() === '')) {
+                        usageInvoice = '';
+                    }
+                    
+                    // 如果没有数据库字段，尝试从notes解析（向后兼容）
+                    if (!usageInvoice && record.notes) {
+                        const parts = record.notes.split('|').map(p => p.trim());
+                        parts.forEach(part => {
+                            if (part.includes('使用發票:')) {
+                                usageInvoice = part.replace('使用發票:', '').trim();
+                            }
+                        });
+                    }
+                    
+                    // 处理备注（移除发票信息）
+                    let notesDisplay = record.notes || '-';
+                    if (usageInvoice && record.notes) {
+                        // 移除使用發票信息後顯示其他備註
+                        notesDisplay = record.notes.replace(/使用發票:[^|]*/g, '').replace(/\|\|+/g, '|').replace(/^\||\|$/g, '').trim();
+                        if (!notesDisplay || notesDisplay === '從Excel匯入') {
+                            notesDisplay = '-';
+                        }
+                    }
+                    
+                    content += `
+                        <tr>
+                            <td>${record.usage_date || '-'}</td>
+                            <td>${record.service_description || '-'}</td>
+                            <td>${record.staff_name || '-'}</td>
+                            <td>${usageInvoice ? `<span class="badge bg-info">${usageInvoice}</span>` : '-'}</td>
+                            <td>${notesDisplay}</td>
+                        </tr>
+                    `;
+                });
+                
+                content += '</tbody></table></div>';
+            }
+            
+            $('#usageHistoryContent').html(content);
+            $('#usageHistoryModal').modal('show');
+        } else {
+            alert('載入使用記錄失敗：' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('載入使用記錄錯誤:', error);
+        alert('載入使用記錄時發生錯誤');
+    });
+}
+
+// 重置查詢條件
+function resetQuery() {
+    $('#packageQueryForm')[0].reset();
+    $('#packageQueryTableBody').html('');
+    $('#queryResultMessage').show();
+    $('#paginationContainer').hide();
+    currentPage = 1;
+}
+
+// 顯示分頁控件
+function displayPagination(pagination) {
+    const container = $('#paginationContainer');
+    const list = $('#paginationList');
+    const info = $('#paginationInfo');
+    
+    if (!pagination || pagination.total_pages <= 1) {
+        container.hide();
+        return;
+    }
+    
+    container.show();
+    
+    // 生成分頁按鈕
+    let html = '';
+    const currentPage = pagination.page;
+    const totalPages = pagination.total_pages;
+    
+    // 上一頁按鈕
+    if (currentPage > 1) {
+        html += `<li class="page-item"><a class="page-link" href="javascript:void(0)" onclick="searchPackages(${currentPage - 1})">上一頁</a></li>`;
+    }
+    
+    // 頁碼按鈕
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, currentPage + 2);
+    
+    if (startPage > 1) {
+        html += `<li class="page-item"><a class="page-link" href="javascript:void(0)" onclick="searchPackages(1)">1</a></li>`;
+        if (startPage > 2) {
+            html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+        }
+    }
+    
+    for (let i = startPage; i <= endPage; i++) {
+        if (i === currentPage) {
+            html += `<li class="page-item active"><span class="page-link">${i}</span></li>`;
+        } else {
+            html += `<li class="page-item"><a class="page-link" href="javascript:void(0)" onclick="searchPackages(${i})">${i}</a></li>`;
+        }
+    }
+    
+    if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+            html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+        }
+        html += `<li class="page-item"><a class="page-link" href="javascript:void(0)" onclick="searchPackages(${totalPages})">${totalPages}</a></li>`;
+    }
+    
+    // 下一頁按鈕
+    if (currentPage < totalPages) {
+        html += `<li class="page-item"><a class="page-link" href="javascript:void(0)" onclick="searchPackages(${currentPage + 1})">下一頁</a></li>`;
+    }
+    
+    list.html(html);
+    
+    // 顯示分頁信息
+    const start = (currentPage - 1) * pagination.page_size + 1;
+    const end = Math.min(currentPage * pagination.page_size, pagination.total_count);
+    info.html(`顯示第 ${start} - ${end} 筆，共 ${pagination.total_count.toLocaleString()} 筆記錄`);
+}
+
+// 會員模糊搜索功能
+function initMemberSearch() {
+    const memberIdInput = document.getElementById('memberId');
+    const memberNameInput = document.getElementById('memberName');
+    const phoneInput = document.getElementById('phone');
+    const memberIdDropdown = document.getElementById('memberIdDropdown');
+    const memberNameDropdown = document.getElementById('memberNameDropdown');
+    const phoneDropdown = document.getElementById('phoneDropdown');
+    
+    let searchTimeout;
+    
+    // 會員編號模糊搜索
+    memberIdInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const searchTerm = this.value.trim();
+        
+        if (searchTerm.length < 1) {
+            memberIdDropdown.classList.remove('show');
+            memberIdDropdown.style.display = 'none';
+            return;
+        }
+        
+        searchTimeout = setTimeout(() => {
+            searchMembers('id', searchTerm, memberIdDropdown, memberIdInput);
+        }, 300);
+    });
+    
+    // 會員姓名模糊搜索
+    memberNameInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const searchTerm = this.value.trim();
+        
+        if (searchTerm.length < 1) {
+            memberNameDropdown.classList.remove('show');
+            memberNameDropdown.style.display = 'none';
+            return;
+        }
+        
+        searchTimeout = setTimeout(() => {
+            searchMembers('name', searchTerm, memberNameDropdown, memberNameInput);
+        }, 300);
+    });
+    
+    // 電話模糊搜索
+    phoneInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const searchTerm = this.value.trim();
+        
+        if (searchTerm.length < 1) {
+            phoneDropdown.classList.remove('show');
+            phoneDropdown.style.display = 'none';
+            return;
+        }
+        
+        searchTimeout = setTimeout(() => {
+            searchMembers('phone', searchTerm, phoneDropdown, phoneInput);
+        }, 300);
+    });
+    
+    // 點擊外部隱藏下拉菜單
+    document.addEventListener('click', function(e) {
+        if (!memberIdInput.contains(e.target) && !memberIdDropdown.contains(e.target)) {
+            memberIdDropdown.classList.remove('show');
+            memberIdDropdown.style.display = 'none';
+        }
+        if (!memberNameInput.contains(e.target) && !memberNameDropdown.contains(e.target)) {
+            memberNameDropdown.classList.remove('show');
+            memberNameDropdown.style.display = 'none';
+        }
+        if (!phoneInput.contains(e.target) && !phoneDropdown.contains(e.target)) {
+            phoneDropdown.classList.remove('show');
+            phoneDropdown.style.display = 'none';
+        }
+    });
+    
+    // 輸入框聚焦時顯示下拉菜單（如果有搜索結果）
+    memberIdInput.addEventListener('focus', function() {
+        if (memberIdDropdown.innerHTML.trim() !== '') {
+            memberIdDropdown.classList.add('show');
+            memberIdDropdown.style.display = 'block';
+        }
+    });
+    
+    memberNameInput.addEventListener('focus', function() {
+        if (memberNameDropdown.innerHTML.trim() !== '') {
+            memberNameDropdown.classList.add('show');
+            memberNameDropdown.style.display = 'block';
+        }
+    });
+    
+    phoneInput.addEventListener('focus', function() {
+        if (phoneDropdown.innerHTML.trim() !== '') {
+            phoneDropdown.classList.add('show');
+            phoneDropdown.style.display = 'block';
+        }
+    });
+}
+
+// 搜索會員
+function searchMembers(searchType, searchTerm, dropdown, input) {
+    // 映射搜索類型到API字段
+    const fieldMap = {
+        'id': 'member_id',
+        'name': 'name_zh',
+        'phone': 'phone'
+    };
+    
+    const field = fieldMap[searchType];
+    if (!field) {
+        dropdown.innerHTML = '<div class="dropdown-item text-muted">不支援的搜索類型</div>';
+        dropdown.classList.add('show');
+        dropdown.style.display = 'block';
+        return;
+    }
+    
+    fetch(`/api/members/search?field=${encodeURIComponent(field)}&keyword=${encodeURIComponent(searchTerm)}`)
+     .then(response => response.json())
+     .then(data => {
+        if (data.success) {
+            displayMemberResults(data.members, dropdown, input, searchType);
+        } else {
+            dropdown.innerHTML = '<div class="dropdown-item text-muted">搜索失敗</div>';
+            dropdown.classList.add('show');
+            dropdown.style.display = 'block';
+        }
+    })
+    .catch(error => {
+        console.error('搜索會員錯誤:', error);
+        dropdown.innerHTML = '<div class="dropdown-item text-muted">搜索時發生錯誤</div>';
+        dropdown.classList.add('show');
+        dropdown.style.display = 'block';
+    });
+}
+
+// 顯示會員搜索結果
+function displayMemberResults(members, dropdown, input, searchType) {
+    if (members.length === 0) {
+        dropdown.innerHTML = '<div class="dropdown-item text-muted">沒有找到匹配的會員</div>';
+        dropdown.classList.add('show');
+        dropdown.style.display = 'block';
+        return;
+    }
+    
+    let html = '';
+    members.forEach(member => {
+        const memberName = member.name_zh || member.name || '';
+        let displayText;
+        if (searchType === 'id') {
+            displayText = `${member.member_id} - ${memberName}`;
+        } else if (searchType === 'phone') {
+            displayText = `${member.phone || ''} - ${memberName} - ${member.member_id}`;
+        } else {
+            displayText = `${memberName} - ${member.member_id}`;
+        }
+        
+        html += `
+            <button type="button" class="dropdown-item" onclick="selectMember('${searchType}', '${member.member_id}', '${memberName.replace(/'/g, "\\'")}', '${(member.phone || '').replace(/'/g, "\\'")}')">
+                ${displayText}
+            </button>
+        `;
+    });
+    
+    dropdown.innerHTML = html;
+    dropdown.classList.add('show');
+    dropdown.style.display = 'block';
+    
+    // 定位下拉菜單 - 使用相對定位
+    dropdown.style.position = 'absolute';
+    dropdown.style.left = '0';
+    dropdown.style.top = '100%';
+    dropdown.style.width = '100%';
+}
+
+// 選擇會員
+function selectMember(searchType, memberId, memberName, phone) {
+    if (searchType === 'id') {
+        document.getElementById('memberId').value = memberId;
+        document.getElementById('memberName').value = memberName;
+        const dropdown = document.getElementById('memberIdDropdown');
+        dropdown.classList.remove('show');
+        dropdown.style.display = 'none';
+    } else if (searchType === 'phone') {
+        document.getElementById('phone').value = phone || '';
+        document.getElementById('memberId').value = memberId;
+        document.getElementById('memberName').value = memberName;
+        const dropdown = document.getElementById('phoneDropdown');
+        dropdown.classList.remove('show');
+        dropdown.style.display = 'none';
+    } else {
+        document.getElementById('memberName').value = memberName;
+        document.getElementById('memberId').value = memberId;
+        const dropdown = document.getElementById('memberNameDropdown');
+        dropdown.classList.remove('show');
+        dropdown.style.display = 'none';
+    }
+}
+
+// 匯出套票資料為Excel
+function exportPackages() {
+    // 獲取當前查詢條件
+    const queryData = {
+        member_id: $('#memberId').val(),
+        member_name: $('#memberName').val(),
+        phone: $('#phone').val(),
+        package_name: $('#packageName').val(),
+        status: $('#packageStatus').val(),
+        purchase_date_from: $('#purchaseDateFrom').val(),
+        purchase_date_to: $('#purchaseDateTo').val()
+    };
+    
+    // 構建查詢參數
+    const params = new URLSearchParams();
+    for (const key in queryData) {
+        if (queryData[key]) {
+            params.append(key, queryData[key]);
+        }
+    }
+    
+    // 下載Excel文件
+    window.location.href = `/api/package_query/export?${params.toString()}`;
+}
+
+// 顯示匯入Modal
+function showImportModal() {
+    const modal = new bootstrap.Modal(document.getElementById('importPackageModal'));
+    modal.show();
+    // 重置表單
+    document.getElementById('importPackageForm').reset();
+    document.getElementById('importResult').style.display = 'none';
+    document.getElementById('importResult').innerHTML = '';
+}
+
+// 匯入套票資料
+function importPackages() {
+    const fileInput = document.getElementById('packageCsvFile');
+    const file = fileInput.files[0];
+    
+    if (!file) {
+        alert('請選擇要匯入的Excel檔案');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('csvFile', file);
+    
+    const resultDiv = document.getElementById('importResult');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"><span class="visually-hidden">匯入中...</span></div></div>';
+    
+    fetch('/api/package_query/import', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            let message = `✅ 匯入完成！<br>成功：${data.success_count} 筆<br>`;
+            if (data.error_count > 0) {
+                message += `失敗：${data.error_count} 筆`;
+                if (data.errors && data.errors.length > 0) {
+                    message += '<br><br><strong>錯誤詳情：</strong><ul class="small">';
+                    data.errors.slice(0, 10).forEach(error => {
+                        message += `<li>第 ${error.row} 行: ${error.error}</li>`;
+                    });
+                    if (data.errors.length > 10) {
+                        message += `<li>... 還有 ${data.errors.length - 10} 個錯誤</li>`;
+                    }
+                    message += '</ul>';
+                }
+            }
+            resultDiv.innerHTML = `<div class="alert alert-success">${message}</div>`;
+            
+            // 如果匯入成功，可以選擇重新查詢
+            if (data.success_count > 0) {
+                setTimeout(() => {
+                    if (confirm('匯入成功！是否重新查詢套票資料？')) {
+                        searchPackages();
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('importPackageModal'));
+                        if (modal) modal.hide();
+                    }
+                }, 1000);
+            }
+        } else {
+            resultDiv.innerHTML = `<div class="alert alert-danger">匯入失敗：${data.error || '未知錯誤'}</div>`;
+        }
+    })
+    .catch(error => {
+        console.error('匯入錯誤:', error);
+        resultDiv.innerHTML = `<div class="alert alert-danger">匯入時發生錯誤：${error.message}</div>`;
+    });
+}
+
+// 刪除全部套票
+function deleteAllPackages() {
+    if (!confirm('⚠️ 警告：確定要刪除所有套票記錄嗎？\n\n此操作無法復原，建議先匯出備份！')) {
+        return;
+    }
+    
+    // 二次確認
+    if (!confirm('⚠️ 最後確認：您真的要刪除所有套票記錄嗎？\n\n這將刪除所有會員套票和使用記錄！')) {
+        return;
+    }
+    
+    // 顯示載入中
+    const resultDiv = document.getElementById('importResult');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<div class="text-center"><div class="spinner-border text-danger" role="status"><span class="visually-hidden">刪除中...</span></div></div>';
+    
+    fetch('/api/package_query/delete_all', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            resultDiv.innerHTML = `<div class="alert alert-success">
+                ✅ 刪除成功！<br>
+                已刪除 ${data.deleted_count || 0} 筆套票記錄
+            </div>`;
+            
+            // 重新查詢
+            setTimeout(() => {
+                searchPackages(1);
+                const modal = bootstrap.Modal.getInstance(document.getElementById('importPackageModal'));
+                if (modal) modal.hide();
+            }, 1000);
+        } else {
+            resultDiv.innerHTML = `<div class="alert alert-danger">刪除失敗：${data.error || '未知錯誤'}</div>`;
+        }
+    })
+    .catch(error => {
+        console.error('刪除錯誤:', error);
+        resultDiv.innerHTML = `<div class="alert alert-danger">刪除時發生錯誤：${error.message}</div>`;
+    });
+}
+
+// 頁面載入完成後初始化
+document.addEventListener('DOMContentLoaded', function() {
+    initMemberSearch();
+});
+</script>
+{% endblock %}

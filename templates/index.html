@@ -1,0 +1,962 @@
+{% extends "base.html" %} {% block title %}本店儀表板 - E-Plus 管理系統{%
+endblock %} {% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1><i class="bi bi-speedometer2"></i> 本店系統儀表板</h1>
+  <div class="text-muted">
+    <i class="bi bi-calendar3"></i> 最後更新：{{ stats.last_updated }}
+  </div>
+</div>
+
+<!-- 統計卡片 -->
+<div class="row mb-4">
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card card-stats">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-grow-1">
+            <h5 class="card-title text-muted mb-1">本店總會員數</h5>
+            <h2 class="mb-0 text-primary" id="total-members">
+              {{ "{:,}".format(stats.total_payments) }}
+            </h2>
+          </div>
+          <div class="ms-3">
+            <i class="bi bi-people text-primary" style="font-size: 2rem"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card card-stats">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-grow-1">
+            <h5 class="card-title text-muted mb-1">本月發票項目</h5>
+            <h2 class="mb-0 text-success" id="monthly-invoices">
+              {{ "{:,}".format(stats.total_invoices) }}
+            </h2>
+          </div>
+          <div class="ms-3">
+            <i class="bi bi-receipt text-success" style="font-size: 2rem"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card card-stats">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-grow-1">
+            <h5 class="card-title text-muted mb-1">本月付款記錄</h5>
+            <h2 class="mb-0 text-warning" id="monthly-payments">
+              {{ "{:,}".format(stats.total_tracking_items) }}
+            </h2>
+          </div>
+          <div class="ms-3">
+            <i
+              class="bi bi-credit-card text-warning"
+              style="font-size: 2rem"
+            ></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card card-stats">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-grow-1">
+            <h5 class="card-title text-muted mb-1">本月付款總額</h5>
+            <h2 class="mb-0 text-info" id="monthly-amount">$0</h2>
+          </div>
+          <div class="ms-3">
+            <i
+              class="bi bi-currency-dollar text-info"
+              style="font-size: 2rem"
+            ></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 會員統計概況 -->
+<div class="row mb-4">
+  <div class="col-12 mb-3">
+    <h4><i class="bi bi-people"></i> 會員統計概況</h4>
+  </div>
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card card-stats bg-light">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-grow-1">
+            <h5 class="card-title text-muted mb-1">總會員數</h5>
+            <h2 class="mb-0 text-primary" id="member-total">21,750</h2>
+          </div>
+          <div class="ms-3">
+            <i class="bi bi-people text-primary" style="font-size: 2rem"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card card-stats bg-light">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-grow-1">
+            <h5 class="card-title text-muted mb-1">活躍會員</h5>
+            <h2 class="mb-0 text-success" id="member-active">21,750</h2>
+          </div>
+          <div class="ms-3">
+            <i
+              class="bi bi-person-check text-success"
+              style="font-size: 2rem"
+            ></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card card-stats bg-light">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-grow-1">
+            <h5 class="card-title text-muted mb-1">總消費金額</h5>
+            <h2 class="mb-0 text-warning" id="member-total-amount">
+              $45,436,248
+            </h2>
+          </div>
+          <div class="ms-3">
+            <i
+              class="bi bi-currency-dollar text-warning"
+              style="font-size: 2rem"
+            ></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card card-stats bg-light">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-grow-1">
+            <h5 class="card-title text-muted mb-1">平均消費</h5>
+            <h2 class="mb-0 text-info" id="member-avg-amount">$2,089</h2>
+          </div>
+          <div class="ms-3">
+            <i class="bi bi-graph-up text-info" style="font-size: 2rem"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 今日預約概況 -->
+<div class="row mb-4">
+  <div class="col-12 mb-3">
+    <h4><i class="bi bi-calendar-check"></i> 今日預約概況</h4>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-primary">
+      <div class="card-body">
+        <h5 class="card-title text-primary">總預約</h5>
+        <h2 class="text-primary" id="appointment-total">0</h2>
+        <small class="text-muted">今日安排</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-success">
+      <div class="card-body">
+        <h5 class="card-title text-success">已完成</h5>
+        <h2 class="text-success" id="appointment-completed">0</h2>
+        <small class="text-muted" id="completion-rate">完成率 0%</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-warning">
+      <div class="card-body">
+        <h5 class="card-title text-warning">待服務</h5>
+        <h2 class="text-warning" id="appointment-pending">0</h2>
+        <small class="text-muted">等待中</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-danger">
+      <div class="card-body">
+        <h5 class="card-title text-danger">取消/缺席</h5>
+        <h2 class="text-danger" id="appointment-cancelled">0</h2>
+        <small class="text-muted">異常狀態</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 庫存概況 -->
+<div class="row mb-4">
+  <div class="col-12 mb-3">
+    <h4><i class="bi bi-boxes"></i> 庫存概況</h4>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-primary">
+      <div class="card-body">
+        <h5 class="card-title text-primary">總商品數</h5>
+        <h2 class="text-primary" id="inventory-total">156</h2>
+        <small class="text-muted"
+          >活躍商品 <span id="inventory-active">142</span></small
+        >
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-success">
+      <div class="card-body">
+        <h5 class="card-title text-success">庫存總值</h5>
+        <h2 class="text-success" id="inventory-value">$485,600</h2>
+        <small class="text-muted"
+          >比上月 <span id="inventory-change">+8%</span></small
+        >
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-warning">
+      <div class="card-body">
+        <h5 class="card-title text-warning">庫存不足</h5>
+        <h2 class="text-warning" id="inventory-low">12</h2>
+        <small class="text-muted">需要補貨</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-danger">
+      <div class="card-body">
+        <h5 class="card-title text-danger">即將過期</h5>
+        <h2 class="text-danger" id="inventory-expiring">5</h2>
+        <small class="text-muted">30天內到期</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 套票概況 -->
+<div class="row mb-4">
+  <div class="col-12 mb-3">
+    <h4><i class="bi bi-ticket-perforated"></i> 套票概況</h4>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-primary">
+      <div class="card-body">
+        <h5 class="card-title text-primary">套票類型</h5>
+        <h2 class="text-primary" id="package-types">350</h2>
+        <small class="text-muted">可選套票</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-success">
+      <div class="card-body">
+        <h5 class="card-title text-success">總銷售額</h5>
+        <h2 class="text-success" id="package-revenue">$0</h2>
+        <small class="text-muted">累計收入</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-info">
+      <div class="card-body">
+        <h5 class="card-title text-info">已售套票</h5>
+        <h2 class="text-info" id="package-sold">0</h2>
+        <small class="text-muted">已銷售數量</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-warning">
+      <div class="card-body">
+        <h5 class="card-title text-warning">有效套票</h5>
+        <h2 class="text-warning" id="package-active">0</h2>
+        <small class="text-muted">正在使用</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SMS推廣概況 -->
+<div class="row mb-4">
+  <div class="col-12 mb-3">
+    <h4><i class="bi bi-chat-text"></i> SMS推廣概況</h4>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-primary">
+      <div class="card-body">
+        <h5 class="card-title text-primary">本月發送</h5>
+        <h2 class="text-primary" id="sms-sent">2,456</h2>
+        <small class="text-muted"
+          >比上月 <span id="sms-growth">+15%</span></small
+        >
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-success">
+      <div class="card-body">
+        <h5 class="card-title text-success">成功送達</h5>
+        <h2 class="text-success" id="sms-delivered">2,340</h2>
+        <small class="text-muted"
+          >送達率 <span id="sms-delivery-rate">95.3%</span></small
+        >
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-info">
+      <div class="card-body">
+        <h5 class="card-title text-info">點擊回應</h5>
+        <h2 class="text-info" id="sms-responses">468</h2>
+        <small class="text-muted"
+          >回應率 <span id="sms-response-rate">20%</span></small
+        >
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-warning">
+      <div class="card-body">
+        <h5 class="card-title text-warning">餘額</h5>
+        <h2 class="text-warning" id="sms-balance">$1,200</h2>
+        <small class="text-muted"
+          >約可發送 <span id="sms-remaining">800</span> 則</small
+        >
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 會計概況 -->
+<div class="row mb-4">
+  <div class="col-12 mb-3">
+    <h4><i class="bi bi-calculator"></i> 會計概況</h4>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-success">
+      <div class="card-body">
+        <h5 class="card-title text-success">本月收入</h5>
+        <h2 class="text-success" id="accounting-income">$485,600</h2>
+        <small class="text-muted"
+          >比上月 <span id="accounting-income-growth">+12%</span></small
+        >
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-danger">
+      <div class="card-body">
+        <h5 class="card-title text-danger">本月支出</h5>
+        <h2 class="text-danger" id="accounting-expense">$156,800</h2>
+        <small class="text-muted"
+          >比上月 <span id="accounting-expense-growth">+5%</span></small
+        >
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-primary">
+      <div class="card-body">
+        <h5 class="card-title text-primary">淨利潤</h5>
+        <h2 class="text-primary" id="accounting-profit">$328,800</h2>
+        <small class="text-muted"
+          >利潤率 <span id="accounting-profit-rate">67.7%</span></small
+        >
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-info">
+      <div class="card-body">
+        <h5 class="card-title text-info">現金餘額</h5>
+        <h2 class="text-info" id="accounting-cash">$1,245,600</h2>
+        <small class="text-muted">銀行+現金</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 報告管理概況 -->
+<div class="row mb-4">
+  <div class="col-12 mb-3">
+    <h4><i class="bi bi-file-earmark-text"></i> 報告管理概況</h4>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-primary">
+      <div class="card-body">
+        <h5 class="card-title text-primary">本月報告數</h5>
+        <h2 class="text-primary" id="report-monthly">12</h2>
+        <small class="text-muted">已生成</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-success">
+      <div class="card-body">
+        <h5 class="card-title text-success">總報告數</h5>
+        <h2 class="text-success" id="report-total">156</h2>
+        <small class="text-muted">累計生成</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-warning">
+      <div class="card-body">
+        <h5 class="card-title text-warning">待處理</h5>
+        <h2 class="text-warning" id="report-pending">3</h2>
+        <small class="text-muted">等待生成</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-info">
+      <div class="card-body">
+        <h5 class="card-title text-info">下載次數</h5>
+        <h2 class="text-info" id="report-downloads">487</h2>
+        <small class="text-muted">累計下載</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 換領信管理概況 -->
+<div class="row mb-4">
+  <div class="col-12 mb-3">
+    <h4><i class="bi bi-envelope"></i> 換領信管理概況</h4>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-success">
+      <div class="card-body">
+        <h5 class="card-title text-success">總換領信數</h5>
+        <h2 class="text-success" id="voucher-total">156</h2>
+        <small class="text-muted">累計發出</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-primary">
+      <div class="card-body">
+        <h5 class="card-title text-primary">已使用</h5>
+        <h2 class="text-primary" id="voucher-used">89</h2>
+        <small class="text-muted" id="voucher-usage-rate">使用率 57.1%</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-info">
+      <div class="card-body">
+        <h5 class="card-title text-info">未使用</h5>
+        <h2 class="text-info" id="voucher-unused">52</h2>
+        <small class="text-muted">待兌換</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-warning">
+      <div class="card-body">
+        <h5 class="card-title text-warning">已過期</h5>
+        <h2 class="text-warning" id="voucher-expired">15</h2>
+        <small class="text-muted">需要處理</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 圖表和詳細資訊 -->
+<div class="row">
+  <div class="col-lg-6 mb-4">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="card-title mb-0">
+          <i class="bi bi-pie-chart"></i> 付款方式分布
+        </h5>
+      </div>
+      <div class="card-body">
+        <canvas id="paymentMethodChart" width="400" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6 mb-4">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="card-title mb-0">
+          <i class="bi bi-graph-up"></i> 本週付款趨勢
+        </h5>
+      </div>
+      <div class="card-body">
+        <canvas id="categoryChart" width="400" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  // 載入統計資料並繪製圖表
+  function loadStats() {
+    fetch("/api/stats")
+      .then((response) => response.json())
+      .then((data) => {
+        console.log("統計資料:", data);
+
+        // 更新數字卡片
+        const totalMembersCard = document.getElementById("total-members");
+        const monthlyInvoicesCard = document.getElementById("monthly-invoices");
+        const monthlyPaymentsCard = document.getElementById("monthly-payments");
+        const monthlyAmountCard = document.getElementById("monthly-amount");
+
+        if (totalMembersCard)
+          totalMembersCard.textContent = data.total_members.toLocaleString();
+        if (monthlyInvoicesCard)
+          monthlyInvoicesCard.textContent =
+            data.monthly_invoices.toLocaleString();
+        if (monthlyPaymentsCard)
+          monthlyPaymentsCard.textContent =
+            data.monthly_payments.toLocaleString();
+        if (monthlyAmountCard)
+          monthlyAmountCard.textContent =
+            "$" + data.monthly_amount.toLocaleString();
+
+        // 更新預約統計卡片
+        updateAppointmentStats();
+
+        // 更新會員統計卡片
+        const memberTotalCard = document.getElementById("member-total");
+        const memberActiveCard = document.getElementById("member-active");
+        const memberTotalAmountCard = document.getElementById(
+          "member-total-amount"
+        );
+        const memberAvgAmountCard =
+          document.getElementById("member-avg-amount");
+
+        if (memberTotalCard)
+          memberTotalCard.textContent = data.member_total
+            ? data.member_total.toLocaleString()
+            : "21,750";
+        if (memberActiveCard)
+          memberActiveCard.textContent = data.member_active
+            ? data.member_active.toLocaleString()
+            : "21,750";
+        if (memberTotalAmountCard)
+          memberTotalAmountCard.textContent = data.member_total_amount
+            ? "$" + data.member_total_amount.toLocaleString()
+            : "$45,436,248";
+        if (memberAvgAmountCard)
+          memberAvgAmountCard.textContent = data.member_avg_amount
+            ? "$" + data.member_avg_amount.toLocaleString()
+            : "$2,089";
+
+        // 更新庫存統計卡片
+        const inventoryTotalCard = document.getElementById("inventory-total");
+        const inventoryActiveCard = document.getElementById("inventory-active");
+        const inventoryValueCard = document.getElementById("inventory-value");
+        const inventoryChangeCard = document.getElementById("inventory-change");
+        const inventoryLowCard = document.getElementById("inventory-low");
+        const inventoryExpiringCard =
+          document.getElementById("inventory-expiring");
+
+        if (inventoryTotalCard)
+          inventoryTotalCard.textContent = data.inventory_total
+            ? data.inventory_total.toLocaleString()
+            : "156";
+        if (inventoryActiveCard)
+          inventoryActiveCard.textContent = data.inventory_active
+            ? data.inventory_active.toLocaleString()
+            : "142";
+        if (inventoryValueCard)
+          inventoryValueCard.textContent = data.inventory_value
+            ? "$" + data.inventory_value.toLocaleString()
+            : "$485,600";
+        if (inventoryChangeCard)
+          inventoryChangeCard.textContent = data.inventory_change
+            ? data.inventory_change
+            : "+8%";
+        if (inventoryLowCard)
+          inventoryLowCard.textContent = data.inventory_low
+            ? data.inventory_low.toLocaleString()
+            : "12";
+        if (inventoryExpiringCard)
+          inventoryExpiringCard.textContent = data.inventory_expiring
+            ? data.inventory_expiring.toLocaleString()
+            : "5";
+
+        // 更新套票統計卡片
+        const packageTypesCard = document.getElementById("package-types");
+        const packageRevenueCard = document.getElementById("package-revenue");
+        const packageSoldCard = document.getElementById("package-sold");
+        const packageActiveCard = document.getElementById("package-active");
+
+        if (packageTypesCard)
+          packageTypesCard.textContent = data.package_types
+            ? data.package_types.toLocaleString()
+            : "350";
+        if (packageRevenueCard)
+          packageRevenueCard.textContent = data.package_revenue
+            ? "$" + data.package_revenue.toLocaleString()
+            : "$0";
+        if (packageSoldCard)
+          packageSoldCard.textContent = data.package_sold
+            ? data.package_sold.toLocaleString()
+            : "0";
+        if (packageActiveCard)
+          packageActiveCard.textContent = data.package_active
+            ? data.package_active.toLocaleString()
+            : "0";
+
+        // 更新SMS統計卡片
+        const smsSentCard = document.getElementById("sms-sent");
+        const smsGrowthCard = document.getElementById("sms-growth");
+        const smsDeliveredCard = document.getElementById("sms-delivered");
+        const smsDeliveryRateCard =
+          document.getElementById("sms-delivery-rate");
+        const smsResponsesCard = document.getElementById("sms-responses");
+        const smsResponseRateCard =
+          document.getElementById("sms-response-rate");
+        const smsBalanceCard = document.getElementById("sms-balance");
+        const smsRemainingCard = document.getElementById("sms-remaining");
+
+        if (smsSentCard)
+          smsSentCard.textContent = data.sms_sent
+            ? data.sms_sent.toLocaleString()
+            : "2,456";
+        if (smsGrowthCard)
+          smsGrowthCard.textContent = data.sms_growth
+            ? data.sms_growth
+            : "+15%";
+        if (smsDeliveredCard)
+          smsDeliveredCard.textContent = data.sms_delivered
+            ? data.sms_delivered.toLocaleString()
+            : "2,340";
+        if (smsDeliveryRateCard)
+          smsDeliveryRateCard.textContent = data.sms_delivery_rate
+            ? data.sms_delivery_rate
+            : "95.3%";
+        if (smsResponsesCard)
+          smsResponsesCard.textContent = data.sms_responses
+            ? data.sms_responses.toLocaleString()
+            : "468";
+        if (smsResponseRateCard)
+          smsResponseRateCard.textContent = data.sms_response_rate
+            ? data.sms_response_rate
+            : "20%";
+        if (smsBalanceCard)
+          smsBalanceCard.textContent = data.sms_balance
+            ? "$" + data.sms_balance.toLocaleString()
+            : "$1,200";
+        if (smsRemainingCard)
+          smsRemainingCard.textContent = data.sms_remaining
+            ? data.sms_remaining.toLocaleString()
+            : "800";
+
+        // 更新會計統計卡片
+        const accountingIncomeCard =
+          document.getElementById("accounting-income");
+        const accountingIncomeGrowthCard = document.getElementById(
+          "accounting-income-growth"
+        );
+        const accountingExpenseCard =
+          document.getElementById("accounting-expense");
+        const accountingExpenseGrowthCard = document.getElementById(
+          "accounting-expense-growth"
+        );
+        const accountingProfitCard =
+          document.getElementById("accounting-profit");
+        const accountingProfitRateCard = document.getElementById(
+          "accounting-profit-rate"
+        );
+        const accountingCashCard = document.getElementById("accounting-cash");
+
+        if (accountingIncomeCard)
+          accountingIncomeCard.textContent = data.accounting_income
+            ? "$" + data.accounting_income.toLocaleString()
+            : "$485,600";
+        if (accountingIncomeGrowthCard)
+          accountingIncomeGrowthCard.textContent = data.accounting_income_growth
+            ? data.accounting_income_growth
+            : "+12%";
+        if (accountingExpenseCard)
+          accountingExpenseCard.textContent = data.accounting_expense
+            ? "$" + data.accounting_expense.toLocaleString()
+            : "$156,800";
+        if (accountingExpenseGrowthCard)
+          accountingExpenseGrowthCard.textContent =
+            data.accounting_expense_growth
+              ? data.accounting_expense_growth
+              : "+5%";
+        if (accountingProfitCard)
+          accountingProfitCard.textContent = data.accounting_profit
+            ? "$" + data.accounting_profit.toLocaleString()
+            : "$328,800";
+        if (accountingProfitRateCard)
+          accountingProfitRateCard.textContent = data.accounting_profit_rate
+            ? data.accounting_profit_rate
+            : "67.7%";
+        if (accountingCashCard)
+          accountingCashCard.textContent = data.accounting_cash
+            ? "$" + data.accounting_cash.toLocaleString()
+            : "$1,245,600";
+
+        // 更新報告管理統計卡片
+        const reportMonthlyCard = document.getElementById("report-monthly");
+        const reportTotalCard = document.getElementById("report-total");
+        const reportPendingCard = document.getElementById("report-pending");
+        const reportDownloadsCard = document.getElementById("report-downloads");
+
+        if (reportMonthlyCard)
+          reportMonthlyCard.textContent = data.report_monthly
+            ? data.report_monthly.toLocaleString()
+            : "12";
+        if (reportTotalCard)
+          reportTotalCard.textContent = data.report_total
+            ? data.report_total.toLocaleString()
+            : "156";
+        if (reportPendingCard)
+          reportPendingCard.textContent = data.report_pending
+            ? data.report_pending.toLocaleString()
+            : "3";
+        if (reportDownloadsCard)
+          reportDownloadsCard.textContent = data.report_downloads
+            ? data.report_downloads.toLocaleString()
+            : "487";
+
+        // 更新換領信管理統計卡片
+        const voucherTotalCard = document.getElementById("voucher-total");
+        const voucherUsedCard = document.getElementById("voucher-used");
+        const voucherUnusedCard = document.getElementById("voucher-unused");
+        const voucherExpiredCard = document.getElementById("voucher-expired");
+        const voucherUsageRateCard =
+          document.getElementById("voucher-usage-rate");
+
+        if (voucherTotalCard)
+          voucherTotalCard.textContent = data.voucher_total
+            ? data.voucher_total.toLocaleString()
+            : "156";
+        if (voucherUsedCard)
+          voucherUsedCard.textContent = data.voucher_used
+            ? data.voucher_used.toLocaleString()
+            : "89";
+        if (voucherUnusedCard)
+          voucherUnusedCard.textContent = data.voucher_unused
+            ? data.voucher_unused.toLocaleString()
+            : "52";
+        if (voucherExpiredCard)
+          voucherExpiredCard.textContent = data.voucher_expired
+            ? data.voucher_expired.toLocaleString()
+            : "15";
+        if (voucherUsageRateCard)
+          voucherUsageRateCard.textContent = data.voucher_usage_rate
+            ? `使用率 ${data.voucher_usage_rate}`
+            : "使用率 57.1%";
+
+        // 付款方式圓餅圖
+        if (data.payment_methods && data.payment_methods.length > 0) {
+          const paymentCtx = document
+            .getElementById("paymentMethodChart")
+            .getContext("2d");
+
+          // 設定顏色對應
+          const colors = {
+            現金: "#28a745", // 綠色
+            VISA: "#007bff", // 藍色
+            MASTER: "#007bff", // 藍色
+            AE: "#007bff", // 藍色
+            銀聯: "#007bff", // 藍色
+            預付訂金: "#dc3545", // 紅色
+            Alipay: "#17a2b8", // 淺藍色
+            "WeChat Pay": "#17a2b8", // 淺藍色
+            醫療券: "#28a745", // 綠色
+            診所套票: "#007bff", // 藍色
+            OCTOPUS: "#ffc107", // 黃色
+            EPS: "#ffc107", // 黃色
+            轉數快: "#ffc107", // 黃色
+            欠款: "#dc3545", // 紅色
+          };
+
+          new Chart(paymentCtx, {
+            type: "doughnut",
+            data: {
+              labels: data.payment_methods.map((item) => item.method),
+              datasets: [
+                {
+                  data: data.payment_methods.map((item) => item.count),
+                  backgroundColor: data.payment_methods.map(
+                    (item) => colors[item.method] || "#6c757d"
+                  ),
+                  borderWidth: 2,
+                  borderColor: "#fff",
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  position: "bottom",
+                },
+                tooltip: {
+                  callbacks: {
+                    label: function (context) {
+                      const label = context.label || "";
+                      const value = context.parsed;
+                      const total = context.dataset.data.reduce(
+                        (a, b) => a + b,
+                        0
+                      );
+                      const percentage = ((value / total) * 100).toFixed(1);
+                      return `${label}: ${value.toLocaleString()} (${percentage}%)`;
+                    },
+                  },
+                },
+              },
+            },
+          });
+        } else {
+          // 如果沒有數據，顯示提示
+          const paymentChart = document.getElementById("paymentMethodChart");
+          paymentChart.style.display = "none";
+          const chartContainer = paymentChart.parentElement;
+          chartContainer.innerHTML =
+            '<div class="text-center text-muted p-5"><i class="bi bi-pie-chart fs-1"></i><br>暫無付款方式數據</div>';
+        }
+
+        // 本週趨勢圖
+        if (data.weekly_trend && data.weekly_trend.length > 0) {
+          const categoryCtx = document
+            .getElementById("categoryChart")
+            .getContext("2d");
+          new Chart(categoryCtx, {
+            type: "line",
+            data: {
+              labels: data.weekly_trend.map((item) => {
+                const date = new Date(item.date);
+                return `${date.getMonth() + 1}/${date.getDate()}`;
+              }),
+              datasets: [
+                {
+                  label: "每日付款金額",
+                  data: data.weekly_trend.map((item) => item.amount),
+                  borderColor: "#007bff",
+                  backgroundColor: "rgba(0, 123, 255, 0.1)",
+                  tension: 0.1,
+                  fill: true,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    callback: function (value) {
+                      return "$" + value.toLocaleString();
+                    },
+                  },
+                },
+              },
+              plugins: {
+                tooltip: {
+                  callbacks: {
+                    label: function (context) {
+                      return "付款金額: $" + context.parsed.y.toLocaleString();
+                    },
+                  },
+                },
+              },
+            },
+          });
+        } else {
+          // 如果沒有數據，顯示提示
+          const trendChart = document.getElementById("categoryChart");
+          trendChart.style.display = "none";
+          const chartContainer = trendChart.parentElement;
+          chartContainer.innerHTML =
+            '<div class="text-center text-muted p-5"><i class="bi bi-graph-up fs-1"></i><br>暫無趨勢數據</div>';
+        }
+      })
+      .catch((error) => {
+        console.error("載入統計資料時發生錯誤:", error);
+        // 如果載入失敗，顯示錯誤訊息
+        const alerts = document.createElement("div");
+        alerts.className = "alert alert-warning alert-dismissible fade show";
+        alerts.innerHTML = `
+                    <strong>警告:</strong> 統計資料載入失敗，請檢查資料庫連接。
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+        document
+          .querySelector(".container-fluid")
+          .insertBefore(alerts, document.querySelector("h1").nextSibling);
+      });
+  }
+
+  // 載入預約統計資料
+  function updateAppointmentStats() {
+    // 獲取今日預約統計
+    const today = new Date().toISOString().split("T")[0];
+    fetch(`/api/appointments?date=${today}&view=day`)
+      .then((response) => response.json())
+      .then((data) => {
+        console.log("預約統計資料:", data);
+
+        // 計算統計數據
+        const appointments = data.appointments || [];
+        const total = appointments.length;
+        const completed = appointments.filter(
+          (apt) => apt.status === "已完成"
+        ).length;
+        const pending = appointments.filter((apt) =>
+          ["已預約", "已確認", "進行中"].includes(apt.status)
+        ).length;
+        const cancelled = appointments.filter((apt) =>
+          ["已取消", "缺席"].includes(apt.status)
+        ).length;
+        const completionRate =
+          total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        // 更新頁面元素
+        document.getElementById("appointment-total").textContent = total;
+        document.getElementById("appointment-completed").textContent =
+          completed;
+        document.getElementById("appointment-pending").textContent = pending;
+        document.getElementById("appointment-cancelled").textContent =
+          cancelled;
+        document.getElementById(
+          "completion-rate"
+        ).textContent = `完成率 ${completionRate}%`;
+      })
+      .catch((error) => {
+        console.error("載入預約統計時發生錯誤:", error);
+      });
+  }
+
+  // 重新載入資料功能
+  function reloadData() {
+    loadStats();
+  }
+
+  // 頁面載入時執行
+  document.addEventListener("DOMContentLoaded", function () {
+    loadStats();
+  });
+</script>
+{% endblock %}

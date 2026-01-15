@@ -1,0 +1,2314 @@
+{% extends "base.html" %}
+
+{% block title %}庫存管理 - E-Plus 管理系統{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- 頁面標題 -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-boxes"></i> 庫存管理</h2>
+                <div class="btn-group">
+                    <!-- Remove 新增商品 button -->
+                    <!--<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                        <i class="bi bi-plus-circle"></i> 新增商品
+                    </button>-->
+                    <!-- Remove 進貨 and 出貨 buttons from here -->
+                </div>
+            </div>
+
+            <!-- 篩選控制項 -->
+            <div class="row align-items-end mb-3">
+                <div class="col-md-2">
+                    <label class="form-label">分店</label>
+                    <select class="form-select form-select-sm" id="storeFilter">
+                        <!-- 由 JS 動態載入 -->
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">庫存狀態</label>
+                    <select class="form-select form-select-sm" id="stockStatusFilter">
+                        <option value="">全部狀態</option>
+                        <option value="充足">充足</option>
+                        <option value="偏低">偏低</option>
+                        <option value="缺貨">缺貨</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">產品編號</label>
+                    <input type="text" class="form-control form-control-sm" id="productIdFilter" placeholder="請輸入產品編號">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">產品名稱</label>
+                    <input type="text" class="form-control form-control-sm" id="productNameFilter" placeholder="請輸入產品名稱">
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="searchProducts()">
+                            篩選
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="resetProductFilters()">
+                            重置
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 商品列表 -->
+            <!-- Remove the entire 商品列表 card section below -->
+            <!--
+            <div class="card mb-4">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>商品列表</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>商品編號</th>
+                                    <th>商品名稱</th>
+                                    <th>類別</th>
+                                    <th>售價</th>
+                                    <th>狀態</th>
+                                    <th style="width:100px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>P001234</td>
+                                    <td>保濕精華液 50ml</td>
+                                    <td>護膚產品</td>
+                                    <td>$1,200</td>
+                                    <td><span class="badge bg-success">發售中</span></td>
+                                    <td>
+                                        <div class='d-flex gap-1'>
+                                            <button class='btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='editProduct("P001234")' title='編輯'>
+                                                <i class='bi bi-pencil' style='font-size:0.8em;'></i><span style='line-height:1;'>編輯</span>
+                                            </button>
+                                            <button class='btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='deleteProduct("P001234")' title='刪除'>
+                                                <i class='bi bi-trash' style='font-size:0.8em;'></i><span style='line-height:1;'>刪除</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>P002567</td>
+                                    <td>抗皺面霜 30ml</td>
+                                    <td>護膚產品</td>
+                                    <td>$1,500</td>
+                                    <td><span class="badge bg-success">發售中</span></td>
+                                    <td>
+                                        <div class='d-flex gap-1'>
+                                            <button class='btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='editProduct("P002567")' title='編輯'>
+                                                <i class='bi bi-pencil' style='font-size:0.8em;'></i><span style='line-height:1;'>編輯</span>
+                                            </button>
+                                            <button class='btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='deleteProduct("P002567")' title='刪除'>
+                                                <i class='bi bi-trash' style='font-size:0.8em;'></i><span style='line-height:1;'>刪除</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>P003890</td>
+                                    <td>維他命C精華 20ml</td>
+                                    <td>護膚產品</td>
+                                    <td>$1,500</td>
+                                    <td><span class="badge bg-secondary">停售</span></td>
+                                    <td>
+                                        <div class='d-flex gap-1'>
+                                            <button class='btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='editProduct("P003890")' title='編輯'>
+                                                <i class='bi bi-pencil' style='font-size:0.8em;'></i><span style='line-height:1;'>編輯</span>
+                                            </button>
+                                            <button class='btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='deleteProduct("P003890")' title='刪除'>
+                                                <i class='bi bi-trash' style='font-size:0.8em;'></i><span style='line-height:1;'>刪除</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>P004567</td>
+                                    <td>美白面膜 10片</td>
+                                    <td>面膜</td>
+                                    <td>$800</td>
+                                    <td><span class="badge bg-success">發售中</span></td>
+                                    <td>
+                                        <div class='d-flex gap-1'>
+                                            <button class='btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='editProduct("P004567")' title='編輯'>
+                                                <i class='bi bi-pencil' style='font-size:0.8em;'></i><span style='line-height:1;'>編輯</span>
+                                            </button>
+                                            <button class='btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='deleteProduct("P004567")' title='刪除'>
+                                                <i class='bi bi-trash' style='font-size:0.8em;'></i><span style='line-height:1;'>刪除</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            -->
+
+            <!-- 產品庫存 -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-box-seam"></i> 產品庫存</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover table-bordered align-middle mb-0" id="productInventoryTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>產品編號</th>
+                                    <th>產品名稱</th>
+                                    <!--<th>品牌</th>-->
+                                    <th>單位</th>
+                                    <th>主類別</th>
+                                    <th>次類別</th>
+                                    <th>售價</th>
+                                    <th>成本</th>
+                                    <th>狀態</th>
+                                    <th>庫存數量</th>
+                                    <th>安全庫存</th>
+                                    <th>庫存狀態</th>
+                                    <th style="width:100px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productInventoryTableBody">
+                                <!-- 動態載入的產品資料 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- 分頁控制區域 -->
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted small">
+                            顯示 <span id="productInventoryStart">1</span> 到 <span id="productInventoryEnd">10</span> 筆，共 <span id="productInventoryTotal">0</span> 筆記錄
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small">
+                                第 <span id="productInventoryCurrentPage">1</span> 頁，共 <span id="productInventoryTotalPages">1</span> 頁
+                            </span>
+                            <button class="btn btn-outline-secondary btn-sm" id="productInventoryPrevBtn" onclick="changeProductInventoryPage(-1)" disabled>
+                                <i class="bi bi-chevron-left"></i> 上一頁
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" id="productInventoryNextBtn" onclick="changeProductInventoryPage(1)">
+                                下一頁 <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 出入貨記錄 -->
+            <div class="card mt-5" id="stockRecordCard" style="display: none;">
+                <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-arrow-left-right me-2"></i>出入貨記錄</h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#stockInModal">
+                                <i class="bi bi-box-arrow-in-down"></i> 進貨
+                            </button>
+                            <button class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#stockOutModal">
+                                <i class="bi bi-box-arrow-up"></i> 出貨
+                            </button>
+                        </div>
+                        <i class="bi bi-chevron-down" id="stockRecordToggleIcon" onclick="toggleStockRecordSection()" style="cursor: pointer; font-size: 1.2rem;" title="展開/收合"></i>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover table-bordered align-middle mb-0" id="stockRecordTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="min-width:150px;">時間</th>
+                                    <th style="min-width:100px;">分店</th>
+                                    <th style="min-width:100px;">產品編號</th>
+                                    <th style="min-width:150px;">產品名稱</th>
+                                    <th style="min-width:80px;">數量</th>
+                                    <th style="min-width:60px;">單位</th>
+                                    <th style="min-width:100px;">成本</th>
+                                    <th style="min-width:100px;">單價</th>
+                                    <th style="min-width:120px;">供應商/客戶</th>
+                                    <th style="min-width:80px;">類型</th>
+                                    <th style="min-width:100px;">負責員工</th>
+                                    <th style="width:120px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 動態載入的出入貨記錄 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- 分頁控制區域 -->
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted">
+                            顯示 <span id="stockRecordStart">1</span> 到 <span id="stockRecordEnd">10</span> 筆，共 <span id="stockRecordTotal">0</span> 筆記錄
+                        </div>
+                        <nav>
+                            <ul class="pagination pagination-sm mb-0" id="stockRecordPagination">
+                                <!-- 分頁按鈕 -->
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增產品模態窗 -->
+<div class="modal fade" id="addProductModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增產品庫存</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newProductInventoryForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品編號 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="product_id" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品名稱 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="product_name" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">主類別 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="main_category" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">次類別</label>
+                            <input type="text" class="form-control" name="sub_category">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">售價 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="sale_price" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">成本 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="cost" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">品牌</label>
+                            <input type="text" class="form-control" name="brand">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">供應商</label>
+                            <input type="text" class="form-control" name="supplier">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">有效日期</label>
+                            <input type="date" class="form-control" name="expiry_date">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">批次號</label>
+                            <input type="text" class="form-control" name="batch_number">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">庫存數量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="stock_quantity" min="0" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">安全庫存 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="safety_stock" min="0" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">單位</label>
+                            <select class="form-select" name="unit">
+                                <option value="瓶">瓶</option>
+                                <option value="個">個</option>
+                                <option value="盒">盒</option>
+                                <option value="套">套</option>
+                                <option value="支">支</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">狀態</label>
+                            <select class="form-select" name="status">
+                                <option value="充足">充足</option>
+                                <option value="偏低">偏低</option>
+                                <option value="缺貨">缺貨</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary">儲存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增出入貨記錄模態窗 -->
+<div class="modal fade" id="addStockRecordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增出入貨記錄</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newStockRecordForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="record_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">類型 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="record_type" required>
+                                <option value="">請選擇類型</option>
+                                <option value="進貨">進貨</option>
+                                <option value="出貨">出貨</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">商品編號 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="product_id" required>
+                                <option value="">請選擇商品</option>
+                                <option value="P001234">P001234 - 保濕精華液 50ml</option>
+                                <option value="P002567">P002567 - 抗皺面霜 30ml</option>
+                                <option value="P003890">P003890 - 維他命C精華 20ml</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">數量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="quantity" min="1" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">單價 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="unit_price" min="0" step="0.01" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">負責員工 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="employee" value="{{ session.full_name or session.username }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">備註</label>
+                        <textarea class="form-control" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary">儲存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 編輯產品庫存 Modal -->
+<div class="modal fade" id="editProductInventoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯產品庫存</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editProductInventoryForm">
+                    <input type="hidden" name="id" id="editProductId">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品編號</label>
+                            <input type="text" class="form-control bg-white" name="product_id" id="editProductCode" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品名稱</label>
+                            <input type="text" class="form-control bg-white" name="product_name" id="editProductName" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">主類別</label>
+                            <input type="text" class="form-control bg-white" name="main_category" id="editMainCategory" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">次類別</label>
+                            <input type="text" class="form-control bg-white" name="sub_category" id="editSubCategory" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">售價</label>
+                            <input type="number" class="form-control bg-white" name="price" id="editPrice" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">成本</label>
+                            <input type="number" class="form-control" name="cost" id="editCost">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">單位</label>
+                            <input type="text" class="form-control" name="unit" id="editUnit">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">狀態</label>
+                            <input type="text" class="form-control bg-white" name="status" id="editStatus" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">分店</label>
+                            <select class="form-select" name="store" id="editStore">
+                                <option value="">請選擇分店</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">庫存數量</label>
+                            <input type="number" class="form-control bg-white" name="stock_quantity" id="editStockQuantity" readonly>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">安全庫存</label>
+                            <input type="number" class="form-control" name="safety_stock" id="editSafetyStock">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveEditProduct()">儲存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 庫存管理區塊 table 字體縮小，與開單管理一致 */
+#productInventoryTable th, #productInventoryTable td,
+#stockRecordTable th, #stockRecordTable td,
+.table th, .table td {
+    font-size: 0.85rem;
+}
+</style>
+<script>
+// 全域變數
+let productInventoryData = [];
+let productInventoryCurrentPage = 1;
+let productInventoryPageSize = 15;
+let stockRecordSectionVisible = false; // 新增：追蹤出入貨記錄區塊顯示狀態
+let filteredProductData = []; // 新增：篩選後的產品資料
+// 全局保存所有出入貨記錄
+window.allStockRecords = [];
+
+// 頁面載入時初始化
+document.addEventListener('DOMContentLoaded', function() {
+    loadAllStockRecords(() => {
+        loadProductInventory();
+        loadStoreOptions();
+        // 默认隐藏出入货记录区块
+        hideStockRecordSection();
+    });
+    // 添加篩選器實時篩選功能
+    setupRealTimeFiltering();
+});
+
+// 載入分店選項
+function loadStoreOptions() {
+    fetch('/api/stores')
+        .then(res => res.json())
+        .then(res => {
+            if (res.success && res.data && res.data.length) {
+                // 設置全域變數
+                window.storeData = res.data;
+                
+                // 保存當前篩選器的值
+                const storeFilter = document.getElementById('storeFilter');
+                const currentFilterValue = storeFilter ? storeFilter.value : '';
+                
+                // 更新篩選器的分店選項
+                if (storeFilter) {
+                    storeFilter.innerHTML = '';
+                    // 添加"全部"选项
+                    const allOption = document.createElement('option');
+                    allOption.value = '';
+                    allOption.textContent = '全部';
+                    storeFilter.appendChild(allOption);
+                    
+                    res.data.forEach(store => {
+                        const option = document.createElement('option');
+                        option.value = store.store_name;
+                        option.textContent = store.store_name;
+                        storeFilter.appendChild(option);
+                    });
+                    
+                    // 恢復之前的篩選值
+                    if (currentFilterValue) {
+                        storeFilter.value = currentFilterValue;
+                    }
+                }
+                
+                // 更新所有模態窗的分店選項
+                const storeSelects = document.querySelectorAll('select[name="store"]');
+                storeSelects.forEach(select => {
+                    select.innerHTML = '<option value="">請選擇分店</option>';
+                    res.data.forEach(store => {
+                        const option = document.createElement('option');
+                        option.value = store.store_name;
+                        option.textContent = store.store_name;
+                        select.appendChild(option);
+                    });
+                    });
+            }
+        })
+        .catch(err => {
+            console.error('載入分店資料失敗:', err);
+        });
+}
+
+// 載入產品庫存資料
+function loadProductInventory() {
+    fetch('/api/products')
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                productInventoryData = data.products || [];
+                // 設置全域變數
+                window.productInventoryData = productInventoryData;
+                renderProductInventoryTable();
+                // 載入產品選項到模態窗
+                loadProductOptions();
+            } else {
+                productInventoryData = [];
+                window.productInventoryData = [];
+                renderProductInventoryTable();
+            }
+        })
+        .catch(err => {
+            console.error('載入產品庫存失敗:', err);
+            productInventoryData = [];
+            window.productInventoryData = [];
+            renderProductInventoryTable();
+        });
+}
+
+// 載入產品選項到模態窗
+function loadProductOptions() {
+    // 更新所有模態窗的產品選項
+    const productSelects = document.querySelectorAll('select[name="product_id"]');
+    productSelects.forEach(select => {
+        select.innerHTML = '<option value="">請選擇產品</option>';
+        productInventoryData.forEach(product => {
+            const option = document.createElement('option');
+            option.value = product.product_id;
+            option.textContent = `${product.product_id} - ${product.product_name}`;
+            select.appendChild(option);
+        });
+        });
+}
+
+// 渲染產品庫存表格
+function renderProductInventoryTable() {
+    const tbody = document.getElementById('productInventoryTableBody');
+    tbody.innerHTML = '';
+    const dataToRender = filteredProductData.length > 0 ? filteredProductData : productInventoryData;
+    const startIndex = (productInventoryCurrentPage - 1) * productInventoryPageSize;
+    const endIndex = startIndex + productInventoryPageSize;
+    const pageData = dataToRender.slice(startIndex, endIndex);
+    if (!pageData.length) {
+        tbody.innerHTML = `<tr><td colspan='13' class='text-center text-muted'>暫無產品庫存資料</td></tr>`;
+        updateProductInventoryPagination();
+        return;
+    }
+    const storeFilter = document.getElementById('storeFilter').value;
+    pageData.forEach(product => {
+        // 動態計算庫存數量
+        const stockQuantity = window.allStockRecords
+            .filter(r => r.product_id === product.product_id && (!storeFilter || r.store === storeFilter))
+            .reduce((sum, r) => sum + (r.type === '進貨' ? r.quantity : r.type === '出貨' ? -r.quantity : 0), 0);
+        const safetyStock = product.safety_stock ?? 0;
+        const cost = product.cost ?? 0;
+        const unit = product.unit || '瓶';
+        const inventoryStatus = stockQuantity > safetyStock ? '充足' : stockQuantity > 0 ? '偏低' : '缺貨';
+        const inventoryStatusClass = inventoryStatus === '充足' ? 'bg-success' : inventoryStatus === '偏低' ? 'bg-warning' : 'bg-danger';
+        const stockClass = stockQuantity > safetyStock ? 'text-success' : stockQuantity > 0 ? 'text-warning' : 'text-danger';
+        const productStatus = product.status || '發售中';
+        const productStatusClass = productStatus === '發售中' ? 'bg-success' : 'bg-secondary';
+        tbody.innerHTML += `<tr>
+            <td>${product.product_id}</td>
+            <td>${product.product_name}</td>
+            <td>${unit}</td>
+            <td>${product.main_category}</td>
+            <td>${product.sub_category || ''}</td>
+            <td>$${product.price}</td>
+            <td>$${cost}</td>
+            <td><span class="badge ${productStatusClass}">${productStatus}</span></td>
+            <td class="fw-bold ${stockClass}">${stockQuantity}</td>
+            <td>${safetyStock}</td>
+            <td><span class="badge ${inventoryStatusClass}">${inventoryStatus}</span></td>
+            <td>
+                <div class='d-flex gap-1'>
+                    <button class='btn btn-outline-info btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='viewProduct(${product.id})' title='檢視'>
+                        <i class='bi bi-eye' style='font-size:0.8em;'></i><span style='line-height:1;'>檢視</span>
+                    </button>
+                    <button class='btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='editProduct(${product.id})' title='編輯'>
+                        <i class='bi bi-pencil' style='font-size:0.8em;'></i><span style='line-height:1;'>編輯</span>
+                    </button>
+                    <button class='btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='deleteProduct(${product.id})' title='刪除'>
+                        <i class='bi bi-trash' style='font-size:0.8em;'></i><span style='line-height:1;'>刪除</span>
+                    </button>
+                </div>
+            </td>
+        </tr>`;
+    });
+    updateProductInventoryPagination();
+}
+
+// 更新產品庫存分頁
+function updateProductInventoryPagination() {
+    // 使用篩選後的資料或原始資料
+    const dataToUse = filteredProductData.length > 0 ? filteredProductData : productInventoryData;
+    
+    const totalPages = Math.ceil(dataToUse.length / productInventoryPageSize);
+    const start = (productInventoryCurrentPage - 1) * productInventoryPageSize + 1;
+    const end = Math.min(productInventoryCurrentPage * productInventoryPageSize, dataToUse.length);
+    document.getElementById('productInventoryStart').textContent = dataToUse.length === 0 ? 0 : start;
+    document.getElementById('productInventoryEnd').textContent = end;
+    document.getElementById('productInventoryTotal').textContent = dataToUse.length;
+    document.getElementById('productInventoryCurrentPage').textContent = productInventoryCurrentPage;
+    document.getElementById('productInventoryTotalPages').textContent = totalPages;
+    document.getElementById('productInventoryPrevBtn').disabled = productInventoryCurrentPage <= 1;
+    document.getElementById('productInventoryNextBtn').disabled = productInventoryCurrentPage >= totalPages;
+}
+
+function changeProductInventoryPage(delta) {
+    const totalPages = Math.ceil(productInventoryData.length / productInventoryPageSize);
+    const newPage = productInventoryCurrentPage + delta;
+    if (newPage >= 1 && newPage <= totalPages) {
+        productInventoryCurrentPage = newPage;
+        renderProductInventoryTable();
+    }
+}
+
+// 編輯產品庫存
+function editProduct(id) {
+    const product = productInventoryData.find(p => p.id == id);
+    if (!product) return alert('找不到產品資料');
+    
+    // 先獲取當前篩選分店的值
+    const storeFilter = document.getElementById('storeFilter');
+    const currentFilterStore = storeFilter ? storeFilter.value : '';
+    
+    // 確保分店選項已載入
+    loadStoreOptions();
+    
+    // 等待分店選項載入完成後設置值
+    setTimeout(() => {
+    document.getElementById('editProductId').value = product.id;
+    document.getElementById('editProductCode').value = product.product_id;
+    document.getElementById('editProductName').value = product.product_name;
+    document.getElementById('editMainCategory').value = product.main_category;
+    document.getElementById('editSubCategory').value = product.sub_category || '';
+        
+        // 根據選中的分店設置產品特定信息
+        if (currentFilterStore) {
+            // 如果有選中分店，嘗試從該分店的庫存記錄中獲取特定設置
+            const storeSpecificRecords = window.allStockRecords.filter(r => 
+                r.product_id === product.product_id && r.store === currentFilterStore
+            );
+            
+            // 獲取該分店最新的進貨記錄來確定成本、單位等
+            const latestStockIn = storeSpecificRecords
+                .filter(r => r.type === '進貨')
+                .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+            
+            if (latestStockIn) {
+                // 使用該分店的最新進貨記錄中的設置
+                document.getElementById('editPrice').value = latestStockIn.unit_price || product.price;
+                document.getElementById('editCost').value = latestStockIn.cost || product.cost || Math.floor(product.price * 0.6);
+                document.getElementById('editUnit').value = latestStockIn.unit || product.unit || '瓶';
+                document.getElementById('editStatus').value = '發售中'; // 有進貨記錄表示正在發售
+            } else {
+                // 如果該分店沒有進貨記錄，使用產品默認設置
+    document.getElementById('editPrice').value = product.price;
+    document.getElementById('editCost').value = product.cost || Math.floor(product.price * 0.6);
+    document.getElementById('editUnit').value = product.unit || '瓶';
+    document.getElementById('editStatus').value = product.status || '發售中';
+            }
+            
+            // 安全庫存根據該分店的庫存情況動態設置
+            const currentStock = storeSpecificRecords.reduce((sum, r) => 
+                sum + (r.type === '進貨' ? r.quantity : r.type === '出貨' ? -r.quantity : 0), 0
+            );
+            const suggestedSafetyStock = Math.max(1, Math.floor(currentStock * 0.2)); // 建議安全庫存為當前庫存的20%
+            document.getElementById('editSafetyStock').value = product.safety_stock || suggestedSafetyStock;
+        } else {
+            // 如果沒有選中分店，使用產品默認設置
+            document.getElementById('editPrice').value = product.price;
+            document.getElementById('editCost').value = product.cost || Math.floor(product.price * 0.6);
+            document.getElementById('editUnit').value = product.unit || '瓶';
+            document.getElementById('editStatus').value = product.status || '發售中';
+    document.getElementById('editSafetyStock').value = product.safety_stock || 0;
+        }
+        
+        // 動態計算庫存數量
+        const calculatedStockQuantity = window.allStockRecords
+            .filter(r => r.product_id === product.product_id && (!currentFilterStore || r.store === currentFilterStore))
+            .reduce((sum, r) => sum + (r.type === '進貨' ? r.quantity : r.type === '出貨' ? -r.quantity : 0), 0);
+        
+        document.getElementById('editStockQuantity').value = calculatedStockQuantity;
+        
+        // 設置分店值（優先使用當前篩選的分店）
+        const editStoreSelect = document.getElementById('editStore');
+        if (editStoreSelect) {
+            console.log('編輯產品 - 當前篩選分店:', currentFilterStore);
+            console.log('編輯產品 - 產品分店資料:', product.store);
+            
+            if (currentFilterStore) {
+                editStoreSelect.value = currentFilterStore;
+                console.log('編輯產品 - 設置為篩選分店:', currentFilterStore);
+            } else if (product.store) {
+                editStoreSelect.value = product.store;
+                console.log('編輯產品 - 設置為產品分店:', product.store);
+            }
+        }
+        
+        // 顯示模態窗
+    new bootstrap.Modal(document.getElementById('editProductInventoryModal')).show();
+    }, 100);
+}
+
+function saveEditProduct() {
+    const form = document.getElementById('editProductInventoryForm');
+    const id = form.id.value;
+    const selectedStore = form.store.value;
+    
+    // 準備產品基本資料
+    const productData = {
+        product_id: form.product_id.value,
+        product_name: form.product_name.value,
+        main_category: form.main_category.value,
+        sub_category: form.sub_category.value,
+        price: form.price.value,
+        status: form.status.value,
+        cost: form.cost.value,
+        unit: form.unit.value,
+        safety_stock: form.safety_stock.value,
+        store: selectedStore
+    };
+    
+    // 如果有選中分店，創建或更新該分店的庫存記錄來保存分店特定設置
+    if (selectedStore) {
+        // 創建一個"系統調整"類型的庫存記錄來保存分店特定設置
+        const adjustmentData = {
+            timestamp: new Date().toISOString(),
+            store: selectedStore,
+            employee: '系統管理員',
+            product_id: form.product_id.value,
+            product_name: form.product_name.value,
+            quantity: 1, // 設置為1，確保有值
+            unit: form.unit.value,
+            cost: parseFloat(form.cost.value) || 0,
+            unit_price: parseFloat(form.price.value) || 0,
+            supplier_customer: '系統調整',
+            notes: `分店特定設置更新 - 售價:${form.price.value}, 成本:${form.cost.value}, 單位:${form.unit.value}, 狀態:${form.status.value}, 安全庫存:${form.safety_stock.value}`,
+            type: '系統調整'
+        };
+        
+        // 先保存產品基本資料
+    fetch(`/api/products/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(productData)
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                // 再創建系統調整記錄
+                return fetch('/api/stock_records', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(adjustmentData)
+                });
+            } else {
+                throw new Error(res.error || '更新產品資料失敗');
+            }
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                bootstrap.Modal.getInstance(document.getElementById('editProductInventoryModal')).hide();
+                loadProductInventory();
+                // 重新載入所有庫存記錄以更新全局變數
+                loadAllStockRecords();
+            } else {
+                alert('保存分店設置失敗: ' + (res.error || '未知錯誤'));
+            }
+        })
+        .catch(err => {
+            console.error('保存失敗:', err);
+            alert('保存失敗: ' + err.message);
+        });
+    } else {
+        // 如果沒有選中分店，只保存產品基本資料
+        fetch(`/api/products/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(productData)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            bootstrap.Modal.getInstance(document.getElementById('editProductInventoryModal')).hide();
+            loadProductInventory();
+        } else {
+            alert(res.error || '更新失敗');
+        }
+        })
+        .catch(err => {
+            console.error('保存失敗:', err);
+            alert('保存失敗');
+    });
+    }
+}
+
+// 刪除產品庫存
+function deleteProduct(id) {
+    if(confirm('確定要刪除此產品庫存資料？')) {
+        fetch(`/api/products/${id}`, { method: 'DELETE' })
+            .then(res => res.json())
+            .then(res => {
+                if (res.success) {
+                    // 重新載入資料
+                    loadProductInventory();
+                } else {
+                    alert(res.error || '刪除失敗');
+                }
+            })
+            .catch(err => {
+                console.error('刪除產品失敗:', err);
+                alert('刪除失敗');
+            });
+    }
+}
+
+// 編輯出入貨記錄
+function editStockRecord(id) {
+    // 從API獲取記錄詳細資料
+    fetch(`/api/stock_records/${id}`)
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                const record = res.data;
+                showEditStockRecordModal(record);
+            } else {
+                alert('獲取記錄資料失敗: ' + (res.error || '未知錯誤'));
+            }
+        })
+        .catch(err => {
+            console.error('獲取記錄資料失敗:', err);
+            alert('獲取記錄資料失敗');
+        });
+}
+
+// 顯示編輯出入貨記錄模態窗
+function showEditStockRecordModal(record) {
+    console.log('開始顯示編輯模態窗，記錄:', record);
+    const isStockIn = record.type === '進貨';
+    const modalId = isStockIn ? 'editStockInModal' : 'editStockOutModal';
+    const modal = document.getElementById(modalId);
+    
+    if (!modal) {
+        alert('模態窗不存在');
+        return;
+    }
+    
+    console.log('找到模態窗:', modalId);
+    
+    // 確保分店和產品選項已載入
+    loadStoreOptions();
+    loadProductOptions();
+    
+    // 等待選項載入完成後填入資料
+    setTimeout(() => {
+        console.log('選項載入完成，開始填入資料');
+        // 根據記錄類型設置模態窗標題
+        const modalTitle = modal.querySelector('.modal-title');
+        if (modalTitle) {
+            modalTitle.textContent = `編輯${record.type}記錄`;
+        }
+        
+        // 填入表單資料
+        const form = modal.querySelector('form');
+        if (form) {
+            // 設置記錄ID
+            const idInput = form.querySelector('input[name="record_id"]');
+            if (idInput) {
+                idInput.value = record.id;
+            }
+            
+            // 格式化時間戳記
+            let formattedTimestamp = record.timestamp;
+            if (record.timestamp && record.timestamp.includes('T')) {
+                const date = new Date(record.timestamp);
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                formattedTimestamp = `${year}-${month}-${day}T${hours}:${minutes}`;
+            }
+            
+            // 填入基本欄位
+            const timestampInput = form.querySelector('input[name="timestamp"], input[name="date"]');
+            if (timestampInput) {
+                timestampInput.value = formattedTimestamp;
+            }
+            
+            const storeSelect = form.querySelector('select[name="store"]');
+            if (storeSelect) {
+                console.log('設置分店值:', record.store, '當前選項數量:', storeSelect.options.length);
+                // 根據分店ID找到對應的分店名稱
+                let storeName = record.store;
+                if (window.storeData) {
+                    const store = window.storeData.find(s => s.id == record.store);
+                    if (store) {
+                        storeName = store.store_name;
+                    }
+                }
+                storeSelect.value = storeName;
+                console.log('設置後的分店值:', storeSelect.value);
+            }
+            
+            const employeeInput = form.querySelector('input[name="employee"]');
+            if (employeeInput) {
+                employeeInput.value = record.employee;
+            }
+            
+            const productSelect = form.querySelector('select[name="product_id"]');
+            if (productSelect) {
+                console.log('設置產品編號:', record.product_id, '當前選項數量:', productSelect.options.length);
+                productSelect.value = record.product_id;
+                // 觸發產品選擇變更事件
+                const event = new Event('change');
+                productSelect.dispatchEvent(event);
+                console.log('設置後的產品編號:', productSelect.value);
+            }
+            
+            const productNameInput = form.querySelector('input[name="product_name"]');
+            if (productNameInput) {
+                productNameInput.value = record.product_name;
+            }
+            
+            const quantityInput = form.querySelector('input[name="quantity"]');
+            if (quantityInput) {
+                quantityInput.value = record.quantity;
+            }
+            
+            const unitInput = form.querySelector('input[name="unit"]');
+            if (unitInput) {
+                unitInput.value = record.unit;
+            }
+            
+            // 根據類型填入特定欄位
+            if (isStockIn) {
+                const costInput = form.querySelector('input[name="cost"]');
+                if (costInput) {
+                    costInput.value = record.cost || 0;
+                }
+                
+                const supplierInput = form.querySelector('input[name="supplier"]');
+                if (supplierInput) {
+                    supplierInput.value = record.supplier_customer || '';
+                }
+            } else {
+                const unitPriceInput = form.querySelector('input[name="unit_price"]');
+                if (unitPriceInput) {
+                    unitPriceInput.value = record.unit_price || 0;
+                }
+                
+                const customerInput = form.querySelector('input[name="customer"]');
+                if (customerInput) {
+                    customerInput.value = record.supplier_customer || '';
+                }
+            }
+            
+            const notesInput = form.querySelector('textarea[name="notes"]');
+            if (notesInput) {
+                notesInput.value = record.notes || '';
+            }
+        }
+        
+        // 顯示模態窗
+        new bootstrap.Modal(modal).show();
+    }, 100);
+}
+
+// 這些函數已經被簡化，不再需要
+
+// 刪除出入貨記錄
+function deleteStockRecord(id) {
+    if(confirm('確定要刪除此出入貨記錄？')) {
+        // 調用後端API刪除記錄
+        fetch(`/api/stock_records/${id}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                // 從DOM中移除該行
+                const row = document.querySelector(`button[onclick='deleteStockRecord("${id}")']`).closest('tr');
+                if (row) {
+                    row.remove();
+                }
+                alert('出入貨記錄已成功刪除');
+                // 重新載入所有庫存記錄並刷新產品庫存表格
+                loadAllStockRecords(() => {
+                    renderProductInventoryTable();
+                });
+            } else {
+                alert('刪除失敗: ' + (res.error || '未知錯誤'));
+            }
+        })
+        .catch(err => {
+            console.error('刪除出入貨記錄失敗:', err);
+            alert('刪除失敗: ' + err.message);
+        });
+    }
+}
+
+// 全域變數：當前選中的產品
+let selectedProduct = null;
+
+function viewProduct(id) {
+    const product = productInventoryData.find(p => p.id == id);
+    if (!product) return alert('找不到產品資料');
+    
+    // 保存當前選中的產品（確保包含所有欄位）
+    selectedProduct = {
+        id: product.id,
+        product_id: product.product_id,
+        product_name: product.product_name,
+        main_category: product.main_category,
+        sub_category: product.sub_category,
+        price: product.price,
+        cost: product.cost,
+        unit: product.unit,
+        status: product.status,
+        stock_quantity: product.stock_quantity,
+        safety_stock: product.safety_stock
+    };
+    
+    // 調試：檢查選中的產品資料
+    console.log('選中產品完整資料:', selectedProduct);
+    
+    // 顯示出入貨記錄區塊
+    showStockRecordSection();
+    
+    // 更新標題顯示當前查看的產品
+    const stockRecordHeader = document.querySelector('#stockRecordCard .card-header h5');
+    if (stockRecordHeader) {
+        stockRecordHeader.innerHTML = `<i class="bi bi-arrow-left-right me-2"></i>出入貨記錄 - ${product.product_name} (${product.product_id})`;
+    }
+    
+    // 過濾並顯示該產品的出入貨記錄
+    filterStockRecordsByProduct(product.product_id);
+    
+    // 滾動到出入貨記錄區塊
+    const stockRecordCard = document.getElementById('stockRecordCard');
+    if (stockRecordCard) {
+        stockRecordCard.scrollIntoView({ behavior: 'smooth' });
+    }
+}
+
+// 根據產品編號過濾出入貨記錄
+function filterStockRecordsByProduct(productId) {
+    console.log('filterStockRecordsByProduct 被調用，產品ID:', productId);
+    
+    // 獲取當前分店篩選器的值
+    const storeFilter = document.getElementById('storeFilter');
+    const currentStoreFilter = storeFilter ? storeFilter.value : '';
+    console.log('當前分店篩選器值:', currentStoreFilter);
+    
+    // 從API獲取特定產品的出入貨記錄
+    fetch(`/api/stock_records?product_id=${productId}`)
+        .then(res => res.json())
+        .then(res => {
+            console.log('API響應:', res);
+            if (res.success) {
+                console.log('API成功，數據數量:', res.data.length);
+                // 如果有分店篩選，進一步過濾記錄
+                let filteredRecords = res.data;
+                if (currentStoreFilter) {
+                    // 直接用分店名稱過濾
+                    filteredRecords = res.data.filter(record => record.store === currentStoreFilter);
+                }
+                console.log('過濾後的記錄數量:', filteredRecords.length);
+                displayStockRecords(filteredRecords);
+            } else {
+                console.error('獲取出入貨記錄失敗:', res.error);
+                displayStockRecords([]);
+            }
+        })
+        .catch(err => {
+            console.error('獲取出入貨記錄失敗:', err);
+            displayStockRecords([]);
+        });
+    
+    // 更新表格標題顯示當前查看的產品和分店
+    const stockRecordHeader = document.querySelector('#stockRecordCard .card-header h5');
+    if (stockRecordHeader) {
+        const product = productInventoryData.find(p => p.product_id === productId);
+        if (product) {
+            const storeText = currentStoreFilter ? ` - ${currentStoreFilter}` : '';
+            stockRecordHeader.innerHTML = `<i class="bi bi-arrow-left-right me-2"></i>出入貨記錄 - ${product.product_name} (${productId})${storeText}`;
+        }
+    }
+}
+
+// 顯示出入貨記錄
+function displayStockRecords(records) {
+    console.log('displayStockRecords 被調用，記錄數量:', records.length);
+    console.log('記錄數據:', records);
+    
+    const tbody = document.querySelector('#stockRecordTable tbody');
+    console.log('找到tbody:', tbody);
+    
+    if (!tbody) {
+        console.error('找不到 #stockRecordTable tbody');
+        return;
+    }
+    
+    tbody.innerHTML = '';
+    
+    if (records.length === 0) {
+        console.log('記錄為空，顯示空記錄訊息');
+        tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted">暫無出入貨記錄</td></tr>';
+        return;
+    }
+    
+    // 先顯示記錄，使用原始分店ID
+    records.forEach(record => {
+        const row = document.createElement('tr');
+        const typeBadge = record.type === '進貨' ? 
+            '<span class="badge bg-success">進貨</span>' : 
+            '<span class="badge bg-warning text-dark">出貨</span>';
+        
+        // 格式化時間戳記
+        let formattedTimestamp = record.timestamp;
+        if (record.timestamp && record.timestamp.includes('T')) {
+            // 將 ISO 格式轉換為本地格式
+            const date = new Date(record.timestamp);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            formattedTimestamp = `${year}-${month}-${day} ${hours}:${minutes}`;
+        }
+        
+        row.innerHTML = `
+            <td>${formattedTimestamp}</td>
+            <td>${record.store}</td>
+            <td>${record.product_id}</td>
+            <td>${record.product_name}</td>
+            <td>${record.quantity}</td>
+            <td>${record.unit || '-'}</td>
+            <td>${record.cost ? '$' + record.cost : '-'}</td>
+            <td>${record.unit_price ? '$' + record.unit_price : '-'}</td>
+            <td>${record.supplier_customer || '-'}</td>
+            <td>${typeBadge}</td>
+            <td>${record.employee}</td>
+            <td>
+                <div class='d-flex gap-1'>
+                    <button class='btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='editStockRecord("${record.id}")' title='編輯'>
+                        <i class='bi bi-pencil' style='font-size:0.8em;'></i><span style='line-height:1;'>編輯</span>
+                    </button>
+                    <button class='btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center flex-row' style='min-width:40px;gap:1px;white-space:nowrap;flex-direction:row !important;font-size:0.7rem;' onclick='deleteStockRecord("${record.id}")' title='刪除'>
+                        <i class='bi bi-trash' style='font-size:0.8em;'></i><span style='line-height:1;'>刪除</span>
+                    </button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+    
+    // 然後異步更新分店名稱
+    fetch('/api/stores')
+        .then(res => res.json())
+        .then(res => {
+            if (res.success && res.data) {
+                const storeIdToNameMap = {};
+                res.data.forEach(store => {
+                    storeIdToNameMap[store.id] = store.store_name;
+                });
+                
+                // 更新分店列顯示
+                const rows = tbody.querySelectorAll('tr');
+                rows.forEach((row, index) => {
+                    if (index < records.length) {
+                        const record = records[index];
+                        const storeCell = row.querySelector('td:nth-child(2)');
+                        if (storeCell) {
+                            const storeName = storeIdToNameMap[record.store] || record.store;
+                            storeCell.textContent = storeName;
+                        }
+                    }
+                });
+            }
+        })
+        .catch(err => {
+            console.error('獲取分店資料失敗:', err);
+            // 如果獲取分店資料失敗，保持原始顯示
+        });
+}
+
+// 進貨模態窗開啟時自動填入當前時間和選中產品資訊
+document.addEventListener('DOMContentLoaded', function() {
+    const stockInModal = document.getElementById('stockInModal');
+    if (stockInModal) {
+        // 使用shown.bs.modal事件，確保模態窗完全顯示後再設置值
+        stockInModal.addEventListener('shown.bs.modal', function() {
+            console.log('進貨模態窗已完全顯示');
+            
+            const now = new Date();
+            // Format local time as YYYY-MM-DDTHH:MM
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const timestamp = `${year}-${month}-${day}T${hours}:${minutes}`;
+            
+            const form = document.getElementById('stockInForm');
+            const timestampInput = form.querySelector('input[name="timestamp"]');
+            if (timestampInput) {
+                timestampInput.value = timestamp;
+            }
+            
+            // 如果有選中的產品，自動填入產品資訊
+            if (selectedProduct) {
+                console.log('設置進貨模態窗產品資訊:', selectedProduct);
+                
+                const productSelect = form.querySelector('select[name="product_id"]');
+                const productNameInput = form.querySelector('input[name="product_name"]');
+                const unitInput = form.querySelector('input[name="unit"]');
+                const costInput = form.querySelector('input[name="cost"]');
+                
+                // 設置產品編號
+                if (productSelect) {
+                    console.log('設置產品編號:', selectedProduct.product_id);
+                    // 確保產品選項已載入
+                    if (productSelect.options.length > 1) {
+                        productSelect.value = selectedProduct.product_id;
+                        // 觸發change事件以自動填入其他欄位
+                        const event = new Event('change');
+                        productSelect.dispatchEvent(event);
+                        console.log('產品編號設置成功:', productSelect.value);
+                    } else {
+                        // 如果選項還沒載入，延遲設置
+                        setTimeout(() => {
+                            productSelect.value = selectedProduct.product_id;
+                            // 觸發change事件以自動填入其他欄位
+                            const event = new Event('change');
+                            productSelect.dispatchEvent(event);
+                            console.log('延遲設置產品編號成功:', productSelect.value);
+                        }, 200);
+                    }
+                }
+                
+                // 設置產品名稱
+                if (productNameInput) {
+                    productNameInput.value = selectedProduct.product_name;
+                }
+                
+                // 設置單位
+                if (unitInput) {
+                    unitInput.value = selectedProduct.unit || '瓶';
+                }
+                
+                // 設置成本
+                if (costInput) {
+                    costInput.value = selectedProduct.cost || 0;
+                }
+            }
+            
+            // 如果有篩選的分店，自動選擇
+            const storeFilter = document.getElementById('storeFilter');
+            const storeSelect = form.querySelector('select[name="store"]');
+            console.log('進貨彈窗 - 檢查分店篩選器:', storeFilter);
+            console.log('進貨彈窗 - 檢查分店選擇器:', storeSelect);
+            console.log('進貨彈窗 - 分店篩選器值:', storeFilter ? storeFilter.value : 'null');
+            console.log('進貨彈窗 - 分店選擇器選項數量:', storeSelect ? storeSelect.options.length : 'null');
+            
+            if (storeFilter && storeFilter.value && storeSelect) {
+                console.log('進貨彈窗 - 設置分店為篩選值:', storeFilter.value);
+                console.log('進貨彈窗 - 當前分店選擇器選項:', Array.from(storeSelect.options).map(opt => opt.value));
+                
+                // 確保分店選項已載入
+                if (storeSelect.options.length > 1) {
+                    storeSelect.value = storeFilter.value;
+                    console.log('進貨彈窗 - 分店設置成功:', storeSelect.value);
+                } else {
+                    // 如果選項還沒載入，延遲設置
+                    setTimeout(() => {
+                        console.log('進貨彈窗 - 延遲設置分店，選項數量:', storeSelect.options.length);
+                        console.log('進貨彈窗 - 延遲設置分店，選項值:', Array.from(storeSelect.options).map(opt => opt.value));
+                        storeSelect.value = storeFilter.value;
+                        console.log('進貨彈窗 - 延遲設置分店成功:', storeSelect.value);
+                    }, 500);
+                }
+            } else {
+                console.log('進貨彈窗 - 無法設置分店 - 篩選器或選擇器為空');
+            }
+        });
+    }
+    
+    // 出貨模態窗開啟時自動填入當前時間戳記和選中產品資訊
+    const stockOutModal = document.getElementById('stockOutModal');
+    if (stockOutModal) {
+        // 使用shown.bs.modal事件，確保模態窗完全顯示後再設置值
+        stockOutModal.addEventListener('shown.bs.modal', function() {
+            console.log('出貨模態窗已完全顯示');
+            
+            const now = new Date();
+            // Format local time as YYYY-MM-DDTHH:MM
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const timestamp = `${year}-${month}-${day}T${hours}:${minutes}`;
+            
+            const form = document.getElementById('stockOutForm');
+            const dateInput = form.querySelector('input[name="date"]');
+            if (dateInput) {
+                dateInput.value = timestamp;
+            }
+            
+            // 如果有選中的產品，自動填入產品資訊
+            if (selectedProduct) {
+                console.log('設置出貨模態窗產品資訊:', selectedProduct);
+                
+                const productSelect = form.querySelector('select[name="product_id"]');
+                const productNameInput = form.querySelector('input[name="product_name"]');
+                const unitInput = form.querySelector('input[name="unit"]');
+                const unitPriceInput = form.querySelector('input[name="unit_price"]');
+                
+                // 設置產品編號
+                if (productSelect) {
+                    console.log('設置產品編號:', selectedProduct.product_id);
+                    // 確保產品選項已載入
+                    if (productSelect.options.length > 1) {
+                        productSelect.value = selectedProduct.product_id;
+                        // 觸發change事件以自動填入其他欄位
+                        const event = new Event('change');
+                        productSelect.dispatchEvent(event);
+                        console.log('產品編號設置成功:', productSelect.value);
+                    } else {
+                        // 如果選項還沒載入，延遲設置
+                        setTimeout(() => {
+                            productSelect.value = selectedProduct.product_id;
+                            // 觸發change事件以自動填入其他欄位
+                            const event = new Event('change');
+                            productSelect.dispatchEvent(event);
+                            console.log('延遲設置產品編號成功:', productSelect.value);
+                        }, 200);
+                    }
+                }
+                
+                // 設置產品名稱
+                if (productNameInput) {
+                    productNameInput.value = selectedProduct.product_name;
+                }
+                
+                // 設置單位
+                if (unitInput) {
+                    unitInput.value = selectedProduct.unit || '瓶';
+                }
+                
+                // 設置單價
+                if (unitPriceInput) {
+                    unitPriceInput.value = selectedProduct.price || 0;
+                }
+            }
+            
+            // 如果有篩選的分店，自動選擇
+            const storeFilter = document.getElementById('storeFilter');
+            const storeSelect = form.querySelector('select[name="store"]');
+            console.log('出貨彈窗 - 檢查分店篩選器:', storeFilter);
+            console.log('出貨彈窗 - 檢查分店選擇器:', storeSelect);
+            console.log('出貨彈窗 - 分店篩選器值:', storeFilter ? storeFilter.value : 'null');
+            console.log('出貨彈窗 - 分店選擇器選項數量:', storeSelect ? storeSelect.options.length : 'null');
+            
+            if (storeFilter && storeFilter.value && storeSelect) {
+                console.log('出貨彈窗 - 設置分店為篩選值:', storeFilter.value);
+                console.log('出貨彈窗 - 當前分店選擇器選項:', Array.from(storeSelect.options).map(opt => opt.value));
+                
+                // 確保分店選項已載入
+                if (storeSelect.options.length > 1) {
+                    storeSelect.value = storeFilter.value;
+                    console.log('出貨彈窗 - 分店設置成功:', storeSelect.value);
+                } else {
+                    // 如果選項還沒載入，延遲設置
+                    setTimeout(() => {
+                        console.log('出貨彈窗 - 延遲設置分店，選項數量:', storeSelect.options.length);
+                        console.log('出貨彈窗 - 延遲設置分店，選項值:', Array.from(storeSelect.options).map(opt => opt.value));
+                        storeSelect.value = storeFilter.value;
+                        console.log('出貨彈窗 - 延遲設置分店成功:', storeSelect.value);
+                    }, 500);
+                }
+            } else {
+                console.log('出貨彈窗 - 無法設置分店 - 篩選器或選擇器為空');
+            }
+        });
+    }
+});
+
+// 提交進貨表單
+function submitStockIn() {
+    const form = document.getElementById('stockInForm');
+    const formData = new FormData(form);
+    
+    // 驗證必填欄位
+    const requiredFields = ['timestamp', 'store', 'employee', 'product_id', 'quantity'];
+    for (let field of requiredFields) {
+        if (!formData.get(field)) {
+            alert('請填寫所有必填欄位');
+            return;
+        }
+    }
+    
+    // 收集表單資料
+    const data = {
+        timestamp: formData.get('timestamp'),
+        store: formData.get('store'),
+        employee: formData.get('employee'),
+        product_id: formData.get('product_id'),
+        product_name: formData.get('product_name'),
+        quantity: parseInt(formData.get('quantity')),
+        unit: formData.get('unit'),
+        cost: parseFloat(formData.get('cost')),
+        supplier_customer: formData.get('supplier'),
+        notes: formData.get('notes'),
+        type: '進貨'
+    };
+    
+    // 發送API請求
+    fetch('/api/stock_records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            alert('進貨記錄已成功新增');
+            bootstrap.Modal.getInstance(document.getElementById('stockInModal')).hide();
+            form.reset();
+            // 重新載入所有庫存記錄並刷新產品庫存表格
+            loadAllStockRecords(() => {
+                renderProductInventoryTable();
+                // 立即刷新出入貨記錄表格
+                if (selectedProduct && selectedProduct.product_id) {
+                    filterStockRecordsByProduct(selectedProduct.product_id);
+                } else {
+                    // 如果沒有選中產品，顯示所有出入貨記錄
+                    // 確保出入貨記錄區塊可見
+                    showStockRecordSection();
+                    console.log('顯示所有出入貨記錄，記錄數量:', window.allStockRecords.length, window.allStockRecords);
+                    // 強制刷新表格顯示
+                    setTimeout(() => {
+                        displayStockRecords(window.allStockRecords);
+                    }, 100);
+                }
+            });
+        } else {
+            alert('新增失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        console.error('進貨提交錯誤:', err);
+        alert('新增失敗: ' + err.message);
+    });
+}
+
+// 提交出貨表單
+function submitStockOut() {
+    const form = document.getElementById('stockOutForm');
+    const formData = new FormData(form);
+    
+    // 驗證必填欄位
+    const requiredFields = ['date', 'store', 'employee', 'product_id', 'quantity'];
+    for (let field of requiredFields) {
+        if (!formData.get(field)) {
+            alert('請填寫所有必填欄位');
+            return;
+        }
+    }
+    
+    // 收集表單資料
+    const data = {
+        timestamp: formData.get('date'),
+        store: formData.get('store'),
+        employee: formData.get('employee'),
+        product_id: formData.get('product_id'),
+        product_name: formData.get('product_name'),
+        quantity: parseInt(formData.get('quantity')),
+        unit: formData.get('unit'),
+        unit_price: parseFloat(formData.get('unit_price')),
+        supplier_customer: formData.get('customer'),
+        notes: formData.get('notes'),
+        type: '出貨'
+    };
+    
+    // 發送API請求
+    fetch('/api/stock_records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            alert('出貨記錄已成功新增');
+            bootstrap.Modal.getInstance(document.getElementById('stockOutModal')).hide();
+            form.reset();
+            // 重新載入所有庫存記錄並刷新產品庫存表格
+            loadAllStockRecords(() => {
+                renderProductInventoryTable();
+                // 立即刷新出入貨記錄表格
+                if (selectedProduct && selectedProduct.product_id) {
+                    filterStockRecordsByProduct(selectedProduct.product_id);
+                } else {
+                    // 如果沒有選中產品，顯示所有出入貨記錄
+                    // 確保出入貨記錄區塊可見
+                    showStockRecordSection();
+                    console.log('顯示所有出入貨記錄，記錄數量:', window.allStockRecords.length, window.allStockRecords);
+                    // 強制刷新表格顯示
+                    setTimeout(() => {
+                        displayStockRecords(window.allStockRecords);
+                    }, 100);
+                }
+            });
+        } else {
+            alert('新增失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        console.error('出貨提交錯誤:', err);
+        alert('新增失敗: ' + err.message);
+    });
+}
+
+// 隱藏出入貨記錄區塊
+function hideStockRecordSection() {
+    const stockRecordCard = document.getElementById('stockRecordCard');
+    if (stockRecordCard) {
+        stockRecordCard.style.display = 'none';
+    }
+    stockRecordSectionVisible = false;
+}
+
+// 顯示出入貨記錄區塊
+function showStockRecordSection() {
+    const stockRecordCard = document.getElementById('stockRecordCard');
+    if (stockRecordCard) {
+        stockRecordCard.style.display = 'block';
+    }
+    stockRecordSectionVisible = true;
+}
+
+// 設置實時篩選功能
+function setupRealTimeFiltering() {
+    // 為篩選器添加事件監聽器
+    const storeFilter = document.getElementById('storeFilter');
+    const stockStatusFilter = document.getElementById('stockStatusFilter');
+    const productIdFilter = document.getElementById('productIdFilter');
+    const productNameFilter = document.getElementById('productNameFilter');
+    
+    // 分店篩選器 - change事件
+    if (storeFilter) {
+        storeFilter.addEventListener('change', function() {
+            searchProducts();
+            filterStockRecords();
+        });
+    }
+    
+    // 庫存狀態篩選器 - change事件
+    if (stockStatusFilter) {
+        stockStatusFilter.addEventListener('change', function() {
+            searchProducts();
+            filterStockRecords();
+        });
+    }
+    
+    // 產品編號篩選器 - input事件（實時輸入）
+    if (productIdFilter) {
+        productIdFilter.addEventListener('input', function() {
+            searchProducts();
+            filterStockRecords();
+        });
+    }
+    
+    // 產品名稱篩選器 - input事件（實時輸入）
+    if (productNameFilter) {
+        productNameFilter.addEventListener('input', function() {
+            searchProducts();
+            filterStockRecords();
+        });
+    }
+}
+
+// 篩選出入貨記錄
+function filterStockRecords() {
+    const storeFilter = document.getElementById('storeFilter').value;
+    const productIdFilter = document.getElementById('productIdFilter').value.toLowerCase();
+    const productNameFilter = document.getElementById('productNameFilter').value.toLowerCase();
+    
+    // 如果有產品篩選條件，則篩選該產品的出入貨記錄
+    if (productIdFilter || productNameFilter) {
+        // 找到符合條件的產品
+        const filteredProducts = productInventoryData.filter(product => {
+            const matchesId = !productIdFilter || product.product_id.toLowerCase().includes(productIdFilter);
+            const matchesName = !productNameFilter || product.product_name.toLowerCase().includes(productNameFilter);
+            return matchesId && matchesName;
+        });
+        
+        // 如果找到產品，顯示第一個產品的出入貨記錄
+        if (filteredProducts.length > 0) {
+            const firstProduct = filteredProducts[0];
+            filterStockRecordsByProduct(firstProduct.product_id);
+            showStockRecordSection();
+        } else {
+            // 如果沒有找到產品，隱藏出入貨記錄區塊
+            hideStockRecordSection();
+        }
+    } else {
+        // 如果沒有產品篩選條件，隱藏出入貨記錄區塊
+        hideStockRecordSection();
+    }
+}
+
+// 搜尋產品
+function searchProducts() {
+    const storeFilter = document.getElementById('storeFilter').value;
+    const stockStatusFilter = document.getElementById('stockStatusFilter').value;
+    const productIdFilter = document.getElementById('productIdFilter').value.toLowerCase();
+    const productNameFilter = document.getElementById('productNameFilter').value.toLowerCase();
+    
+    // 篩選資料
+    filteredProductData = productInventoryData.filter(product => {
+        // 分店篩選 - 顯示所有產品，但庫存數量根據選中分店計算
+        // 不再根據是否有庫存記錄來篩選產品，而是顯示所有產品
+        
+        // 庫存狀態篩選
+        if (stockStatusFilter) {
+            const stockQuantity = window.allStockRecords
+                .filter(r => r.product_id === product.product_id && (!storeFilter || r.store === storeFilter))
+                .reduce((sum, r) => sum + (r.type === '進貨' ? r.quantity : r.type === '出貨' ? -r.quantity : 0), 0);
+            const safetyStock = product.safety_stock ?? 0;
+            const inventoryStatus = stockQuantity > safetyStock ? '充足' : stockQuantity > 0 ? '偏低' : '缺貨';
+            if (inventoryStatus !== stockStatusFilter) {
+                return false;
+            }
+        }
+        
+        // 產品編號篩選
+        if (productIdFilter && !product.product_id.toLowerCase().includes(productIdFilter)) {
+            return false;
+        }
+        
+        // 產品名稱篩選
+        if (productNameFilter && !product.product_name.toLowerCase().includes(productNameFilter)) {
+            return false;
+        }
+        
+        return true;
+    });
+    
+    // 重置分頁到第一頁
+    productInventoryCurrentPage = 1;
+    
+    // 重新渲染表格
+    renderProductInventoryTable();
+}
+
+// 重置產品篩選
+function resetProductFilters() {
+    // 清空篩選欄位
+    document.getElementById('storeFilter').value = '';
+    document.getElementById('stockStatusFilter').value = '';
+    document.getElementById('productIdFilter').value = '';
+    document.getElementById('productNameFilter').value = '';
+    
+    // 重置篩選資料為原始資料
+    filteredProductData = [];
+    
+    // 重置分頁到第一頁
+    productInventoryCurrentPage = 1;
+    
+    // 重新渲染表格
+    renderProductInventoryTable();
+    
+    // 隱藏出入貨記錄區塊
+    hideStockRecordSection();
+}
+
+// 切換出入貨記錄區塊顯示/隱藏
+function toggleStockRecordSection() {
+    const stockRecordCard = document.getElementById('stockRecordCard');
+    const toggleIcon = document.getElementById('stockRecordToggleIcon');
+    
+    if (stockRecordSectionVisible) {
+        // 隱藏區塊
+        hideStockRecordSection();
+        toggleIcon.classList.remove('bi-chevron-down');
+        toggleIcon.classList.add('bi-chevron-up');
+    } else {
+        // 顯示區塊
+        showStockRecordSection();
+        toggleIcon.classList.remove('bi-chevron-up');
+        toggleIcon.classList.add('bi-chevron-down');
+    }
+}
+
+// 當產品選擇變更時自動填入產品資訊
+function onProductSelectChange(formId) {
+    const form = document.getElementById(formId);
+    const productSelect = form.querySelector('select[name="product_id"]');
+    const productNameInput = form.querySelector('input[name="product_name"]');
+    const unitInput = form.querySelector('input[name="unit"]');
+    
+    const selectedProductId = productSelect.value;
+    if (selectedProductId) {
+        const product = productInventoryData.find(p => p.product_id === selectedProductId);
+        if (product) {
+            productNameInput.value = product.product_name;
+            unitInput.value = product.unit || '瓶';
+            
+            // 根據表單類型填入成本或單價
+            if (formId === 'stockInForm') {
+                const costInput = form.querySelector('input[name="cost"]');
+                if (costInput) {
+                    costInput.value = product.cost || 0;
+                }
+            } else if (formId === 'stockOutForm') {
+                const unitPriceInput = form.querySelector('input[name="unit_price"]');
+                if (unitPriceInput) {
+                    unitPriceInput.value = product.price || 0;
+                }
+            }
+        }
+    } else {
+        productNameInput.value = '';
+        unitInput.value = '';
+        
+        // 清空成本或單價
+        if (formId === 'stockInForm') {
+            const costInput = form.querySelector('input[name="cost"]');
+            if (costInput) {
+                costInput.value = '';
+            }
+        } else if (formId === 'stockOutForm') {
+            const unitPriceInput = form.querySelector('input[name="unit_price"]');
+            if (unitPriceInput) {
+                unitPriceInput.value = '';
+            }
+        }
+    }
+}
+
+// 提交編輯進貨記錄
+function submitEditStockIn() {
+    const form = document.getElementById('editStockInForm');
+    const formData = new FormData(form);
+    
+    // 驗證必填欄位
+    const requiredFields = ['timestamp', 'store', 'employee', 'product_id', 'quantity'];
+    for (let field of requiredFields) {
+        if (!formData.get(field)) {
+            alert(`請填寫${field === 'timestamp' ? '時間' : field === 'store' ? '分店' : field === 'employee' ? '負責員工' : field === 'product_id' ? '產品編號' : '數量'}`);
+            return;
+        }
+    }
+    
+    // 準備提交資料
+    const data = {
+        timestamp: formData.get('timestamp'),
+        store: formData.get('store'),
+        employee: formData.get('employee'),
+        product_id: formData.get('product_id'),
+        product_name: formData.get('product_name'),
+        quantity: parseInt(formData.get('quantity')),
+        unit: formData.get('unit'),
+        cost: parseFloat(formData.get('cost')) || 0,
+        supplier_customer: formData.get('supplier'),
+        notes: formData.get('notes'),
+        type: '進貨'
+    };
+    
+    const recordId = formData.get('record_id');
+    
+    // 提交到後端API
+    fetch(`/api/stock_records/${recordId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            alert('進貨記錄更新成功');
+            // 關閉模態窗
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editStockInModal'));
+            modal.hide();
+            // 重新載入所有庫存記錄並刷新產品庫存表格
+            loadAllStockRecords(() => {
+                renderProductInventoryTable();
+                // 重新載入出入貨記錄
+                if (selectedProduct) {
+                    filterStockRecordsByProduct(selectedProduct.product_id);
+                }
+            });
+        } else {
+            alert('更新失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        console.error('更新進貨記錄失敗:', err);
+        alert('更新失敗: ' + err.message);
+    });
+}
+
+// 提交編輯出貨記錄
+function submitEditStockOut() {
+    const form = document.getElementById('editStockOutForm');
+    const formData = new FormData(form);
+    
+    // 驗證必填欄位
+    const requiredFields = ['date', 'store', 'employee', 'product_id', 'quantity'];
+    for (let field of requiredFields) {
+        if (!formData.get(field)) {
+            alert(`請填寫${field === 'date' ? '時間' : field === 'store' ? '分店' : field === 'employee' ? '負責員工' : field === 'product_id' ? '產品編號' : '數量'}`);
+            return;
+        }
+    }
+    
+    // 準備提交資料
+    const data = {
+        timestamp: formData.get('date'),
+        store: formData.get('store'),
+        employee: formData.get('employee'),
+        product_id: formData.get('product_id'),
+        product_name: formData.get('product_name'),
+        quantity: parseInt(formData.get('quantity')),
+        unit: formData.get('unit'),
+        unit_price: parseFloat(formData.get('unit_price')) || 0,
+        supplier_customer: formData.get('customer'),
+        notes: formData.get('notes'),
+        type: '出貨'
+    };
+    
+    const recordId = formData.get('record_id');
+    
+    // 提交到後端API
+    fetch(`/api/stock_records/${recordId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            alert('出貨記錄更新成功');
+            // 關閉模態窗
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editStockOutModal'));
+            modal.hide();
+            // 重新載入所有庫存記錄並刷新產品庫存表格
+            loadAllStockRecords(() => {
+                renderProductInventoryTable();
+                // 重新載入出入貨記錄
+                if (selectedProduct) {
+                    filterStockRecordsByProduct(selectedProduct.product_id);
+                }
+            });
+        } else {
+            alert('更新失敗: ' + (res.error || '未知錯誤'));
+        }
+    })
+    .catch(err => {
+        console.error('更新出貨記錄失敗:', err);
+        alert('更新失敗: ' + err.message);
+    });
+}
+
+// 載入所有出入貨記錄
+function loadAllStockRecords(callback) {
+    fetch('/api/stock_records')
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                window.allStockRecords = res.data;
+                if (callback) callback();
+            } else {
+                window.allStockRecords = [];
+                if (callback) callback();
+            }
+        })
+        .catch(() => {
+            window.allStockRecords = [];
+            if (callback) callback();
+        });
+}
+
+// 顯示所有出入貨記錄
+function showAllStockRecords() {
+    // 確保出入貨記錄區塊可見
+    showStockRecordSection();
+    
+    // 更新標題
+    const stockRecordHeader = document.querySelector('#stockRecordCard .card-header h5');
+    if (stockRecordHeader) {
+        stockRecordHeader.innerHTML = `<i class="bi bi-arrow-left-right me-2"></i>出入貨記錄 - 全部記錄`;
+    }
+    
+    // 顯示所有記錄
+    if (window.allStockRecords && window.allStockRecords.length > 0) {
+        displayStockRecords(window.allStockRecords);
+    } else {
+        // 如果還沒有載入記錄，先載入再顯示
+        loadAllStockRecords(() => {
+            displayStockRecords(window.allStockRecords);
+        });
+    }
+    
+    // 滾動到出入貨記錄區塊
+    const stockRecordCard = document.getElementById('stockRecordCard');
+    if (stockRecordCard) {
+        stockRecordCard.scrollIntoView({ behavior: 'smooth' });
+    }
+}
+
+
+</script>
+
+<!-- 進貨模態窗 -->
+<div class="modal fade" id="stockInModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">進貨</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="stockInForm">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">時間 <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" name="timestamp" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">分店 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="store" required>
+                                <option value="">請選擇分店</option>
+                                <!-- 由 JS 動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">負責員工 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="employee" value="{{ session.full_name or session.username }}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品編號 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="product_id" required onchange="onProductSelectChange('stockInForm')">
+                                <option value="">請選擇產品</option>
+                                <!-- 由 JS 動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品名稱</label>
+                            <input type="text" class="form-control" name="product_name" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">數量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="quantity" min="1" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">單位</label>
+                            <input type="text" class="form-control" name="unit" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">成本</label>
+                            <input type="number" class="form-control" name="cost" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">供應商</label>
+                            <input type="text" class="form-control" name="supplier">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">備註</label>
+                        <textarea class="form-control" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" onclick="submitStockIn()">確認進貨</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 出貨模態窗 -->
+<div class="modal fade" id="stockOutModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">出貨</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="stockOutForm">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">時間 <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" name="date" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">分店 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="store" required>
+                                <option value="">請選擇分店</option>
+                                <!-- 由 JS 動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">負責員工 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="employee" value="{{ session.full_name or session.username }}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品編號 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="product_id" required onchange="onProductSelectChange('stockOutForm')">
+                                <option value="">請選擇產品</option>
+                                <!-- 由 JS 動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品名稱</label>
+                            <input type="text" class="form-control" name="product_name" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">數量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="quantity" min="1" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">單位</label>
+                            <input type="text" class="form-control" name="unit" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">單價</label>
+                            <input type="number" class="form-control" name="unit_price" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">客戶</label>
+                            <input type="text" class="form-control" name="customer">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">備註</label>
+                        <textarea class="form-control" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-warning" onclick="submitStockOut()">確認出貨</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 編輯進貨模態窗 -->
+<div class="modal fade" id="editStockInModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯進貨記錄</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editStockInForm">
+                    <input type="hidden" name="record_id">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">時間 <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" name="timestamp" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">分店 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="store" required>
+                                <option value="">請選擇分店</option>
+                                <!-- 由 JS 動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">負責員工 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="employee" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品編號 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="product_id" required onchange="onProductSelectChange('editStockInForm')">
+                                <option value="">請選擇產品</option>
+                                <!-- 由 JS 動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品名稱</label>
+                            <input type="text" class="form-control" name="product_name" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">數量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="quantity" min="1" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">單位</label>
+                            <input type="text" class="form-control" name="unit" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">成本</label>
+                            <input type="number" class="form-control" name="cost" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">供應商</label>
+                            <input type="text" class="form-control" name="supplier">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">備註</label>
+                        <textarea class="form-control" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" onclick="submitEditStockIn()">更新進貨</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 編輯出貨模態窗 -->
+<div class="modal fade" id="editStockOutModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">編輯出貨記錄</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editStockOutForm">
+                    <input type="hidden" name="record_id">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">時間 <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" name="date" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">分店 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="store" required>
+                                <option value="">請選擇分店</option>
+                                <!-- 由 JS 動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">負責員工 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="employee" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品編號 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="product_id" required onchange="onProductSelectChange('editStockOutForm')">
+                                <option value="">請選擇產品</option>
+                                <!-- 由 JS 動態載入 -->
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">產品名稱</label>
+                            <input type="text" class="form-control" name="product_name" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">數量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="quantity" min="1" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">單位</label>
+                            <input type="text" class="form-control" name="unit" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">單價</label>
+                            <input type="number" class="form-control" name="unit_price" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">客戶</label>
+                            <input type="text" class="form-control" name="customer">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">備註</label>
+                        <textarea class="form-control" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-warning" onclick="submitEditStockOut()">更新出貨</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %} 
